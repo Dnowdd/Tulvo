@@ -1,0 +1,60 @@
+import type { ReactElement, SVGAttributes } from "react";
+
+export type IconName =
+  | "grid"
+  | "wallet"
+  | "card"
+  | "list"
+  | "trend"
+  | "target"
+  | "coin"
+  | "calc"
+  | "bars"
+  | "search"
+  | "bell"
+  | "sun"
+  | "moon"
+  | "plus"
+  | "chevron"
+  | "gear"
+  | "arrow";
+
+interface IconProps {
+  name: IconName;
+  size?: number;
+  sw?: number;
+}
+
+export function Icon({ name, size = 18, sw = 1.7 }: IconProps) {
+  const p: SVGAttributes<SVGGElement> = {
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: sw,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+  };
+  const icons: Record<IconName, ReactElement> = {
+    grid: <g {...p}><rect x="2.5" y="2.5" width="6" height="6" rx="1.6" /><rect x="11.5" y="2.5" width="6" height="6" rx="1.6" /><rect x="2.5" y="11.5" width="6" height="6" rx="1.6" /><rect x="11.5" y="11.5" width="6" height="6" rx="1.6" /></g>,
+    wallet: <g {...p}><rect x="2.5" y="4.5" width="15" height="11" rx="2.4" /><path d="M2.5 8h15" /><circle cx="13.5" cy="11.7" r="0.9" fill="currentColor" stroke="none" /></g>,
+    card: <g {...p}><rect x="2.5" y="4" width="15" height="12" rx="2.2" /><path d="M2.5 8.2h15M5.5 12.5h3" /></g>,
+    list: <g {...p}><path d="M7 5h10M7 10h10M7 15h10" /><circle cx="3.3" cy="5" r="0.5" fill="currentColor" stroke="none" /><circle cx="3.3" cy="10" r="0.5" fill="currentColor" stroke="none" /><circle cx="3.3" cy="15" r="0.5" fill="currentColor" stroke="none" /></g>,
+    trend: <g {...p}><path d="M2.5 13.5l4.5-4.5 3.2 3.2L17 5.5" /><path d="M13 5.5h4v4" /></g>,
+    target: <g {...p}><circle cx="10" cy="10" r="7" /><circle cx="10" cy="10" r="2.6" /></g>,
+    coin: <g {...p}><circle cx="10" cy="10" r="7" /><path d="M10 6.5v7M8.2 8h2.4a1.6 1.6 0 010 3.2H8.2" /></g>,
+    calc: <g {...p}><rect x="3.5" y="2.5" width="13" height="15" rx="2.2" /><path d="M6.5 6h7" /><path d="M7 10.5h0M10 10.5h0M13 10.5h0M7 13.5h0M10 13.5h0M13 13.5h0" strokeWidth="2" /></g>,
+    bars: <g {...p}><path d="M4 16V9M10 16V4M16 16v-5" /></g>,
+    search: <g {...p}><circle cx="9" cy="9" r="6" /><path d="M13.5 13.5L17 17" /></g>,
+    bell: <g {...p}><path d="M6 9a4 4 0 018 0c0 3 1 4.5 1.5 5h-11C5 13.5 6 12 6 9z" /><path d="M8.5 16.5a1.6 1.6 0 003 0" /></g>,
+    sun: <g {...p}><circle cx="10" cy="10" r="3.4" /><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" /></g>,
+    moon: <g {...p}><path d="M15.5 11.2A6 6 0 118.8 4.5a4.7 4.7 0 006.7 6.7z" /></g>,
+    plus: <g {...p}><path d="M10 4.5v11M4.5 10h11" /></g>,
+    chevron: <g {...p}><path d="M7.5 4l5 6-5 6" /></g>,
+    gear: <g {...p}><circle cx="10" cy="10" r="2.6" /><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.6 4.6l1.6 1.6M13.8 13.8l1.6 1.6M15.4 4.6l-1.6 1.6M6.2 13.8l-1.6 1.6" /></g>,
+    arrow: <g {...p}><path d="M10 15.5V4.5M5.5 9L10 4.5 14.5 9" /></g>,
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" style={{ display: "block", flexShrink: 0 }}>
+      {icons[name]}
+    </svg>
+  );
+}
