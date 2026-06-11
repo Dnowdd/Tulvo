@@ -7,6 +7,7 @@ import { Money } from "@/components/ui/Money";
 import { Segmented } from "@/components/ui/Segmented";
 import { fmt0 } from "@/lib/format";
 import { accounts, cards, investmentsOverview, netWorth, trends } from "@/lib/finance-data";
+import { card, label } from "@/lib/ui";
 
 type Period = keyof typeof trends;
 
@@ -24,27 +25,27 @@ export function PatrimonioCard() {
     ["Cartões", -cards.reduce((s, c) => s + c.used, 0)],
   ];
   return (
-    <section className="mf-card" style={{ gridColumn: "span 7", justifyContent: "space-between" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+    <section className={`${card} col-span-7 justify-between`}>
+      <div className="flex items-start justify-between">
         <div>
-          <span className="mf-label">Patrimônio total</span>
-          <div style={{ marginTop: 10 }}>
+          <span className={label}>Patrimônio total</span>
+          <div className="mt-2.5">
             <Money value={netWorth} size={44} weight={700} display dimOpacity={0.45} />
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 11 }}>
+          <div className="mt-2.75 flex items-center gap-2.5">
             <Delta pct={tr.deltaPct} />
-            <span style={{ fontSize: 13, color: "var(--muted)" }}>+{fmt0(tr.deltaAbs)} {tr.caption}</span>
+            <span className="text-[13px] text-muted">+{fmt0(tr.deltaAbs)} {tr.caption}</span>
           </div>
         </div>
         <Segmented value={period} options={periodOptions} onChange={setPeriod} />
       </div>
-      <div key={period} className="mf-fade" style={{ margin: "20px 0 14px" }}>
+      <div key={period} className="mt-5 mb-3.5 motion-safe:animate-fade">
         <TrendChart data={tr.points} />
       </div>
-      <div style={{ display: "flex", gap: 28, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
-        {splits.map(([label, value]) => (
-          <div key={label}>
-            <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 3 }}>{label}</div>
+      <div className="flex gap-7 border-t border-border pt-3.5">
+        {splits.map(([title, value]) => (
+          <div key={title}>
+            <div className="mb-0.75 text-xs text-muted">{title}</div>
             <Money value={value} size={15.5} weight={600} color={value < 0 ? "var(--neg)" : "var(--text)"} />
           </div>
         ))}

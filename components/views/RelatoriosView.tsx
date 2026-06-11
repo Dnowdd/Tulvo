@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Select } from "@/components/ui/Select";
 import { Stat } from "@/components/ui/Stat";
 import { categoriesTrend, monthlyFlow } from "@/lib/finance-data";
+import { btn, card, label, num, page, statGrid } from "@/lib/ui";
 
 export function RelatoriosView() {
   const [range, setRange] = useState("Últimos 6 meses");
@@ -20,16 +21,16 @@ export function RelatoriosView() {
   const catTotal = categoriesTrend.reduce((s, c) => s + c.value, 0);
 
   return (
-    <div className="mf-page mf-fade">
+    <div className={page}>
       <PageHeader title="Relatórios" sub="Últimos 6 meses · jan – jun de 2026">
         <Select value={range} options={["Últimos 6 meses", "Este ano", "Ano anterior"]} onChange={setRange} icon="bars" />
-        <button className="mf-btn">
+        <button className={btn}>
           <Icon name="bars" size={16} />
           Exportar PDF
         </button>
       </PageHeader>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(12,1fr)", gap: "var(--gap)" }}>
+      <div className={statGrid}>
         <Stat label="Receita média / mês" span={4}>
           <Money value={avgIncome} size={25} weight={700} display dimOpacity={0.45} color="var(--pos)" />
         </Stat>
@@ -37,21 +38,21 @@ export function RelatoriosView() {
           <Money value={avgExpense} size={25} weight={700} display dimOpacity={0.45} color="var(--neg)" />
         </Stat>
         <Stat label="Taxa de poupança" span={4} foot="Quanto da renda você guarda">
-          <span className="mf-num" style={{ fontSize: 25, fontWeight: 700, color: "var(--accent-soft-text)" }}>{saveRate.toFixed(0)}%</span>
+          <span className={`${num} text-[25px] font-bold text-accent-soft-text`}>{saveRate.toFixed(0)}%</span>
         </Stat>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(12,1fr)", gap: "var(--gap)" }}>
-        <section className="mf-card" style={{ gridColumn: "span 8" }}>
-          <div className="mf-clabel">
-            <span className="mf-label">Fluxo de caixa</span>
-            <div style={{ display: "flex", gap: 16 }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, color: "var(--muted)" }}>
-                <span style={{ width: 10, height: 10, borderRadius: 3, background: "var(--pos)" }} />
+      <div className={statGrid}>
+        <section className={`${card} col-span-8`}>
+          <div className="mb-4 flex items-center justify-between">
+            <span className={label}>Fluxo de caixa</span>
+            <div className="flex gap-4">
+              <span className="inline-flex items-center gap-1.75 text-[12.5px] text-muted">
+                <span className="size-2.5 rounded-[3px] bg-pos" />
                 Receitas
               </span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, color: "var(--muted)" }}>
-                <span style={{ width: 10, height: 10, borderRadius: 3, background: "var(--neg)" }} />
+              <span className="inline-flex items-center gap-1.75 text-[12.5px] text-muted">
+                <span className="size-2.5 rounded-[3px] bg-neg" />
                 Despesas
               </span>
             </div>
@@ -59,19 +60,19 @@ export function RelatoriosView() {
           <CashflowBars data={monthlyFlow} />
         </section>
 
-        <section className="mf-card" style={{ gridColumn: "span 4" }}>
+        <section className={`${card} col-span-4`}>
           <CardLabel>Categorias vs mês anterior</CardLabel>
-          <div style={{ display: "flex", flexDirection: "column", gap: 13, flex: 1, justifyContent: "center" }}>
+          <div className="flex flex-1 flex-col justify-center gap-3.25">
             {categoriesTrend.map((c, i) => {
               const delta = ((c.value - c.prev) / c.prev) * 100;
               return (
                 <div key={c.name}>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--muted)" }}>
-                      <span style={{ width: 9, height: 9, borderRadius: 3, background: `var(--donut-${i})` }} />
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 text-[13px] text-muted">
+                      <span className="size-2.25 rounded-[3px]" style={{ background: `var(--donut-${i})` }} />
                       {c.name}
                     </span>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    <span className="inline-flex items-center gap-2">
                       <Money value={c.value} size={13} weight={650} />
                       {Math.abs(delta) >= 0.5 && <Delta pct={delta} soft={false} invertColor />}
                     </span>

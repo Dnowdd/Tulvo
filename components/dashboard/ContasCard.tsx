@@ -3,24 +3,30 @@ import { CardLabel } from "@/components/ui/CardLabel";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { accounts } from "@/lib/finance-data";
+import { card, row } from "@/lib/ui";
 
 export function ContasCard() {
   return (
-    <section className="mf-card" style={{ gridColumn: "span 4" }}>
+    <section className={`${card} col-span-4`}>
       <CardLabel action="Ver todas" href="/contas">Contas</CardLabel>
-      <div style={{ display: "flex", flexDirection: "column", gap: 1, flex: 1 }}>
+      <div className="flex flex-1 flex-col gap-px">
         {accounts.map((account) => (
-          <div className="mf-row" key={account.name}>
-            <div className="mf-ini" style={{ width: 34, height: 34 }}>{account.initial}</div>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ fontSize: 13.5, fontWeight: 600, color: "var(--text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{account.name}</div>
-              <div style={{ fontSize: 12, color: "var(--faint)" }}>{account.bank}</div>
+          <div className={row} key={account.name}>
+            <div className="flex size-8.5 flex-none items-center justify-center rounded-[9px] bg-accent-soft text-[11.5px] font-bold tracking-[0.02em] text-accent-soft-text">
+              {account.initial}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[13.5px] font-semibold text-text">{account.name}</div>
+              <div className="text-xs text-faint">{account.bank}</div>
             </div>
             <Money value={account.balance} size={13.5} weight={600} />
           </div>
         ))}
       </div>
-      <Link className="mf-add" href="/contas">
+      <Link
+        className="mt-1.5 flex w-full cursor-pointer items-center justify-center gap-1.5 border-t border-border pt-2.5 pb-0.5 text-[13px] font-semibold text-accent-soft-text transition-colors hover:text-accent"
+        href="/contas"
+      >
         <Icon name="plus" size={15} sw={2} />
         Adicionar conta
       </Link>

@@ -34,7 +34,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeContext.Provider value={{ mode, toggleMode }}>
-      <div className="mf-app" style={vars as CSSProperties}>
+      <div
+        className="h-full bg-bg font-ui text-text antialiased transition-colors duration-400 selection:bg-accent-soft selection:text-accent-soft-text"
+        style={vars as CSSProperties}
+      >
         {children}
       </div>
     </ThemeContext.Provider>

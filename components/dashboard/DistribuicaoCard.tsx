@@ -1,6 +1,7 @@
 import { CardLabel } from "@/components/ui/CardLabel";
 import { Money } from "@/components/ui/Money";
 import { categories } from "@/lib/finance-data";
+import { card, num } from "@/lib/ui";
 
 export function DistribuicaoCard() {
   const total = categories.reduce((s, c) => s + c.value, 0);
@@ -17,11 +18,11 @@ export function DistribuicaoCard() {
     acc += len;
   }
   return (
-    <section className="mf-card" style={{ gridColumn: "span 4" }}>
+    <section className={`${card} col-span-4`}>
       <CardLabel action="Categorias" href="/relatorios">Gastos por categoria</CardLabel>
-      <div style={{ display: "flex", alignItems: "center", gap: 18, flex: 1 }}>
-        <div style={{ position: "relative", flexShrink: 0 }}>
-          <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: "block" }}>
+      <div className="flex flex-1 items-center gap-4.5">
+        <div className="relative shrink-0">
+          <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="block">
             <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
               <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth={thickness} />
               {segments.map((s, i) => (
@@ -39,17 +40,17 @@ export function DistribuicaoCard() {
               ))}
             </g>
           </svg>
-          <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-            <span style={{ fontSize: 11, color: "var(--faint)" }}>Gasto</span>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-[11px] text-faint">Gasto</span>
             <Money value={total} size={15} weight={700} />
           </div>
         </div>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8.5, minWidth: 0 }}>
+        <div className="flex min-w-0 flex-1 flex-col gap-[8.5px]">
           {categories.map((c, i) => (
-            <div key={c.name} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ width: 9, height: 9, borderRadius: 3, background: `var(--donut-${i})`, flexShrink: 0 }} />
-              <span style={{ fontSize: 12.5, color: "var(--muted)", flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.name}</span>
-              <span className="mf-num" style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text)" }}>{Math.round((c.value / total) * 100)}%</span>
+            <div key={c.name} className="flex items-center gap-2">
+              <span className="size-2.25 shrink-0 rounded-[3px]" style={{ background: `var(--donut-${i})` }} />
+              <span className="min-w-0 flex-1 truncate text-[12.5px] text-muted">{c.name}</span>
+              <span className={`${num} text-[12.5px] font-semibold text-text`}>{Math.round((c.value / total) * 100)}%</span>
             </div>
           ))}
         </div>

@@ -13,7 +13,7 @@ export function Delta({ pct: value, soft = true, invertColor = false }: DeltaPro
   const background = good ? "var(--pos-soft)" : "var(--neg-soft)";
   return (
     <span
-      className="mf-delta"
+      className="inline-flex items-center gap-0.75 rounded-[20px] text-[12.5px] font-semibold"
       style={{ color, background: soft ? background : "transparent", padding: soft ? "3px 8px 3px 6px" : 0 }}
     >
       <svg width="11" height="11" viewBox="0 0 11 11" style={{ transform: up ? "none" : "rotate(180deg)" }}>

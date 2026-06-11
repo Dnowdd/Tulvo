@@ -39,11 +39,12 @@ export function TrendChart({ data, height = 104, padY = 10 }: TrendChartProps) {
   return (
     <div
       ref={ref}
-      style={{ position: "relative", width: "100%", height }}
+      className="relative w-full"
+      style={{ height }}
       onMouseMove={onMove}
       onMouseLeave={() => setHover(null)}
     >
-      <svg width="100%" height={height} viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" style={{ display: "block", overflow: "visible" }}>
+      <svg width="100%" height={height} viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" className="block overflow-visible">
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" style={{ stopColor: "var(--accent)", stopOpacity: "var(--chart-fill-top)" }} />
@@ -55,37 +56,21 @@ export function TrendChart({ data, height = 104, padY = 10 }: TrendChartProps) {
       </svg>
       {hover == null && (
         <div
-          style={{
-            position: "absolute",
-            left: "100%",
-            top: last[1],
-            transform: "translate(-50%,-50%)",
-            width: 9,
-            height: 9,
-            borderRadius: "50%",
-            background: "var(--accent)",
-            boxShadow: "0 0 0 4px var(--accent-soft)",
-          }}
+          className="absolute left-full size-2.25 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-4 ring-accent-soft"
+          style={{ top: last[1] }}
         />
       )}
       {hover != null && (
         <>
-          <div className="mf-guide" style={{ left: `${hx}%`, height }} />
+          <div className="pointer-events-none absolute top-0 w-px bg-accent opacity-40" style={{ left: `${hx}%`, height }} />
           <div
-            style={{
-              position: "absolute",
-              left: `${hx}%`,
-              top: hy,
-              transform: "translate(-50%,-50%)",
-              width: 11,
-              height: 11,
-              borderRadius: "50%",
-              background: "var(--surface)",
-              border: "2.5px solid var(--accent)",
-              boxShadow: "var(--shadow)",
-            }}
+            className="absolute size-2.75 -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.5px] border-accent bg-surface shadow-card"
+            style={{ left: `${hx}%`, top: hy }}
           />
-          <div className="mf-tip" style={{ left: `${hx}%`, top: hy }}>
+          <div
+            className="pointer-events-none absolute z-6 -translate-x-1/2 translate-y-[-115%] rounded-[10px] border border-border bg-surface px-2.75 py-1.75 whitespace-nowrap shadow-popover"
+            style={{ left: `${hx}%`, top: hy }}
+          >
             <Money value={data[hover]} size={14} weight={700} />
           </div>
         </>

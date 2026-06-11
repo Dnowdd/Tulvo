@@ -5,6 +5,7 @@ import { NumberField } from "@/components/calculators/NumberField";
 import { ResultStat } from "@/components/calculators/ResultStat";
 import { CardLabel } from "@/components/ui/CardLabel";
 import { smoothPath } from "@/lib/svg";
+import { card, statGrid } from "@/lib/ui";
 
 export function JurosCompostos() {
   const [inicial, setInicial] = useState(5000);
@@ -36,10 +37,10 @@ export function JurosCompostos() {
   const area = `${tot} L ${X(anos)} ${H} L ${X(0)} ${H} Z`;
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(12,1fr)", gap: "var(--gap)" }}>
-      <section className="mf-card" style={{ gridColumn: "span 5" }}>
+    <div className={statGrid}>
+      <section className={`${card} col-span-5`}>
         <CardLabel>Parâmetros</CardLabel>
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <div className="flex flex-col gap-5">
           <NumberField label="Valor inicial" value={inicial} onChange={setInicial} min={0} max={200000} step={500} prefix="R$ " />
           <NumberField label="Aporte mensal" value={mensal} onChange={setMensal} min={0} max={10000} step={50} prefix="R$ " />
           <NumberField label="Taxa de juros (a.a.)" value={taxa} onChange={setTaxa} min={0} max={30} step={0.25} suffix=" %" />
@@ -47,13 +48,13 @@ export function JurosCompostos() {
         </div>
       </section>
 
-      <section className="mf-card" style={{ gridColumn: "span 7" }}>
+      <section className={`${card} col-span-7`}>
         <CardLabel>Projeção</CardLabel>
-        <div style={{ marginBottom: 18 }}>
+        <div className="mb-4.5">
           <ResultStat label={`Valor acumulado em ${anos} anos`} value={total} big color="var(--accent-soft-text)" />
         </div>
-        <div style={{ position: "relative", marginBottom: 16 }}>
-          <svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ display: "block", overflow: "visible" }}>
+        <div className="relative mb-4">
+          <svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block overflow-visible">
             <defs>
               <linearGradient id="jc-grad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.2" />
@@ -64,18 +65,18 @@ export function JurosCompostos() {
             <path d={inv} fill="none" stroke="var(--faint)" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
             <path d={tot} fill="none" stroke="var(--accent)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <div style={{ display: "flex", gap: 18, marginTop: 12 }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, color: "var(--muted)" }}>
-              <span style={{ width: 14, height: 3, borderRadius: 2, background: "var(--accent)" }} />
+          <div className="mt-3 flex gap-4.5">
+            <span className="inline-flex items-center gap-1.75 text-[12.5px] text-muted">
+              <span className="h-0.75 w-3.5 rounded-sm bg-accent" />
               Com juros
             </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, color: "var(--muted)" }}>
-              <span style={{ width: 14, height: 0, borderTop: "2px dashed var(--faint)" }} />
+            <span className="inline-flex items-center gap-1.75 text-[12.5px] text-muted">
+              <span className="h-0 w-3.5 border-t-2 border-dashed border-faint" />
               Só aportes
             </span>
           </div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, paddingTop: 16, borderTop: "1px solid var(--border)" }}>
+        <div className="grid grid-cols-2 gap-4 border-t border-border pt-4">
           <ResultStat label="Total investido" value={invested} color="var(--text)" />
           <ResultStat label="Juros ganhos" value={juros} color="var(--pos)" />
         </div>

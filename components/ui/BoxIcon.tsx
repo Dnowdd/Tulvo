@@ -23,7 +23,7 @@ export function BoxIcon({ name, size = 18, sw = 1.7 }: BoxIconProps) {
     coin: <g {...p}><circle cx="10" cy="10" r="7" /><path d="M10 6.5v7M8.2 8h2.4a1.6 1.6 0 010 3.2H8.2" /></g>,
   };
   return (
-    <svg width={size} height={size} viewBox="0 0 20 20" style={{ display: "block", flexShrink: 0 }}>
+    <svg width={size} height={size} viewBox="0 0 20 20" className="block shrink-0">
       {icons[name]}
     </svg>
   );

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import type { SessionUser } from "@/components/layout/AppShell";
+import { avatar, logo } from "@/lib/ui";
 
 const NAV: { href: string; icon: IconName; label: string }[] = [
   { href: "/", icon: "grid", label: "Visão geral" },
@@ -20,38 +21,44 @@ const NAV: { href: string; icon: IconName; label: string }[] = [
 export function Sidebar({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   return (
-    <aside className="mf-sidebar">
-      <div className="mf-brand">
-        <div className="mf-logo">
+    <aside className="flex w-62 flex-none flex-col gap-1.25 border-r border-border bg-panel px-4 pt-6 pb-4.5 transition-colors duration-400">
+      <div className="flex items-center gap-2.75 px-2 pb-5.5">
+        <div className={logo}>
           <svg width="18" height="18" viewBox="0 0 20 20">
             <path d="M4 13.5l4-5 3.5 3L16 5.5" fill="none" stroke="var(--accent-text)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
-        <div style={{ lineHeight: 1.15, minWidth: 0 }}>
-          <div style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.015em", whiteSpace: "nowrap" }}>Minhas Finanças</div>
-          <div style={{ fontSize: 11, color: "var(--faint)", letterSpacing: "0.02em" }}>Patrimônio pessoal</div>
+        <div className="min-w-0 leading-[1.15]">
+          <div className="whitespace-nowrap text-[14.5px] font-bold tracking-[-0.015em]">Minhas Finanças</div>
+          <div className="text-[11px] tracking-[0.02em] text-faint">Patrimônio pessoal</div>
         </div>
       </div>
 
       {NAV.map(({ href, icon, label }) => {
         const active = pathname === href;
         return (
-          <Link key={href} href={href} className={`mf-nav-item${active ? " active" : ""}`}>
+          <Link
+            key={href}
+            href={href}
+            className={`flex w-full items-center gap-3 rounded-field px-3 py-2.25 text-left text-sm transition-colors ${
+              active ? "bg-accent-soft font-semibold text-accent-soft-text" : "font-medium text-muted hover:bg-surface-hover hover:text-text"
+            }`}
+          >
             <Icon name={icon} size={18} sw={active ? 1.9 : 1.7} />
             {label}
           </Link>
         );
       })}
 
-      <div style={{ flex: 1 }} />
+      <div className="flex-1" />
 
-      <div className="mf-profile">
-        <div className="mf-av" style={{ width: 32, height: 32, fontSize: 13 }}>{user.initials}</div>
-        <div style={{ lineHeight: 1.15, minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{user.name}</div>
-          <div style={{ fontSize: 11.5, color: "var(--faint)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{user.email}</div>
+      <div className="flex cursor-pointer items-center gap-2.75 rounded-field border border-border bg-surface-2 p-2.5 transition-colors hover:bg-surface-hover">
+        <div className={`${avatar} size-8 text-[13px]`}>{user.initials}</div>
+        <div className="min-w-0 flex-1 leading-[1.15]">
+          <div className="truncate text-[13.5px] font-semibold">{user.name}</div>
+          <div className="truncate text-[11.5px] text-faint">{user.email}</div>
         </div>
-        <span style={{ color: "var(--faint)" }}>
+        <span className="text-faint">
           <Icon name="gear" size={16} />
         </span>
       </div>

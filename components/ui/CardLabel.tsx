@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { label, link } from "@/lib/ui";
 
 interface CardLabelProps {
   children: ReactNode;
@@ -10,16 +11,16 @@ interface CardLabelProps {
 
 export function CardLabel({ children, action, href }: CardLabelProps) {
   return (
-    <div className="mf-clabel">
-      <span className="mf-label">{children}</span>
+    <div className="mb-4 flex items-center justify-between">
+      <span className={label}>{children}</span>
       {action &&
         (href ? (
-          <Link className="mf-link" href={href}>
+          <Link className={link} href={href}>
             {action}
             <Icon name="chevron" size={12} sw={2} />
           </Link>
         ) : (
-          <button className="mf-link">
+          <button className={link}>
             {action}
             <Icon name="chevron" size={12} sw={2} />
           </button>

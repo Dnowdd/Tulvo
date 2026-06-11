@@ -13,18 +13,11 @@ export function Money({ value, size = 15, weight = 600, color = "var(--text)", d
   const neg = value < 0;
   return (
     <span
-      className="mf-num"
-      style={{
-        fontFamily: "var(--font-ui)",
-        fontWeight: weight,
-        fontSize: size,
-        color,
-        whiteSpace: "nowrap",
-        letterSpacing: display ? "-0.025em" : "-0.01em",
-      }}
+      className={`whitespace-nowrap font-ui tabular-nums ${display ? "tracking-tight" : "tracking-[-0.01em]"}`}
+      style={{ fontWeight: weight, fontSize: size, color }}
     >
       {neg ? "−" : ""}
-      <span style={{ opacity: dimOpacity, fontWeight: Math.max(500, weight - 100), marginRight: 1 }}>R$ </span>
+      <span className="mr-px" style={{ opacity: dimOpacity, fontWeight: Math.max(500, weight - 100) }}>R$ </span>
       {money2(Math.abs(value))}
     </span>
   );

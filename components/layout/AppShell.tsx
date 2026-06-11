@@ -24,11 +24,13 @@ function dateLabel() {
 export function AppShell({ user, children }: { user: { name: string; email: string }; children: ReactNode }) {
   const sessionUser = buildUser(user);
   return (
-    <div className="mf-shell">
+    <div className="flex h-full min-h-0">
       <Sidebar user={sessionUser} />
-      <div className="mf-main">
+      <div className="flex h-full min-w-0 flex-1 flex-col">
         <TopBar user={sessionUser} dateLabel={dateLabel()} />
-        <div className="mf-scroll">{children}</div>
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [&::-webkit-scrollbar]:w-2.5 [&::-webkit-scrollbar-thumb]:rounded-lg [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-solid [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:bg-clip-padding [&::-webkit-scrollbar-thumb:hover]:bg-border-strong">
+          {children}
+        </div>
       </div>
     </div>
   );

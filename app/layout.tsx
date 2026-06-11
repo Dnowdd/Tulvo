@@ -23,8 +23,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={hanken.variable}>
-      <body>
+    <html lang="pt-BR" className={`${hanken.variable} h-full`}>
+      <body className="h-full">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

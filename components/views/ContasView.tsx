@@ -8,21 +8,22 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Stat } from "@/components/ui/Stat";
 import { hueColor, hueSoft } from "@/lib/colors";
 import { accounts } from "@/lib/finance-data";
+import { btn, card, emptyIc, iconBtn, link, num, page, statGrid } from "@/lib/ui";
 
 export function ContasView() {
   const total = accounts.reduce((s, a) => s + a.balance, 0);
   const reserva = accounts.filter((a) => /Poupan/.test(a.type)).reduce((s, a) => s + a.balance, 0);
   return (
-    <div className="mf-page mf-fade">
+    <div className={page}>
       <PageHeader title="Contas" sub={`${accounts.length} contas conectadas · sincronizadas hoje`}>
-        <button className="mf-btn">
+        <button className={btn}>
           <Icon name="trend" size={16} />
           Sincronizar
         </button>
         <AddBtn>Adicionar conta</AddBtn>
       </PageHeader>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(12,1fr)", gap: "var(--gap)" }}>
+      <div className={statGrid}>
         <Stat label="Saldo total" span={4}>
           <Money value={total} size={27} weight={700} display dimOpacity={0.45} />
         </Stat>
@@ -35,46 +36,51 @@ export function ContasView() {
         </Stat>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(12,1fr)", gap: "var(--gap)" }}>
+      <div className={statGrid}>
         {accounts.map((account) => (
-          <section className="mf-card" key={account.name} style={{ gridColumn: "span 6" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 13 }}>
-              <div style={{ width: 42, height: 42, borderRadius: 12, background: hueSoft(account.hue), color: hueColor(account.hue), display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14, flexShrink: 0 }}>{account.initial}</div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 15.5, fontWeight: 700, color: "var(--text)" }}>{account.name}</div>
-                <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{account.bank} · {account.type}</div>
+          <section className={`${card} col-span-6`} key={account.name}>
+            <div className="flex items-center gap-3.25">
+              <div
+                className="flex size-10.5 shrink-0 items-center justify-center rounded-xl text-sm font-bold"
+                style={{ background: hueSoft(account.hue), color: hueColor(account.hue) }}
+              >
+                {account.initial}
               </div>
-              <button className="mf-iconbtn" style={{ width: 34, height: 34 }}>
+              <div className="min-w-0 flex-1">
+                <div className="text-[15.5px] font-bold text-text">{account.name}</div>
+                <div className="text-[12.5px] text-muted">{account.bank} · {account.type}</div>
+              </div>
+              <button className={`${iconBtn} size-8.5`}>
                 <Icon name="chevron" size={15} />
               </button>
             </div>
 
-            <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, margin: "20px 0 6px" }}>
+            <div className="mt-5 mb-1.5 flex items-end justify-between gap-3">
               <div>
-                <div style={{ fontSize: 11.5, color: "var(--faint)", marginBottom: 4, fontWeight: 600, letterSpacing: ".03em", textTransform: "uppercase" }}>Saldo disponível</div>
+                <div className="mb-1 text-[11.5px] font-semibold tracking-[0.03em] text-faint uppercase">Saldo disponível</div>
                 <Money value={account.balance} size={26} weight={700} display dimOpacity={0.45} />
               </div>
-              <div style={{ paddingBottom: 4 }}>
+              <div className="pb-1">
                 <Sparkline data={account.spark} width={120} height={40} color={hueColor(account.hue)} fill />
               </div>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
-              <span className="mf-num" style={{ fontSize: 13, color: "var(--faint)", letterSpacing: ".08em" }}>{account.number}</span>
-              <span style={{ display: "flex", gap: 8 }}>
-                <Link className="mf-link" href="/extrato">Extrato</Link>
-                <button className="mf-link">Transferir</button>
+            <div className="mt-3.5 flex items-center justify-between border-t border-border pt-3.5">
+              <span className={`${num} text-[13px] tracking-[0.08em] text-faint`}>{account.number}</span>
+              <span className="flex gap-2">
+                <Link className={link} href="/extrato">Extrato</Link>
+                <button className={link}>Transferir</button>
               </span>
             </div>
           </section>
         ))}
 
-        <button className="mf-card" style={{ gridColumn: "span 6", alignItems: "center", justifyContent: "center", gap: 12, minHeight: 150, border: "1.5px dashed var(--border-strong)", background: "transparent", boxShadow: "none", cursor: "pointer", color: "var(--muted)", fontFamily: "inherit" }}>
-          <div className="mf-empty-ic" style={{ width: 48, height: 48, borderRadius: 14 }}>
+        <button className="col-span-6 flex min-h-[150px] cursor-pointer flex-col items-center justify-center gap-3 rounded-card border-[1.5px] border-dashed border-border-strong bg-transparent p-(--pad) text-muted">
+          <div className={emptyIc}>
             <Icon name="plus" size={22} sw={2} />
           </div>
-          <span style={{ fontSize: 14.5, fontWeight: 600, color: "var(--text)" }}>Conectar nova conta</span>
-          <span style={{ fontSize: 12.5, color: "var(--faint)" }}>Open Finance · mais de 40 bancos</span>
+          <span className="text-[14.5px] font-semibold text-text">Conectar nova conta</span>
+          <span className="text-[12.5px] text-faint">Open Finance · mais de 40 bancos</span>
         </button>
       </div>
     </div>

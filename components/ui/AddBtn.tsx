@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { btnAccent } from "@/lib/ui";
 
 interface AddBtnProps {
   children: ReactNode;
@@ -7,7 +8,7 @@ interface AddBtnProps {
 
 export function AddBtn({ children }: AddBtnProps) {
   return (
-    <button className="mf-btn accent">
+    <button className={btnAccent}>
       <Icon name="plus" size={16} sw={2.1} />
       {children}
     </button>

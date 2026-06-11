@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { authClient } from "@/lib/auth-client";
+import { card, field, fieldLabel, iconBtn, inputWrap, label, logo, num, tag } from "@/lib/ui";
 
 type Mode = "login" | "signup";
 
@@ -16,6 +17,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   PASSWORD_TOO_SHORT: "A senha precisa ter pelo menos 8 caracteres.",
   PASSWORD_TOO_LONG: "A senha é longa demais.",
 };
+
+const authInput = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
 
 function translateError(code?: string, fallback?: string) {
   if (code && ERROR_MESSAGES[code]) return ERROR_MESSAGES[code];
@@ -34,17 +37,17 @@ function EyeIcon({ off }: { off: boolean }) {
 
 function HeroPreview() {
   return (
-    <div className="mf-auth-preview">
-      <div className="mf-card" style={{ maxWidth: 440, gap: 14 }}>
-        <div className="mf-clabel" style={{ marginBottom: 0 }}>
-          <span className="mf-label">Patrimônio total</span>
-          <span className="mf-delta" style={{ color: "var(--pos)", background: "var(--pos-soft)", padding: "3px 9px" }}>
+    <div className="relative z-1 mt-8.5">
+      <div className={`${card} max-w-[440px] gap-3.5`}>
+        <div className="flex items-center justify-between">
+          <span className={label}>Patrimônio total</span>
+          <span className="inline-flex items-center gap-0.75 rounded-[20px] bg-pos-soft px-2.25 py-0.75 text-[12.5px] font-semibold text-pos">
             <Icon name="arrow" size={12} sw={2.2} />
             2,4%
           </span>
         </div>
-        <div className="mf-num" style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-0.03em" }}>R$ 284.750</div>
-        <svg viewBox="0 0 320 96" style={{ width: "100%", display: "block" }} aria-hidden>
+        <div className={`${num} text-[30px] font-extrabold tracking-[-0.03em]`}>R$ 284.750</div>
+        <svg viewBox="0 0 320 96" className="block w-full" aria-hidden>
           <defs>
             <linearGradient id="authFill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.28" />
@@ -65,11 +68,11 @@ function HeroPreview() {
           <circle cx="320" cy="10" r="4" fill="var(--accent)" stroke="var(--surface)" strokeWidth="2.5" />
         </svg>
       </div>
-      <div className="mf-auth-chip" style={{ top: -18, right: 8, color: "var(--pos)" }}>
+      <div className="absolute -top-4.5 right-2 flex items-center gap-2 rounded-xl border border-border bg-surface px-3.25 py-2.25 text-[12.5px] font-semibold whitespace-nowrap text-pos shadow-popover motion-safe:animate-float">
         <Icon name="trend" size={15} sw={1.9} />
         +R$ 6.680 este mês
       </div>
-      <div className="mf-auth-chip alt" style={{ bottom: -16, left: 22, color: "var(--accent-soft-text)" }}>
+      <div className="absolute -bottom-4 left-5.5 flex items-center gap-2 rounded-xl border border-border bg-surface px-3.25 py-2.25 text-[12.5px] font-semibold whitespace-nowrap text-accent-soft-text shadow-popover motion-safe:animate-float motion-safe:[animation-delay:-2.7s]">
         <Icon name="target" size={15} sw={1.9} />
         Reserva de emergência · 82%
       </div>
@@ -124,75 +127,83 @@ export function AuthView({ next }: { next: string }) {
   };
 
   return (
-    <div className="mf-auth">
-      <aside className="mf-auth-side">
-        <span className="glow" style={{ width: 420, height: 420, top: -140, left: -120, background: "var(--accent-soft)" }} />
-        <span className="glow" style={{ width: 360, height: 360, bottom: -120, right: -100, background: "var(--pos-soft)" }} />
+    <div className="grid h-full min-h-screen grid-cols-[1.05fr_1fr] max-[940px]:grid-cols-1">
+      <aside className="relative flex flex-col overflow-hidden border-r border-border bg-panel px-13 py-11 transition-colors duration-400 max-[940px]:hidden">
+        <span className="pointer-events-none absolute -top-35 -left-30 size-105 rounded-full bg-accent-soft opacity-50 blur-[70px]" />
+        <span className="pointer-events-none absolute -right-25 -bottom-30 size-90 rounded-full bg-pos-soft opacity-50 blur-[70px]" />
 
-        <div className="mf-brand" style={{ padding: 0, position: "relative", zIndex: 1 }}>
-          <div className="mf-logo">
+        <div className="relative z-1 flex items-center gap-2.75">
+          <div className={logo}>
             <svg width="18" height="18" viewBox="0 0 20 20">
               <path d="M4 13.5l4-5 3.5 3L16 5.5" fill="none" stroke="var(--accent-text)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
-          <div style={{ lineHeight: 1.15 }}>
-            <div style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.015em" }}>Minhas Finanças</div>
-            <div style={{ fontSize: 11, color: "var(--faint)", letterSpacing: "0.02em" }}>Patrimônio pessoal</div>
+          <div className="leading-[1.15]">
+            <div className="text-[14.5px] font-bold tracking-[-0.015em]">Minhas Finanças</div>
+            <div className="text-[11px] tracking-[0.02em] text-faint">Patrimônio pessoal</div>
           </div>
         </div>
 
-        <div className="mf-auth-hero">
-          <h1 className="mf-auth-h1">
-            Seu dinheiro inteiro, <em>num lugar só.</em>
+        <div className="relative z-1 my-auto flex max-w-[480px] flex-col gap-4.5">
+          <h1 className="text-4xl leading-[1.12] font-extrabold tracking-[-0.035em] text-text">
+            Seu dinheiro inteiro, <em className="not-italic text-accent-soft-text">num lugar só.</em>
           </h1>
-          <p className="mf-auth-sub">
+          <p className="max-w-[400px] text-[15px] leading-relaxed text-muted">
             Contas, cartões, investimentos, metas e cofrinhos — acompanhe seu patrimônio crescer com um panorama claro e bonito.
           </p>
           <HeroPreview />
         </div>
 
-        <div style={{ position: "relative", zIndex: 1, fontSize: 12, color: "var(--faint)" }}>
+        <div className="relative z-1 text-xs text-faint">
           © {new Date().getFullYear()} Minhas Finanças
         </div>
       </aside>
 
-      <main className="mf-auth-right">
+      <main className="relative flex items-center justify-center bg-bg px-7 py-10 transition-colors duration-400">
         <button
-          className="mf-iconbtn"
-          style={{ position: "absolute", top: 22, right: 24 }}
+          className={`${iconBtn} absolute top-5.5 right-6`}
           onClick={toggleMode}
           title={themeMode === "dark" ? "Tema claro" : "Tema escuro"}
         >
           <Icon name={themeMode === "dark" ? "sun" : "moon"} size={18} />
         </button>
 
-        <div className="mf-auth-card mf-fade">
+        <div className="flex w-full max-w-[410px] flex-col gap-5.5 motion-safe:animate-fade">
           <div>
-            <div className="mf-auth-title">{mode === "login" ? "Bem-vindo de volta" : "Crie sua conta"}</div>
-            <div className="mf-auth-caption">
+            <div className="text-[26px] font-extrabold tracking-[-0.03em] text-text">
+              {mode === "login" ? "Bem-vindo de volta" : "Crie sua conta"}
+            </div>
+            <div className="mt-1.5 text-sm leading-normal text-muted">
               {mode === "login"
                 ? "Entre para ver o panorama do seu patrimônio."
                 : "Leva menos de um minuto. Sem cartão, sem pegadinha."}
             </div>
           </div>
 
-          <div className="mf-auth-seg" role="tablist">
-            <button type="button" className={mode === "login" ? "on" : ""} onClick={() => switchMode("login")}>
-              Entrar
-            </button>
-            <button type="button" className={mode === "signup" ? "on" : ""} onClick={() => switchMode("signup")}>
-              Criar conta
-            </button>
+          <div className="grid grid-cols-2 gap-1 rounded-field border border-border bg-surface-2 p-1" role="tablist">
+            {(["login", "signup"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={`h-9.5 cursor-pointer rounded-[calc(var(--radius-sm)-4px)] text-[13.5px] font-semibold transition ${
+                  mode === m ? "bg-surface text-text shadow-card" : "bg-transparent text-muted hover:text-text"
+                }`}
+                onClick={() => switchMode(m)}
+              >
+                {m === "login" ? "Entrar" : "Criar conta"}
+              </button>
+            ))}
           </div>
 
-          <form className="mf-auth-form" onSubmit={handleSubmit}>
+          <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
             {mode === "signup" && (
-              <div className="mf-field">
-                <label className="mf-field-label" htmlFor="auth-name">
-                  <span>Nome</span>
+              <div className={field}>
+                <label className={fieldLabel} htmlFor="auth-name">
+                  <span className="whitespace-nowrap">Nome</span>
                 </label>
-                <div className="mf-input">
+                <div className={inputWrap}>
                   <input
+                    className={authInput}
                     id="auth-name"
                     name="name"
                     placeholder="Como podemos te chamar?"
@@ -204,12 +215,13 @@ export function AuthView({ next }: { next: string }) {
               </div>
             )}
 
-            <div className="mf-field">
-              <label className="mf-field-label" htmlFor="auth-email">
-                <span>E-mail</span>
+            <div className={field}>
+              <label className={fieldLabel} htmlFor="auth-email">
+                <span className="whitespace-nowrap">E-mail</span>
               </label>
-              <div className="mf-input">
+              <div className={inputWrap}>
                 <input
+                  className={authInput}
                   id="auth-email"
                   name="email"
                   type="email"
@@ -222,18 +234,24 @@ export function AuthView({ next }: { next: string }) {
               </div>
             </div>
 
-            <div className="mf-field">
-              <label className="mf-field-label" htmlFor="auth-password">
-                <span>Senha</span>
+            <div className={field}>
+              <label className={fieldLabel} htmlFor="auth-password">
+                <span className="whitespace-nowrap">Senha</span>
                 {mode === "login" && (
-                  <button type="button" className="mf-forgot" disabled title="Recuperação de senha chega em breve">
+                  <button
+                    type="button"
+                    className="inline-flex cursor-not-allowed items-center gap-1.25 bg-transparent p-0 text-[12.5px] font-semibold text-faint"
+                    disabled
+                    title="Recuperação de senha chega em breve"
+                  >
                     Esqueci minha senha
-                    <span className="mf-tag" style={{ background: "var(--accent-soft)", color: "var(--accent-soft-text)" }}>em breve</span>
+                    <span className={`${tag} bg-accent-soft text-accent-soft-text`}>em breve</span>
                   </button>
                 )}
               </label>
-              <div className="mf-input">
+              <div className={inputWrap}>
                 <input
+                  className={authInput}
                   id="auth-password"
                   name="password"
                   type={showPassword ? "text" : "password"}
@@ -245,7 +263,7 @@ export function AuthView({ next }: { next: string }) {
                 />
                 <button
                   type="button"
-                  className="mf-eye"
+                  className="flex cursor-pointer rounded-md bg-transparent p-1 text-faint transition-colors hover:text-text"
                   onClick={() => setShowPassword((v) => !v)}
                   title={showPassword ? "Ocultar senha" : "Mostrar senha"}
                 >
@@ -255,8 +273,8 @@ export function AuthView({ next }: { next: string }) {
             </div>
 
             {error && (
-              <div className="mf-auth-err" role="alert">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" style={{ flexShrink: 0, marginTop: 1 }}>
+              <div className="flex items-start gap-2.25 rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg" role="alert">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="mt-px shrink-0">
                   <circle cx="10" cy="10" r="7.5" />
                   <path d="M10 6.5v4M10 13.6h0" />
                 </svg>
@@ -264,22 +282,32 @@ export function AuthView({ next }: { next: string }) {
               </div>
             )}
 
-            <button className="mf-auth-submit" type="submit" disabled={pending}>
-              {pending && <span className="mf-spin" />}
+            <button
+              className="flex h-12 cursor-pointer items-center justify-center gap-2.25 rounded-field bg-accent text-[14.5px] font-bold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:shadow-[0_6px_18px_-6px_var(--accent)] hover:brightness-[1.07] active:scale-[0.98] disabled:cursor-default disabled:opacity-65 disabled:shadow-none disabled:brightness-100"
+              type="submit"
+              disabled={pending}
+            >
+              {pending && <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}
               {pending
                 ? mode === "login" ? "Entrando…" : "Criando conta…"
                 : mode === "login" ? "Entrar" : "Criar conta grátis"}
             </button>
           </form>
 
-          <div className="mf-auth-foot">
+          <div className="text-center text-[13px] leading-relaxed text-faint">
             {mode === "login" ? (
               <>
-                Ainda não tem conta? <button type="button" onClick={() => switchMode("signup")}>Crie uma grátis</button>
+                Ainda não tem conta?{" "}
+                <button type="button" className="cursor-pointer bg-transparent p-0 font-bold text-accent-soft-text hover:underline" onClick={() => switchMode("signup")}>
+                  Crie uma grátis
+                </button>
               </>
             ) : (
               <>
-                Já tem conta? <button type="button" onClick={() => switchMode("login")}>Entre por aqui</button>
+                Já tem conta?{" "}
+                <button type="button" className="cursor-pointer bg-transparent p-0 font-bold text-accent-soft-text hover:underline" onClick={() => switchMode("login")}>
+                  Entre por aqui
+                </button>
               </>
             )}
           </div>

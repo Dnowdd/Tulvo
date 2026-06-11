@@ -23,7 +23,7 @@ export function Sparkline({ data, width = 120, height = 36, color = "var(--accen
   const d = smoothPath(pts);
   const gid = `spk-${useId().replace(/:/g, "")}`;
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ display: "block", overflow: "visible" }}>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block overflow-visible">
       {fill && (
         <>
           <defs>

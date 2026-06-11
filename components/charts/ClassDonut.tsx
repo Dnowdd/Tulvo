@@ -19,7 +19,7 @@ export function ClassDonut({ classes, total, size = 150, thickness = 17 }: Class
     acc += len;
   }
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: "block" }}>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="block">
       <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth={thickness} />
         {segments.map((s, i) => (

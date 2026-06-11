@@ -9,7 +9,7 @@ import { ResumoMesCard } from "@/components/dashboard/ResumoMesCard";
 
 export default function DashboardPage() {
   return (
-    <div className="mf-grid mf-fade">
+    <div className="grid grid-cols-12 content-start gap-(--gap) px-7.5 pt-2 pb-7.5 motion-safe:animate-fade">
       <PatrimonioCard />
       <ResumoMesCard />
       <ContasCard />

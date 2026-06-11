@@ -9,20 +9,22 @@ export function CashflowBars({ data }: CashflowBarsProps) {
   const max = Math.max(...data.map((d) => Math.max(d.income, d.expense)));
   const H = 168;
   return (
-    <div style={{ display: "flex", alignItems: "flex-end", gap: 0, height: H + 28, marginTop: 8 }}>
+    <div className="mt-2 flex items-end" style={{ height: H + 28 }}>
       {data.map((d) => (
-        <div key={d.m} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 9 }}>
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 5, height: H }}>
+        <div key={d.m} className="flex flex-1 flex-col items-center gap-2.25">
+          <div className="flex items-end gap-1.25" style={{ height: H }}>
             <div
               title={`Receitas ${fmt0(d.income)}`}
-              style={{ width: 16, height: `${(d.income / max) * 100}%`, background: "var(--pos)", borderRadius: "5px 5px 0 0", transition: "height .6s cubic-bezier(.3,.8,.3,1)" }}
+              className="w-4 rounded-t-[5px] bg-pos transition-[height] duration-600 ease-[cubic-bezier(0.3,0.8,0.3,1)]"
+              style={{ height: `${(d.income / max) * 100}%` }}
             />
             <div
               title={`Despesas ${fmt0(d.expense)}`}
-              style={{ width: 16, height: `${(d.expense / max) * 100}%`, background: "var(--neg)", opacity: 0.85, borderRadius: "5px 5px 0 0", transition: "height .6s cubic-bezier(.3,.8,.3,1)" }}
+              className="w-4 rounded-t-[5px] bg-neg opacity-85 transition-[height] duration-600 ease-[cubic-bezier(0.3,0.8,0.3,1)]"
+              style={{ height: `${(d.expense / max) * 100}%` }}
             />
           </div>
-          <span style={{ fontSize: 12, color: "var(--muted)", fontWeight: 500 }}>{d.m}</span>
+          <span className="text-xs font-medium text-muted">{d.m}</span>
         </div>
       ))}
     </div>
