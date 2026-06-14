@@ -109,14 +109,16 @@ Agregações sobre os módulos 3–5 (e depois 7–9). Primeira entrega pode vir
 
 ---
 
-## 7. Módulo de Investimentos
+## 7. Módulo de Investimentos ✅
 
 Independente de cartões; precisa só de Auth (e de Contas se aporte sair de uma conta).
 
-- [ ] Model `Holding` (`id, userId, name, assetClass, invested, currentValue`).
-- [ ] Model `HoldingValuation` (`id, holdingId, date, value`) — histórico para o gráfico de evolução.
-- [ ] Aporte/resgate: movimento que atualiza `invested` e (opcional) gera transação `move` na conta de origem.
-- [ ] Atualização de preço manual nesta fase (editar valor atual); integração com API de cotações fica para depois.
+- [x] Model `Holding` (`name, assetClass: enum, invested, currentValue, archivedAt`) — migration `investimentos`; CRUD + arquivar via `HoldingModal`.
+- [x] Model `HoldingValuation` (`holdingId, date, value`, único por dia) — alimenta o gráfico de evolução (série por carry-forward, somando o último valor de cada ativo por data).
+- [x] Aporte/resgate (`HoldingActionsModal`): atualiza `invested`/`currentValue` e, se uma conta for escolhida, gera `MOVIMENTACAO` (não conta como despesa) + ajusta o saldo. Resgate reduz `invested` proporcionalmente.
+- [x] Atualização de preço manual ("Atualizar valor") grava nova valuation do dia; integração com API de cotações fica para depois.
+- [x] Patrimônio total (módulo 6) agora inclui investimentos; card de Investimentos do dashboard saiu do "em breve".
+- [ ] `dayPct`/`monthPct` dependem de ≥ 2 valuations em datas distintas (adensam com o uso).
 
 **Tela `/investimentos`:** 4 stats (investido, aplicado, rentabilidade, mês) + evolução da carteira (TrendChart) + donut de alocação por classe + tabela de ativos (valor/aplicado/dia/rentabilidade).
 

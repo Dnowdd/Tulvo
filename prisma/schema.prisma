@@ -28,6 +28,7 @@ model User {
   creditCards   CreditCard[]
   cardExpenses  CardExpense[]
   netWorthSnapshots NetWorthSnapshot[]
+  holdings      Holding[]
 
   @@unique([email])
   @@map("user")
@@ -156,6 +157,44 @@ model CardExpense {
   @@index([userId])
   @@index([cardId, paidAt])
   @@map("card_expense")
+}
+
+enum AssetClass {
+  RENDA_FIXA
+  RENDA_VARIAVEL
+  FIIS
+  CRIPTO
+  OUTROS
+}
+
+model Holding {
+  id           String             @id @default(cuid())
+  userId       String
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  assetClass   AssetClass
+  invested     Decimal            @db.Decimal(14, 2)
+  currentValue Decimal            @db.Decimal(14, 2)
+  archivedAt   DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  valuations   HoldingValuation[]
+
+  @@index([userId])
+  @@map("holding")
+}
+
+model HoldingValuation {
+  id        String   @id @default(cuid())
+  holdingId String
+  holding   Holding  @relation(fields: [holdingId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  value     Decimal  @db.Decimal(14, 2)
+  createdAt DateTime @default(now())
+
+  @@unique([holdingId, date])
+  @@index([holdingId, date])
+  @@map("holding_valuation")
 }
 
 model NetWorthSnapshot {
