@@ -1,46 +1,88 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { Delta } from "@/components/ui/Delta";
 import { Money } from "@/components/ui/Money";
 import { Segmented } from "@/components/ui/Segmented";
 import { fmt0 } from "@/lib/format";
-import { accounts, cards, investmentsOverview, netWorth, trends } from "@/lib/finance-data";
+import type { NetWorthBreakdown, NetWorthPoint } from "@/lib/net-worth";
 import { card, label } from "@/lib/ui";
 
-type Period = keyof typeof trends;
+type Period = "mes" | "ano" | "tudo";
 
-const periodOptions = (Object.keys(trends) as Period[]).map((key) => ({
-  value: key,
-  label: trends[key].label,
-}));
+const periodOptions = [
+  { value: "mes", label: "Mês" },
+  { value: "ano", label: "Ano" },
+  { value: "tudo", label: "Tudo" },
+] as const;
 
-export function PatrimonioCard() {
+const periodDays: Record<Period, number | null> = { mes: 30, ano: 365, tudo: null };
+const periodCaption: Record<Period, string> = {
+  mes: "nos últimos 30 dias",
+  ano: "nos últimos 12 meses",
+  tudo: "desde o início",
+};
+
+interface PatrimonioCardProps {
+  netWorth: NetWorthBreakdown;
+  history: NetWorthPoint[];
+}
+
+export function PatrimonioCard({ netWorth, history }: PatrimonioCardProps) {
   const [period, setPeriod] = useState<Period>("mes");
-  const tr = trends[period];
+
+  const points = useMemo(() => {
+    const days = periodDays[period];
+    if (days == null) return history;
+    const cutoff = new Date();
+    cutoff.setUTCDate(cutoff.getUTCDate() - days);
+    const cutoffIso = cutoff.toISOString().slice(0, 10);
+    return history.filter((point) => point.date >= cutoffIso);
+  }, [history, period]);
+
+  const series = points.map((point) => point.total);
+  const first = series[0] ?? netWorth.total;
+  const deltaAbs = netWorth.total - first;
+  const deltaPct = first !== 0 ? (deltaAbs / Math.abs(first)) * 100 : 0;
+
   const splits: [string, number][] = [
-    ["Contas", accounts.reduce((s, a) => s + a.balance, 0)],
-    ["Investimentos", investmentsOverview.total],
-    ["Cartões", -cards.reduce((s, c) => s + c.used, 0)],
+    ["Contas", netWorth.accountsTotal],
+    ["Investimentos", netWorth.investmentsTotal],
+    ["Cartões", -netWorth.cardsDebt],
   ];
+
   return (
     <section className={`${card} col-span-7 justify-between`}>
       <div className="flex items-start justify-between">
         <div>
           <span className={label}>Patrimônio total</span>
           <div className="mt-2.5">
-            <Money value={netWorth} size={44} weight={700} display dimOpacity={0.45} />
+            <Money value={netWorth.total} size={44} weight={700} display dimOpacity={0.45} />
           </div>
           <div className="mt-2.75 flex items-center gap-2.5">
-            <Delta pct={tr.deltaPct} />
-            <span className="text-[13px] text-muted">+{fmt0(tr.deltaAbs)} {tr.caption}</span>
+            {series.length >= 2 ? (
+              <>
+                <Delta pct={deltaPct} />
+                <span className="text-[13px] text-muted">
+                  {deltaAbs >= 0 ? "+" : "−"}{fmt0(Math.abs(deltaAbs))} {periodCaption[period]}
+                </span>
+              </>
+            ) : (
+              <span className="text-[13px] text-muted">O histórico aparece conforme você usa o app</span>
+            )}
           </div>
         </div>
         <Segmented value={period} options={periodOptions} onChange={setPeriod} />
       </div>
       <div key={period} className="mt-5 mb-3.5 motion-safe:animate-fade">
-        <TrendChart data={tr.points} />
+        {series.length >= 2 ? (
+          <TrendChart data={series} />
+        ) : (
+          <div className="flex h-26 items-center justify-center text-[13px] text-faint">
+            Sem histórico suficiente para o gráfico ainda
+          </div>
+        )}
       </div>
       <div className="flex gap-7 border-t border-border pt-3.5">
         {splits.map(([title, value]) => (

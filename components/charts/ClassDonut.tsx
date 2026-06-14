@@ -1,7 +1,5 @@
-import type { PortfolioClass } from "@/lib/finance-data";
-
 interface ClassDonutProps {
-  classes: PortfolioClass[];
+  classes: { value: number; donut: number }[];
   total: number;
   size?: number;
   thickness?: number;

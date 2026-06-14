@@ -2,16 +2,20 @@ import { Bar } from "@/components/ui/Bar";
 import { CardLabel } from "@/components/ui/CardLabel";
 import { Delta } from "@/components/ui/Delta";
 import { Money } from "@/components/ui/Money";
-import { month } from "@/lib/finance-data";
+import type { MonthSummary } from "@/lib/dashboard";
 import { card } from "@/lib/ui";
 
-export function ResumoMesCard() {
+interface ResumoMesCardProps {
+  month: MonthSummary;
+}
+
+export function ResumoMesCard({ month }: ResumoMesCardProps) {
   const rows: [string, number, number | null, string, boolean][] = [
-    ["Receitas", month.income, ((month.income - month.incomePrev) / month.incomePrev) * 100, "var(--pos)", false],
-    ["Despesas", month.expense, ((month.expense - month.expensePrev) / month.expensePrev) * 100, "var(--neg)", true],
+    ["Receitas", month.income, month.incomeDeltaPct, "var(--pos)", false],
+    ["Despesas", month.expense, month.expenseDeltaPct, "var(--neg)", true],
     ["Saldo livre", month.free, null, "var(--accent)", false],
   ];
-  const max = Math.max(month.income, month.expense, month.free);
+  const max = Math.max(month.income, month.expense, Math.abs(month.free), 1);
   return (
     <section className={`${card} col-span-5`}>
       <CardLabel action="Detalhes" href="/extrato">Resumo do mês</CardLabel>
@@ -28,7 +32,7 @@ export function ResumoMesCard() {
                 {delta != null && <Delta pct={delta} soft={false} invertColor={invert} />}
               </span>
             </div>
-            <Bar pct={(value / max) * 100} color={color} />
+            <Bar pct={(Math.abs(value) / max) * 100} color={color} />
           </div>
         ))}
       </div>

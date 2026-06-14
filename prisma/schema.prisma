@@ -22,6 +22,12 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  categories    Category[]
+  bankAccounts  BankAccount[]
+  transactions  Transaction[]
+  creditCards   CreditCard[]
+  cardExpenses  CardExpense[]
+  netWorthSnapshots NetWorthSnapshot[]
 
   @@unique([email])
   @@map("user")
@@ -61,6 +67,140 @@ model Account {
 
   @@index([userId])
   @@map("account")
+}
+
+enum CategoryKind {
+  RECEITA
+  DESPESA
+}
+
+model Category {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  kind      CategoryKind @default(DESPESA)
+  hue       Int
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  transactions Transaction[]
+  cardExpenses CardExpense[]
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("category")
+}
+
+enum BankAccountType {
+  CORRENTE
+  DIGITAL
+  POUPANCA
+  CONJUNTA
+}
+
+model BankAccount {
+  id         String          @id @default(cuid())
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  bank       String
+  type       BankAccountType @default(CORRENTE)
+  last4      String?
+  hue        Int             @default(256)
+  balance    Decimal         @default(0) @db.Decimal(14, 2)
+  archivedAt DateTime?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  transactions Transaction[]
+
+  @@index([userId])
+  @@map("bank_account")
+}
+
+model CreditCard {
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  brand       String
+  last4       String?
+  creditLimit Decimal       @map("credit_limit") @db.Decimal(14, 2)
+  closingDay  Int
+  dueDay      Int
+  hue         Int           @default(256)
+  archivedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  expenses    CardExpense[]
+
+  @@index([userId])
+  @@map("credit_card")
+}
+
+model CardExpense {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardId      String
+  card        CreditCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  category    Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  description String
+  amount      Decimal    @db.Decimal(14, 2)
+  date        DateTime   @db.Date
+  paidAt      DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([userId])
+  @@index([cardId, paidAt])
+  @@map("card_expense")
+}
+
+model NetWorthSnapshot {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date             DateTime @db.Date
+  total            Decimal  @db.Decimal(14, 2)
+  accountsTotal    Decimal  @db.Decimal(14, 2)
+  investmentsTotal Decimal  @db.Decimal(14, 2)
+  cardsDebt        Decimal  @db.Decimal(14, 2)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([userId, date])
+  @@index([userId, date])
+  @@map("net_worth_snapshot")
+}
+
+enum TransactionKind {
+  ENTRADA
+  SAIDA
+  MOVIMENTACAO
+}
+
+model Transaction {
+  id              String          @id @default(cuid())
+  userId          String
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId       String
+  account         BankAccount     @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  categoryId      String?
+  category        Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  description     String
+  amount          Decimal         @db.Decimal(14, 2)
+  date            DateTime        @db.Date
+  kind            TransactionKind
+  transferGroupId String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([userId, date])
+  @@index([accountId])
+  @@index([transferGroupId])
+  @@map("transaction")
 }
 
 model Verification {

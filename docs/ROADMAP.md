@@ -1,0 +1,185 @@
+# Roadmap — Minhas Finanças
+
+Plano de implementação do banco de dados, em módulos ordenados por dependência.
+Stack: Next.js (App Router) · Prisma 7 + PostgreSQL · better-auth.
+
+Hoje todas as telas leem mocks de `lib/finance-data.ts`. O trabalho é, módulo a módulo,
+criar os models no Prisma, expor os dados via server actions / route handlers e trocar
+os mocks por dados reais — mantendo a UI que já existe.
+
+```
+1. Auth ──► 2. Categorias ──► 3. Contas ──► 4. Transações ──► 5. Cartões
+                                                  │
+                                                  ▼
+            6. Dashboard ◄── 7. Investimentos · 8. Metas · 9. Cofrinhos
+                                                  │
+                                                  ▼
+                              10. Relatórios · 11. Calculadoras · 12. Polimento
+```
+
+---
+
+## 1. Módulo de Auth 🟡 (parcialmente pronto)
+
+**Já feito:** better-auth com email/senha, models `User/Session/Account/Verification` no
+schema, route handler `app/api/auth/[...all]`, tela `/login`, route group `(app)`.
+
+**Falta:**
+- [x] Proteger as rotas do grupo `(app)` (redirect para `/login` sem sessão) — `requireUser()` em `lib/session.ts`, usado no layout do grupo.
+- [x] Tela de cadastro (aba registro no `/login`).
+- [x] Sessão real no shell: nome/iniciais do usuário na Sidebar e TopBar + logout.
+- [ ] Preferências do usuário no banco (tema claro/escuro, accent) — hoje só `localStorage`; fica para o módulo 12.
+
+**Telas:** `/login` — formulário email/senha no padrão visual do app; shell (Sidebar/TopBar) passa a mostrar o usuário logado.
+
+> Todos os models dos próximos módulos levam `userId` com relação a `User`. Nada abaixo funciona sem este módulo.
+
+---
+
+## 2. Módulo de Categorias 🟡 (backend pronto)
+
+Base para transações, cartões e relatórios — por isso vem antes de tudo.
+
+- [x] Model `Category` (`id, userId, name, kind: RECEITA|DESPESA, hue`) — migration `categorias`.
+- [x] Seed de categorias padrão na criação do usuário (hook `user.create.after` do better-auth em `lib/auth.ts`; defaults em `lib/categories.ts`) + backfill dos usuários existentes.
+- [x] Server actions de CRUD (`lib/actions/categories.ts`: create/update/delete com validação e escopo por usuário).
+- [ ] Modal de gerenciamento de categorias (UI) — pode entrar junto com o módulo 4, quando os filtros do Extrato passarem a ler do banco.
+
+**Telas:** nenhuma tela própria — alimenta os filtros do Extrato, o donut do Dashboard e os Relatórios.
+
+---
+
+## 3. Módulo de Contas ✅
+
+- [x] Model `BankAccount` (`id, userId, name, bank, type: enum, last4, hue, balance Decimal(14,2), archivedAt`) — migration `contas`.
+- [x] CRUD: criar, editar e arquivar (soft delete) via `lib/actions/bank-accounts.ts`; modal `AccountModal` aberto pelo header, pelo tile tracejado e pela engrenagem de cada card.
+- [x] Saldo: **armazenado** na conta; a partir do módulo 4 toda transação atualiza o saldo no mesmo `$transaction`.
+- [ ] Sparkline e "Variação 30 dias": derivadas das transações — entram no módulo 4 (hoje a tela mostra "—").
+
+**Tela `/contas`:** 3 stats (saldo total, reserva/poupança, variação 30d) + um card por conta com saldo, sparkline, número mascarado e ações Extrato/Transferir + tile tracejado de conectar conta.
+
+---
+
+## 4. Módulo de Transações (Extrato) 🟡 (núcleo pronto)
+
+O coração do app. Depende de Contas + Categorias.
+
+- [x] Model `Transaction` (`userId, accountId, categoryId?, description, amount Decimal assinado, date @db.Date, kind: ENTRADA|SAIDA|MOVIMENTACAO, transferGroupId?`) — migration `transacoes`.
+- [x] Criar e excluir com "Lançar manual" (modal) — saldo da conta atualizado no mesmo `$transaction`; excluir reverte o saldo.
+- [x] Transferência entre contas = par de lançamentos `MOVIMENTACAO` com `transferGroupId`; excluir uma ponta remove as duas.
+- [x] Filtros server-side via searchParams (`?q=&categoria=&conta=&tipo=`), com busca debounced refletida na URL.
+- [x] Agregados do período (entradas, saídas excl. transferências, resultado) via `aggregate` no banco.
+- [x] "Variação 30 dias" real na tela de Contas.
+- [ ] Editar lançamento (hoje: excluir e relançar).
+- [ ] Paginação/infinite scroll (hoje: últimos 200 lançamentos).
+- [ ] Sparkline por conta derivada do histórico.
+
+**Tela `/extrato`:** busca + selects de categoria/conta + segmented Tudo/Entradas/Saídas, transações agrupadas por dia com total diário; 3 stats no topo refletem o filtro ativo.
+
+---
+
+## 5. Módulo de Cartões 🟡 (núcleo pronto)
+
+Depende de Transações (pagar fatura gera transação na conta) e Categorias.
+
+- [x] Model `CreditCard` (`name, brand, last4, creditLimit, closingDay, dueDay, hue, archivedAt`) — migration `cartoes`; CRUD + arquivar via `CardModal`.
+- [x] Model `CardExpense` (`cardId, categoryId?, description, amount, date, paidAt`) — decidido: gastos de cartão são entidade própria, **não** entram no extrato (modelo B: a saída de caixa acontece no pagamento da fatura).
+- [x] Fatura aberta = soma dos gastos com `paidAt = null`; barra de limite e stats agregadas por cartão.
+- [x] "Pagar fatura": `$transaction` marca os gastos abertos como pagos + cria `SAIDA` na conta escolhida + atualiza o saldo.
+- [x] "Lançar gasto" (modal com categoria) e excluir gasto aberto (gasto pago não pode ser excluído).
+- [ ] Histórico de faturas pagas (tela "Ver fatura" por ciclo fechamento→vencimento).
+- [ ] Gastos de cartão visíveis no Extrato (hoje só na tela de cartões).
+
+**Tela `/cartoes`:** 3 stats (fatura atual, limite disponível, % de uso) + por cartão um cartão visual com gradiente, fatura/vencimento/fechamento, barra de limite e últimos lançamentos.
+
+---
+
+## 6. Módulo de Dashboard / Patrimônio 🟡 (real, exceto investimentos/metas)
+
+Agregações sobre os módulos 3–5 (e depois 7–9). Primeira entrega pode vir logo após o módulo 5 e ganhar investimentos/metas depois.
+
+- [x] Model `NetWorthSnapshot` (`date, total, accountsTotal, investmentsTotal, cardsDebt`, único por dia) — migration `patrimonio`.
+- [x] Snapshot diário gravado por upsert quando o dashboard é aberto (`recordTodaySnapshot`); patrimônio = contas − fatura aberta dos cartões (investimentos entram no módulo 7).
+- [x] Queries agregadas em `lib/dashboard.ts`: resumo do mês (receitas, despesas, saldo livre + deltas vs mês anterior), gastos por categoria (top 6), contas, cartões e extrato recente — tudo via `aggregate`/`groupBy`.
+- [x] `TrendChart` alimentado pelos snapshots, com seletor mês/ano/tudo filtrando por data e delta do período; guarda graciosa quando há < 2 snapshots.
+- [x] Cards de Investimentos e Metas com empty state ("em breve") até os módulos 7–8.
+- [ ] Histórico denso do TrendChart depende de dias de uso (1 snapshot/dia); reconstrução retroativa a partir das transações fica como melhoria futura.
+
+**Tela `/` (Visão geral):** patrimônio total com gráfico interativo e seletor de período; resumo do mês em barras; mini-cards de contas, cartões, donut de categorias, investimentos, metas & cofrinhos; tabela de extrato recente.
+
+---
+
+## 7. Módulo de Investimentos
+
+Independente de cartões; precisa só de Auth (e de Contas se aporte sair de uma conta).
+
+- [ ] Model `Holding` (`id, userId, name, assetClass, invested, currentValue`).
+- [ ] Model `HoldingValuation` (`id, holdingId, date, value`) — histórico para o gráfico de evolução.
+- [ ] Aporte/resgate: movimento que atualiza `invested` e (opcional) gera transação `move` na conta de origem.
+- [ ] Atualização de preço manual nesta fase (editar valor atual); integração com API de cotações fica para depois.
+
+**Tela `/investimentos`:** 4 stats (investido, aplicado, rentabilidade, mês) + evolução da carteira (TrendChart) + donut de alocação por classe + tabela de ativos (valor/aplicado/dia/rentabilidade).
+
+---
+
+## 8. Módulo de Metas
+
+- [ ] Model `Goal` (`id, userId, name, target, current, monthly, cofrinhoId?`).
+- [ ] CRUD (tile "Criar nova meta") + progresso e previsão de meses calculados.
+- [ ] Meta vinculada a cofrinho usa o saldo do cofrinho como `current`.
+
+**Tela `/metas`:** 3 stats (guardado, objetivos, progresso médio) + um card por meta com anel de progresso, aporte mensal e previsão de conclusão + tile de criar meta.
+
+---
+
+## 9. Módulo de Cofrinhos
+
+- [ ] Model `Cofrinho` (`id, userId, name, target?, rule, icon, hue, balance`).
+- [ ] Model `CofrinhoMovement` (`id, cofrinhoId, amount, date, kind: guardar|resgatar`) — cada movimento gera transação `move` na conta de origem/destino.
+- [ ] Rendimento estimado (CDI) calculado na leitura; taxa pode ser config global.
+
+**Tela `/cofrinhos`:** 3 stats (total reservado, rendimento estimado, ativos) + um card por cofrinho com regra de aporte, progresso até a meta e botões Guardar/Resgatar (modais com valor).
+
+---
+
+## 10. Módulo de Relatórios
+
+Só queries de agregação — nenhuma tabela nova.
+
+- [ ] Fluxo de caixa mensal (receitas × despesas) dos últimos N meses.
+- [ ] Categorias vs mês anterior (variação %).
+- [ ] Seletor de período funcional (últimos 6 meses / este ano / ano anterior).
+- [ ] Export CSV (PDF fica para o módulo 12).
+
+**Tela `/relatorios`:** receita/despesa média, taxa de poupança, barras agrupadas de fluxo de caixa e ranking de categorias com delta vs mês anterior.
+
+---
+
+## 11. Módulo de Calculadoras
+
+Quase nada de banco — os simuladores são client-side puros.
+
+- [ ] "Reserva ideal" lê o cofrinho de emergência real do usuário (módulo 9).
+- [ ] (Opcional) salvar simulações favoritas.
+
+**Tela `/calculadoras`:** abas com 3 simuladores ao vivo — juros compostos (com gráfico "com juros" × "só aportes"), financiamento Tabela Price e reserva de emergência ideal.
+
+---
+
+## 12. Polimento (sem ordem rígida)
+
+- [ ] Busca global da TopBar (transações, contas, cartões).
+- [ ] Botão "Adicionar" da TopBar abrindo lançamento rápido de transação.
+- [ ] Notificações reais (fatura perto do vencimento, meta atingida).
+- [ ] Preferências de tema/accent persistidas no `User` (sincroniza entre dispositivos).
+- [ ] Export PDF dos relatórios.
+- [ ] Loading states (`loading.tsx`) e empty states para usuário novo sem dados.
+
+---
+
+## Convenções
+
+- Todo model de domínio tem `userId` + `createdAt/updatedAt`; toda query filtra por usuário da sessão.
+- Valores monetários: `Decimal(14,2)` no Postgres; convertidos para `number` nos DTOs que vão para a UI (decidido no módulo 3).
+- Mutações via server actions com revalidação; leituras nos Server Components das páginas, passando dados às views por props.
+- Ao concluir cada módulo, remover a fatia correspondente de `lib/finance-data.ts`; o arquivo morre junto com o módulo 9.
