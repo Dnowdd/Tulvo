@@ -29,6 +29,7 @@ model User {
   cardExpenses  CardExpense[]
   netWorthSnapshots NetWorthSnapshot[]
   holdings      Holding[]
+  goals         Goal[]
 
   @@unique([email])
   @@map("user")
@@ -212,6 +213,21 @@ model NetWorthSnapshot {
   @@unique([userId, date])
   @@index([userId, date])
   @@map("net_worth_snapshot")
+}
+
+model Goal {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  target    Decimal  @db.Decimal(14, 2)
+  current   Decimal  @default(0) @db.Decimal(14, 2)
+  monthly   Decimal  @default(0) @db.Decimal(14, 2)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("goal")
 }
 
 enum TransactionKind {

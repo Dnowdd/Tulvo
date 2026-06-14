@@ -124,11 +124,13 @@ Independente de cartões; precisa só de Auth (e de Contas se aporte sair de uma
 
 ---
 
-## 8. Módulo de Metas
+## 8. Módulo de Metas ✅
 
-- [ ] Model `Goal` (`id, userId, name, target, current, monthly, cofrinhoId?`).
-- [ ] CRUD (tile "Criar nova meta") + progresso e previsão de meses calculados.
-- [ ] Meta vinculada a cofrinho usa o saldo do cofrinho como `current`.
+- [x] Model `Goal` (`id, userId, name, target, current, monthly`) — migration `metas`; CRUD via `GoalModal` (criar/editar/excluir).
+- [x] Progresso (`current/target`, capado em 100%) e previsão de meses (`ceil((target-current)/monthly)`) calculados em `lib/goals.ts`; tile "Criar nova meta".
+- [x] Guardar/Resgatar (`GoalProgressModal`, segmented): incrementa/decrementa `current` (resgate não passa do guardado). Aporte é tracking — não movimenta conta nesta etapa.
+- [x] Card de Metas do dashboard saiu do "em breve": total guardado + top 3 metas com anel de progresso.
+- [ ] Vincular meta a cofrinho (usar saldo do cofrinho como `current`) entra no módulo 9.
 
 **Tela `/metas`:** 3 stats (guardado, objetivos, progresso médio) + um card por meta com anel de progresso, aporte mensal e previsão de conclusão + tile de criar meta.
 

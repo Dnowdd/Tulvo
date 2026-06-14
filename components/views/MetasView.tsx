@@ -1,4 +1,9 @@
+"use client";
+
+import { useState } from "react";
 import { Ring } from "@/components/charts/Ring";
+import { GoalModal } from "@/components/metas/GoalModal";
+import { GoalProgressModal } from "@/components/metas/GoalProgressModal";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { Bar } from "@/components/ui/Bar";
 import { Icon } from "@/components/ui/Icon";
@@ -6,78 +11,128 @@ import { Money } from "@/components/ui/Money";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Stat } from "@/components/ui/Stat";
 import { fmt0 } from "@/lib/format";
-import { goals } from "@/lib/finance-data";
-import { card, emptyIc, num, page, statGrid, tag } from "@/lib/ui";
+import type { GoalDTO, GoalsData } from "@/lib/goals";
+import { card, emptyIc, iconBtn, num, page, statGrid, tag } from "@/lib/ui";
 
-export function MetasView() {
-  const totalCurrent = goals.reduce((s, g) => s + g.current, 0);
-  const totalTarget = goals.reduce((s, g) => s + g.target, 0);
-  const avg = (totalCurrent / totalTarget) * 100;
+type ModalState = { type: "new" } | { type: "edit"; goal: GoalDTO } | { type: "progress"; goal: GoalDTO } | null;
+
+interface MetasViewProps {
+  data: GoalsData;
+}
+
+function foreseen(goal: GoalDTO) {
+  if (goal.done) return "Concluída";
+  if (goal.monthsLeft == null) return "Defina um aporte";
+  return `${goal.monthsLeft} ${goal.monthsLeft === 1 ? "mês" : "meses"}`;
+}
+
+export function MetasView({ data }: MetasViewProps) {
+  const [modal, setModal] = useState<ModalState>(null);
+  const { goals, totalCurrent, totalTarget, avgPct } = data;
+
   return (
     <div className={page}>
       <PageHeader title="Metas" sub="Objetivos financeiros e seu progresso">
-        <AddBtn>Nova meta</AddBtn>
+        <AddBtn onClick={() => setModal({ type: "new" })}>Nova meta</AddBtn>
       </PageHeader>
 
-      <div className={statGrid}>
-        <Stat label="Total guardado" span={4}>
-          <Money value={totalCurrent} size={25} weight={700} display dimOpacity={0.45} />
-        </Stat>
-        <Stat label="Total dos objetivos" span={4}>
-          <Money value={totalTarget} size={25} weight={700} display dimOpacity={0.45} color="var(--muted)" />
-        </Stat>
-        <Stat label="Progresso médio" span={4} foot={`${goals.length} metas ativas`}>
-          <span className={`${num} text-[25px] font-bold text-accent-soft-text`}>{avg.toFixed(0)}%</span>
-        </Stat>
-      </div>
-
-      <div className={statGrid}>
-        {goals.map((goal) => {
-          const pct = (goal.current / goal.target) * 100;
-          const months = Math.ceil((goal.target - goal.current) / goal.monthly);
-          return (
-            <section className={`${card} col-span-4`} key={goal.name}>
-              <div className="mb-4 flex items-center gap-3.5">
-                <div className="relative shrink-0">
-                  <Ring pct={pct} />
-                  <span className={`${num} absolute inset-0 flex items-center justify-center text-[13px] font-bold text-text`}>
-                    {Math.round(pct)}%
-                  </span>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <span className={`${tag} bg-accent-soft text-accent-soft-text`}>{goal.tag}</span>
-                  <div className="mt-2 text-base leading-tight font-bold text-text">{goal.name}</div>
-                </div>
-              </div>
-
-              <div className="mb-1 flex items-baseline gap-1.5">
-                <Money value={goal.current} size={21} weight={700} display dimOpacity={0.45} />
-                <span className={`${num} text-[13px] text-faint`}>/ {fmt0(goal.target)}</span>
-              </div>
-              <Bar pct={pct} height={7} />
-
-              <div className="mt-4 flex justify-between border-t border-border pt-3.5">
-                <div>
-                  <div className="mb-0.75 text-[11.5px] text-faint">Aporte mensal</div>
-                  <Money value={goal.monthly} size={14} weight={650} />
-                </div>
-                <div className="text-right">
-                  <div className="mb-0.75 text-[11.5px] text-faint">Previsão</div>
-                  <div className="text-sm font-[650] text-text">{months} {months === 1 ? "mês" : "meses"}</div>
-                </div>
-              </div>
-            </section>
-          );
-        })}
-
-        <button className="col-span-4 flex min-h-37.5 cursor-pointer flex-col items-center justify-center gap-3 rounded-card border-[1.5px] border-dashed border-border-strong bg-transparent p-(--pad)">
-          <div className={emptyIc}>
-            <Icon name="target" size={22} />
+      {goals.length === 0 ? (
+        <section className={`${card} col-span-12`}>
+          <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+            <div className={emptyIc}>
+              <Icon name="target" size={26} sw={1.8} />
+            </div>
+            <span className="text-base font-semibold text-text">Você ainda não tem metas</span>
+            <span className="max-w-80 text-[13px] leading-relaxed text-muted">
+              Defina um objetivo e um aporte mensal para acompanhar o progresso e a previsão de conclusão.
+            </span>
+            <button
+              className="mt-1 flex h-10 cursor-pointer items-center gap-2 rounded-[22px] bg-accent px-4.5 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:brightness-[1.07] active:scale-[0.97]"
+              onClick={() => setModal({ type: "new" })}
+            >
+              <Icon name="plus" size={16} sw={2.1} />
+              Criar meta
+            </button>
           </div>
-          <span className="text-[14.5px] font-semibold text-text">Criar nova meta</span>
-          <span className="text-[12.5px] text-faint">Defina um valor e um prazo</span>
-        </button>
-      </div>
+        </section>
+      ) : (
+        <>
+          <div className={statGrid}>
+            <Stat label="Total guardado" span={4}>
+              <Money value={totalCurrent} size={25} weight={700} display dimOpacity={0.45} />
+            </Stat>
+            <Stat label="Total dos objetivos" span={4}>
+              <Money value={totalTarget} size={25} weight={700} display dimOpacity={0.45} color="var(--muted)" />
+            </Stat>
+            <Stat label="Progresso médio" span={4} foot={`${goals.length} ${goals.length === 1 ? "meta ativa" : "metas ativas"}`}>
+              <span className={`${num} text-[25px] font-bold text-accent-soft-text`}>{avgPct.toFixed(0)}%</span>
+            </Stat>
+          </div>
+
+          <div className={statGrid}>
+            {goals.map((goal) => (
+              <section className={`${card} col-span-4`} key={goal.id}>
+                <div className="mb-4 flex items-center gap-3.5">
+                  <div className="relative shrink-0">
+                    <Ring pct={goal.pct} />
+                    <span className={`${num} absolute inset-0 flex items-center justify-center text-[13px] font-bold text-text`}>
+                      {Math.round(goal.pct)}%
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <span className={`${tag} ${goal.done ? "bg-pos-soft text-pos" : "bg-accent-soft text-accent-soft-text"}`}>
+                      {goal.done ? "Concluída" : "Meta"}
+                    </span>
+                    <div className="mt-2 truncate text-base leading-tight font-bold text-text">{goal.name}</div>
+                  </div>
+                  <button className={`${iconBtn} size-7 self-start`} onClick={() => setModal({ type: "edit", goal })} title="Editar meta">
+                    <Icon name="gear" size={14} />
+                  </button>
+                </div>
+
+                <div className="mb-1 flex items-baseline gap-1.5">
+                  <Money value={goal.current} size={21} weight={700} display dimOpacity={0.45} />
+                  <span className={`${num} text-[13px] text-faint`}>/ {fmt0(goal.target)}</span>
+                </div>
+                <Bar pct={goal.pct} height={7} />
+
+                <div className="mt-4 flex items-end justify-between border-t border-border pt-3.5">
+                  <div>
+                    <div className="mb-0.75 text-[11.5px] text-faint">Aporte mensal</div>
+                    <Money value={goal.monthly} size={14} weight={650} />
+                  </div>
+                  <div className="text-center">
+                    <div className="mb-0.75 text-[11.5px] text-faint">Previsão</div>
+                    <div className="text-sm font-[650] text-text">{foreseen(goal)}</div>
+                  </div>
+                  <button
+                    className="flex h-8.5 cursor-pointer items-center gap-1.5 rounded-[18px] bg-accent-soft px-3.5 text-[12.5px] font-semibold text-accent-soft-text transition hover:brightness-[0.97] active:scale-[0.97]"
+                    onClick={() => setModal({ type: "progress", goal })}
+                  >
+                    <Icon name="plus" size={14} sw={2.2} />
+                    Guardar
+                  </button>
+                </div>
+              </section>
+            ))}
+
+            <button
+              className="col-span-4 flex min-h-37.5 cursor-pointer flex-col items-center justify-center gap-3 rounded-card border-[1.5px] border-dashed border-border-strong bg-transparent p-(--pad) transition hover:bg-surface-hover"
+              onClick={() => setModal({ type: "new" })}
+            >
+              <div className={emptyIc}>
+                <Icon name="target" size={22} />
+              </div>
+              <span className="text-[14.5px] font-semibold text-text">Criar nova meta</span>
+              <span className="text-[12.5px] text-faint">Defina um valor e um prazo</span>
+            </button>
+          </div>
+        </>
+      )}
+
+      {modal?.type === "new" && <GoalModal goal={null} onClose={() => setModal(null)} />}
+      {modal?.type === "edit" && <GoalModal goal={modal.goal} onClose={() => setModal(null)} />}
+      {modal?.type === "progress" && <GoalProgressModal goal={modal.goal} onClose={() => setModal(null)} />}
     </div>
   );
 }
