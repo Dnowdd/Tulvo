@@ -21,7 +21,7 @@ export default async function DashboardPage() {
       <CartoesCard cards={data.cards} />
       <DistribuicaoCard categories={data.categories} />
       <InvestimentosCard portfolio={data.portfolio} />
-      <MetasCard goals={data.goals} />
+      <MetasCard goals={data.goals} cofrinhos={data.cofrinhos} />
       <ExtratoCard recent={data.recent} />
     </div>
   );

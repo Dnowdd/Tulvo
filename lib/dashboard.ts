@@ -3,6 +3,8 @@ import { getBankAccounts } from "@/lib/bank-accounts";
 import { getCreditCards, type CreditCardDTO } from "@/lib/cards";
 import { getPortfolio, type PortfolioData } from "@/lib/investments";
 import { getGoals, type GoalsData } from "@/lib/goals";
+import { getCofrinhos } from "@/lib/cofrinhos";
+import type { CofrinhosData } from "@/lib/cofrinho-types";
 import { dayLabel, monthRange } from "@/lib/dates";
 import {
   computeNetWorth,
@@ -49,6 +51,7 @@ export interface DashboardData {
   recent: RecentEntry[];
   portfolio: PortfolioData;
   goals: GoalsData;
+  cofrinhos: CofrinhosData;
 }
 
 async function getMonthSummary(userId: string, range: ReturnType<typeof monthRange>): Promise<MonthSummary> {
@@ -121,7 +124,7 @@ export async function getDashboard(userId: string): Promise<DashboardData> {
   const netWorth = await computeNetWorth(userId);
   await recordTodaySnapshot(userId, netWorth);
 
-  const [history, month, categories, accounts, cards, recent, portfolio, goals] = await Promise.all([
+  const [history, month, categories, accounts, cards, recent, portfolio, goals, cofrinhos] = await Promise.all([
     getNetWorthHistory(userId),
     getMonthSummary(userId, range),
     getCategoryBreakdown(userId, range),
@@ -130,7 +133,8 @@ export async function getDashboard(userId: string): Promise<DashboardData> {
     getRecent(userId),
     getPortfolio(userId),
     getGoals(userId),
+    getCofrinhos(userId),
   ]);
 
-  return { netWorth, history, month, monthLabel: range.label, categories, accounts, cards, recent, portfolio, goals };
+  return { netWorth, history, month, monthLabel: range.label, categories, accounts, cards, recent, portfolio, goals, cofrinhos };
 }

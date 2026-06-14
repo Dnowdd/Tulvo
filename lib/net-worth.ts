@@ -14,16 +14,17 @@ export interface NetWorthPoint {
 }
 
 export async function computeNetWorth(userId: string): Promise<NetWorthBreakdown> {
-  const [accountsAgg, cardsAgg, holdingsAgg] = await Promise.all([
+  const [accountsAgg, cardsAgg, holdingsAgg, cofrinhosAgg] = await Promise.all([
     prisma.bankAccount.aggregate({ where: { userId, archivedAt: null }, _sum: { balance: true } }),
     prisma.cardExpense.aggregate({
       where: { userId, paidAt: null, card: { is: { archivedAt: null } } },
       _sum: { amount: true },
     }),
     prisma.holding.aggregate({ where: { userId, archivedAt: null }, _sum: { currentValue: true } }),
+    prisma.cofrinho.aggregate({ where: { userId, archivedAt: null }, _sum: { balance: true } }),
   ]);
 
-  const accountsTotal = accountsAgg._sum.balance?.toNumber() ?? 0;
+  const accountsTotal = (accountsAgg._sum.balance?.toNumber() ?? 0) + (cofrinhosAgg._sum.balance?.toNumber() ?? 0);
   const cardsDebt = cardsAgg._sum.amount?.toNumber() ?? 0;
   const investmentsTotal = holdingsAgg._sum.currentValue?.toNumber() ?? 0;
   return {

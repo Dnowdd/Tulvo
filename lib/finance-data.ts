@@ -57,14 +57,6 @@ export interface PortfolioClass {
   donut: number;
 }
 
-export interface Goal {
-  name: string;
-  current: number;
-  target: number;
-  tag: string;
-  monthly: number;
-}
-
 export interface Cofrinho {
   name: string;
   balance: number;
@@ -241,12 +233,6 @@ export const portfolio = {
     { name: "Bitcoin & Ethereum", type: "Cripto", value: 13000, invested: 7300, change: 5.2, rent: 78.08 },
   ] satisfies Holding[],
 };
-
-export const goals: Goal[] = [
-  { name: "Reserva de emergência", current: 18400, target: 30000, tag: "Cofrinho", monthly: 800 },
-  { name: "Viagem Europa", current: 7400, target: 20000, tag: "Meta", monthly: 600 },
-  { name: "Carro novo", current: 12600, target: 60000, tag: "Meta", monthly: 1000 },
-];
 
 export const cofrinhos: Cofrinho[] = [
   { name: "Reserva de emergência", balance: 18400, target: 30000, rule: "R$ 800/mês · automático", yield: "100% CDI", hue: 158, icon: "shield" },

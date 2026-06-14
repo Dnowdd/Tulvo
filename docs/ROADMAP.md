@@ -136,11 +136,15 @@ Independente de cartões; precisa só de Auth (e de Contas se aporte sair de uma
 
 ---
 
-## 9. Módulo de Cofrinhos
+## 9. Módulo de Cofrinhos ✅
 
-- [ ] Model `Cofrinho` (`id, userId, name, target?, rule, icon, hue, balance`).
-- [ ] Model `CofrinhoMovement` (`id, cofrinhoId, amount, date, kind: guardar|resgatar`) — cada movimento gera transação `move` na conta de origem/destino.
-- [ ] Rendimento estimado (CDI) calculado na leitura; taxa pode ser config global.
+- [x] Model `Cofrinho` (`name, target?, rule?, icon, hue, balance, archivedAt`) — migration `cofrinhos`; CRUD + arquivar via `CofrinhoModal` (arquivar exige saldo zerado).
+- [x] Model `CofrinhoMovement` (`cofrinhoId, amount, date, kind: GUARDAR|RESGATAR`). Guardar/Resgatar (`CofrinhoActionsModal`) exige conta: gera `MOVIMENTACAO` + ajusta saldo da conta no mesmo `$transaction`. Resgate não passa do saldo.
+- [x] Saldo dos cofrinhos entra em `accountsTotal` no patrimônio — guardar/resgatar é neutro no net worth (conta ↓/↑, cofrinho ↑/↓).
+- [x] Rendimento estimado por `CDI_ANNUAL` (10,75% a.a., constante em `lib/cofrinho-types.ts`); projeção mensal exibida nos stats.
+- [x] Vínculo meta↔cofrinho (pendência do módulo 8): `Goal.cofrinhoId` único; meta vinculada usa o saldo do cofrinho como `current` e bloqueia guardar/resgatar pela tela de metas.
+- [x] Card "Metas & cofrinhos" do dashboard mostra metas + linha de reserva dos cofrinhos.
+- [x] `lib/finance-data.ts`: removidos os mocks `goals`/`Goal`. Restam `cofrinhos` (usado por ReservaIdeal até o módulo 11) e os mocks de relatórios (módulo 10).
 
 **Tela `/cofrinhos`:** 3 stats (total reservado, rendimento estimado, ativos) + um card por cofrinho com regra de aporte, progresso até a meta e botões Guardar/Resgatar (modais com valor).
 

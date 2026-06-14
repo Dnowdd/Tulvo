@@ -9,6 +9,8 @@ export interface GoalDTO {
   pct: number;
   monthsLeft: number | null;
   done: boolean;
+  cofrinhoId: string | null;
+  cofrinhoName: string | null;
 }
 
 export interface GoalsData {
@@ -18,9 +20,19 @@ export interface GoalsData {
   avgPct: number;
 }
 
-function toDTO(goal: { id: string; name: string; target: { toNumber(): number }; current: { toNumber(): number }; monthly: { toNumber(): number } }): GoalDTO {
+type GoalRow = {
+  id: string;
+  name: string;
+  target: { toNumber(): number };
+  current: { toNumber(): number };
+  monthly: { toNumber(): number };
+  cofrinhoId: string | null;
+  cofrinho: { name: string; balance: { toNumber(): number } } | null;
+};
+
+function toDTO(goal: GoalRow): GoalDTO {
   const target = goal.target.toNumber();
-  const current = goal.current.toNumber();
+  const current = goal.cofrinho ? goal.cofrinho.balance.toNumber() : goal.current.toNumber();
   const monthly = goal.monthly.toNumber();
   const pct = target > 0 ? Math.min((current / target) * 100, 100) : 0;
   const remaining = Math.max(target - current, 0);
@@ -35,6 +47,8 @@ function toDTO(goal: { id: string; name: string; target: { toNumber(): number };
     pct,
     monthsLeft: done ? 0 : monthly > 0 ? Math.ceil(remaining / monthly) : null,
     done,
+    cofrinhoId: goal.cofrinhoId,
+    cofrinhoName: goal.cofrinho?.name ?? null,
   };
 }
 
@@ -42,6 +56,7 @@ export async function getGoals(userId: string): Promise<GoalsData> {
   const rows = await prisma.goal.findMany({
     where: { userId },
     orderBy: { createdAt: "asc" },
+    include: { cofrinho: { select: { name: true, balance: true } } },
   });
 
   const goals = rows.map(toDTO);

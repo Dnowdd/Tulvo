@@ -9,6 +9,15 @@ export interface GoalInput {
   target: number;
   monthly: number;
   current: number;
+  cofrinhoId: string | null;
+}
+
+async function resolveCofrinho(userId: string, cofrinhoId: string | null, goalId?: string) {
+  if (!cofrinhoId) return null;
+  const cofrinho = await prisma.cofrinho.findFirst({ where: { id: cofrinhoId, userId, archivedAt: null }, select: { id: true, goal: { select: { id: true } } } });
+  if (!cofrinho) throw new Error("Cofrinho não encontrado.");
+  if (cofrinho.goal && cofrinho.goal.id !== goalId) throw new Error("Este cofrinho já está vinculado a outra meta.");
+  return cofrinho.id;
 }
 
 function parseAmount(value: number, label = "Valor", min = 0) {
@@ -22,9 +31,10 @@ export async function createGoal(input: GoalInput) {
   if (!name || name.length > 60) throw new Error("O nome deve ter entre 1 e 60 caracteres.");
   const target = parseAmount(input.target, "Objetivo", 0.01);
   const monthly = parseAmount(input.monthly, "Aporte mensal");
-  const current = parseAmount(input.current, "Valor inicial");
+  const cofrinhoId = await resolveCofrinho(user.id, input.cofrinhoId);
+  const current = cofrinhoId ? 0 : parseAmount(input.current, "Valor inicial");
 
-  await prisma.goal.create({ data: { userId: user.id, name, target, monthly, current } });
+  await prisma.goal.create({ data: { userId: user.id, name, target, monthly, current, cofrinhoId } });
   revalidatePath("/", "layout");
 }
 
@@ -34,15 +44,19 @@ export async function updateGoal(id: string, input: Omit<GoalInput, "current">) 
   if (!name || name.length > 60) throw new Error("O nome deve ter entre 1 e 60 caracteres.");
   const target = parseAmount(input.target, "Objetivo", 0.01);
   const monthly = parseAmount(input.monthly, "Aporte mensal");
+  const cofrinhoId = await resolveCofrinho(user.id, input.cofrinhoId, id);
 
-  await prisma.goal.update({ where: { id, userId: user.id }, data: { name, target, monthly } });
+  await prisma.goal.update({ where: { id, userId: user.id }, data: { name, target, monthly, cofrinhoId } });
   revalidatePath("/", "layout");
 }
 
 export async function depositGoal(id: string, amount: number) {
   const user = await requireUser();
   const value = parseAmount(amount, "Aporte", 0.01);
-  await prisma.goal.update({ where: { id, userId: user.id }, data: { current: { increment: value } } });
+  const goal = await prisma.goal.findFirst({ where: { id, userId: user.id }, select: { cofrinhoId: true } });
+  if (!goal) throw new Error("Meta não encontrada.");
+  if (goal.cofrinhoId) throw new Error("Esta meta é gerida pelo cofrinho vinculado.");
+  await prisma.goal.update({ where: { id }, data: { current: { increment: value } } });
   revalidatePath("/", "layout");
 }
 
@@ -50,8 +64,9 @@ export async function withdrawGoal(id: string, amount: number) {
   const user = await requireUser();
   const value = parseAmount(amount, "Resgate", 0.01);
   await prisma.$transaction(async (tx) => {
-    const goal = await tx.goal.findFirst({ where: { id, userId: user.id }, select: { current: true } });
+    const goal = await tx.goal.findFirst({ where: { id, userId: user.id }, select: { current: true, cofrinhoId: true } });
     if (!goal) throw new Error("Meta não encontrada.");
+    if (goal.cofrinhoId) throw new Error("Esta meta é gerida pelo cofrinho vinculado.");
     if (value > goal.current.toNumber()) throw new Error("Resgate maior que o valor guardado.");
     await tx.goal.update({ where: { id }, data: { current: { decrement: value } } });
   });

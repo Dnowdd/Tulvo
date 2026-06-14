@@ -18,6 +18,7 @@ type ModalState = { type: "new" } | { type: "edit"; goal: GoalDTO } | { type: "p
 
 interface MetasViewProps {
   data: GoalsData;
+  cofrinhos: { id: string; name: string }[];
 }
 
 function foreseen(goal: GoalDTO) {
@@ -26,7 +27,7 @@ function foreseen(goal: GoalDTO) {
   return `${goal.monthsLeft} ${goal.monthsLeft === 1 ? "mês" : "meses"}`;
 }
 
-export function MetasView({ data }: MetasViewProps) {
+export function MetasView({ data, cofrinhos }: MetasViewProps) {
   const [modal, setModal] = useState<ModalState>(null);
   const { goals, totalCurrent, totalTarget, avgPct } = data;
 
@@ -81,7 +82,7 @@ export function MetasView({ data }: MetasViewProps) {
                   </div>
                   <div className="min-w-0 flex-1">
                     <span className={`${tag} ${goal.done ? "bg-pos-soft text-pos" : "bg-accent-soft text-accent-soft-text"}`}>
-                      {goal.done ? "Concluída" : "Meta"}
+                      {goal.done ? "Concluída" : goal.cofrinhoId ? "Cofrinho" : "Meta"}
                     </span>
                     <div className="mt-2 truncate text-base leading-tight font-bold text-text">{goal.name}</div>
                   </div>
@@ -105,13 +106,20 @@ export function MetasView({ data }: MetasViewProps) {
                     <div className="mb-0.75 text-[11.5px] text-faint">Previsão</div>
                     <div className="text-sm font-[650] text-text">{foreseen(goal)}</div>
                   </div>
-                  <button
-                    className="flex h-8.5 cursor-pointer items-center gap-1.5 rounded-[18px] bg-accent-soft px-3.5 text-[12.5px] font-semibold text-accent-soft-text transition hover:brightness-[0.97] active:scale-[0.97]"
-                    onClick={() => setModal({ type: "progress", goal })}
-                  >
-                    <Icon name="plus" size={14} sw={2.2} />
-                    Guardar
-                  </button>
+                  {goal.cofrinhoId ? (
+                    <div className="text-right">
+                      <div className="mb-0.75 text-[11.5px] text-faint">Cofrinho</div>
+                      <div className="max-w-28 truncate text-sm font-[650] text-text">{goal.cofrinhoName}</div>
+                    </div>
+                  ) : (
+                    <button
+                      className="flex h-8.5 cursor-pointer items-center gap-1.5 rounded-[18px] bg-accent-soft px-3.5 text-[12.5px] font-semibold text-accent-soft-text transition hover:brightness-[0.97] active:scale-[0.97]"
+                      onClick={() => setModal({ type: "progress", goal })}
+                    >
+                      <Icon name="plus" size={14} sw={2.2} />
+                      Guardar
+                    </button>
+                  )}
                 </div>
               </section>
             ))}
@@ -130,8 +138,8 @@ export function MetasView({ data }: MetasViewProps) {
         </>
       )}
 
-      {modal?.type === "new" && <GoalModal goal={null} onClose={() => setModal(null)} />}
-      {modal?.type === "edit" && <GoalModal goal={modal.goal} onClose={() => setModal(null)} />}
+      {modal?.type === "new" && <GoalModal goal={null} cofrinhos={cofrinhos} onClose={() => setModal(null)} />}
+      {modal?.type === "edit" && <GoalModal goal={modal.goal} cofrinhos={cofrinhos} onClose={() => setModal(null)} />}
       {modal?.type === "progress" && <GoalProgressModal goal={modal.goal} onClose={() => setModal(null)} />}
     </div>
   );

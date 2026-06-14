@@ -11,15 +11,17 @@ const input = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text
 
 interface GoalModalProps {
   goal: GoalDTO | null;
+  cofrinhos: { id: string; name: string }[];
   onClose: () => void;
 }
 
-export function GoalModal({ goal, onClose }: GoalModalProps) {
+export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
   const router = useRouter();
   const [name, setName] = useState(goal?.name ?? "");
   const [target, setTarget] = useState(goal ? String(goal.target) : "");
   const [monthly, setMonthly] = useState(goal ? String(goal.monthly) : "");
   const [current, setCurrent] = useState("");
+  const [cofrinhoId, setCofrinhoId] = useState(goal?.cofrinhoId ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -41,11 +43,12 @@ export function GoalModal({ goal, onClose }: GoalModalProps) {
     if (pending) return;
     const targetVal = Number(target.replace(",", ".")) || 0;
     const monthlyVal = Number(monthly.replace(",", ".")) || 0;
+    const linked = cofrinhoId || null;
     if (goal) {
-      run(() => updateGoal(goal.id, { name, target: targetVal, monthly: monthlyVal }));
+      run(() => updateGoal(goal.id, { name, target: targetVal, monthly: monthlyVal, cofrinhoId: linked }));
     } else {
       const currentVal = Number(current.replace(",", ".")) || 0;
-      run(() => createGoal({ name, target: targetVal, monthly: monthlyVal, current: currentVal }));
+      run(() => createGoal({ name, target: targetVal, monthly: monthlyVal, current: currentVal, cofrinhoId: linked }));
     }
   };
 
@@ -82,7 +85,22 @@ export function GoalModal({ goal, onClose }: GoalModalProps) {
           </div>
         </div>
 
-        {!goal && (
+        {cofrinhos.length > 0 && (
+          <div className={field}>
+            <label className={fieldLabel} htmlFor="goal-cofrinho"><span>Vincular a um cofrinho (opcional)</span></label>
+            <div className={inputWrap}>
+              <select className={`${input} cursor-pointer appearance-none`} id="goal-cofrinho" value={cofrinhoId} onChange={(e) => setCofrinhoId(e.target.value)}>
+                <option value="">Acompanhar manualmente</option>
+                {cofrinhos.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+            </div>
+            {cofrinhoId && <span className="text-[11.5px] text-faint">O guardado vem do saldo do cofrinho.</span>}
+          </div>
+        )}
+
+        {!goal && !cofrinhoId && (
           <div className={field}>
             <label className={fieldLabel} htmlFor="goal-current"><span>Já guardado (opcional)</span></label>
             <div className={inputWrap}>

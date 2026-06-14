@@ -30,6 +30,7 @@ model User {
   netWorthSnapshots NetWorthSnapshot[]
   holdings      Holding[]
   goals         Goal[]
+  cofrinhos     Cofrinho[]
 
   @@unique([email])
   @@map("user")
@@ -216,18 +217,58 @@ model NetWorthSnapshot {
 }
 
 model Goal {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  target    Decimal  @db.Decimal(14, 2)
-  current   Decimal  @default(0) @db.Decimal(14, 2)
-  monthly   Decimal  @default(0) @db.Decimal(14, 2)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  target     Decimal   @db.Decimal(14, 2)
+  current    Decimal   @default(0) @db.Decimal(14, 2)
+  monthly    Decimal   @default(0) @db.Decimal(14, 2)
+  cofrinhoId String?   @unique
+  cofrinho   Cofrinho? @relation(fields: [cofrinhoId], references: [id], onDelete: SetNull)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   @@index([userId])
   @@map("goal")
+}
+
+enum CofrinhoMovementKind {
+  GUARDAR
+  RESGATAR
+}
+
+model Cofrinho {
+  id         String              @id @default(cuid())
+  userId     String
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  target     Decimal?            @db.Decimal(14, 2)
+  rule       String?
+  icon       String              @default("coin")
+  hue        Int                 @default(256)
+  balance    Decimal             @default(0) @db.Decimal(14, 2)
+  archivedAt DateTime?
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  movements  CofrinhoMovement[]
+  goal       Goal?
+
+  @@index([userId])
+  @@map("cofrinho")
+}
+
+model CofrinhoMovement {
+  id         String               @id @default(cuid())
+  cofrinhoId String
+  cofrinho   Cofrinho             @relation(fields: [cofrinhoId], references: [id], onDelete: Cascade)
+  amount     Decimal              @db.Decimal(14, 2)
+  date       DateTime             @db.Date
+  kind       CofrinhoMovementKind
+  createdAt  DateTime             @default(now())
+
+  @@index([cofrinhoId, date])
+  @@map("cofrinho_movement")
 }
 
 enum TransactionKind {
