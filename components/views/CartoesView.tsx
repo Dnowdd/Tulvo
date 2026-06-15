@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CardExpenseModal } from "@/components/cartoes/CardExpenseModal";
 import { CardModal } from "@/components/cartoes/CardModal";
+import { InvoiceHistoryModal } from "@/components/cartoes/InvoiceHistoryModal";
 import { PayInvoiceModal } from "@/components/cartoes/PayInvoiceModal";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { Bar } from "@/components/ui/Bar";
@@ -28,6 +29,7 @@ type ModalState =
   | { type: "card"; card: CreditCardDTO | null }
   | { type: "expense"; card: CreditCardDTO }
   | { type: "pay"; card: CreditCardDTO }
+  | { type: "invoices"; card: CreditCardDTO }
   | null;
 
 function nextDueLabel(cards: CreditCardDTO[]) {
@@ -58,6 +60,7 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
   };
 
   return (
+    <>
     <div className={page}>
       <PageHeader title="Cartões de crédito" sub={sub}>
         <AddBtn onClick={() => setModal({ type: "card", card: null })}>Adicionar cartão</AddBtn>
@@ -129,6 +132,10 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
                     <button className={`${iconBtn} size-8.5`} onClick={() => setModal({ type: "card", card })} title="Editar cartão">
                       <Icon name="gear" size={15} />
                     </button>
+                    <button className={btn} onClick={() => setModal({ type: "invoices", card })}>
+                      <Icon name="list" size={15} />
+                      Faturas
+                    </button>
                     <button className={btn} onClick={() => setModal({ type: "expense", card })}>
                       <Icon name="plus" size={15} sw={2} />
                       Lançar gasto
@@ -191,11 +198,13 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
         <span className="text-[12.5px] text-faint">Limite, fechamento e vencimento ficam por sua conta</span>
       </button>
 
+    </div>
       {modal?.type === "card" && <CardModal card={modal.card} onClose={() => setModal(null)} />}
       {modal?.type === "expense" && (
         <CardExpenseModal cardId={modal.card.id} cardName={modal.card.name} categories={categories} onClose={() => setModal(null)} />
       )}
       {modal?.type === "pay" && <PayInvoiceModal card={modal.card} accounts={accounts} onClose={() => setModal(null)} />}
-    </div>
+      {modal?.type === "invoices" && <InvoiceHistoryModal cardId={modal.card.id} cardName={modal.card.name} onClose={() => setModal(null)} />}
+    </>
   );
 }

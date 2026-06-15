@@ -1,9 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getCardInvoices, type PaidInvoiceDTO } from "@/lib/cards";
 import { parseDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
+
+export async function loadCardInvoices(cardId: string): Promise<PaidInvoiceDTO[]> {
+  const user = await requireUser();
+  return getCardInvoices(user.id, cardId);
+}
 
 export interface CreditCardInput {
   name: string;

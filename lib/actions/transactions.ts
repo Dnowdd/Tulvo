@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { parseDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
+import { fetchStatementEntries, type StatementEntryDTO, type StatementFilters } from "@/lib/transactions";
 
 export interface TransactionInput {
   accountId: string;
@@ -68,6 +69,49 @@ export async function createTransaction(input: TransactionInput) {
   });
 
   revalidatePath("/", "layout");
+}
+
+export async function updateTransaction(id: string, input: TransactionInput) {
+  const user = await requireUser();
+  const description = input.description.trim();
+  if (!description || description.length > 80) throw new Error("A descrição deve ter entre 1 e 80 caracteres.");
+  if (input.kind !== "ENTRADA" && input.kind !== "SAIDA") throw new Error("Tipo de lançamento inválido.");
+  const amount = parseAmount(input.amount);
+  const date = parseDay(input.date);
+  const signed = input.kind === "ENTRADA" ? amount : -amount;
+
+  await prisma.$transaction(async (tx) => {
+    const target = await tx.transaction.findFirst({ where: { id, userId: user.id } });
+    if (!target) throw new Error("Lançamento não encontrado.");
+    if (target.transferGroupId) throw new Error("Transferências não podem ser editadas — exclua e refaça.");
+
+    const account = await tx.bankAccount.findFirst({
+      where: { id: input.accountId, userId: user.id, archivedAt: null },
+      select: { id: true },
+    });
+    if (!account) throw new Error("Conta não encontrada.");
+
+    let categoryId: string | null = null;
+    if (input.categoryId) {
+      const category = await tx.category.findFirst({ where: { id: input.categoryId, userId: user.id }, select: { id: true } });
+      if (!category) throw new Error("Categoria não encontrada.");
+      categoryId = category.id;
+    }
+
+    await tx.bankAccount.update({ where: { id: target.accountId }, data: { balance: { decrement: target.amount } } });
+    await tx.bankAccount.update({ where: { id: account.id }, data: { balance: { increment: signed } } });
+    await tx.transaction.update({
+      where: { id: target.id },
+      data: { accountId: account.id, categoryId, description, amount: signed, date, kind: input.kind },
+    });
+  });
+
+  revalidatePath("/", "layout");
+}
+
+export async function loadStatementPage(filters: StatementFilters, skip: number): Promise<StatementEntryDTO[]> {
+  const user = await requireUser();
+  return fetchStatementEntries(user.id, filters, skip);
 }
 
 export async function createTransfer(input: TransferInput) {

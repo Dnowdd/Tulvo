@@ -47,6 +47,7 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
   const isEmpty = portfolio.holdings.length === 0;
 
   return (
+    <>
     <div className={page}>
       <PageHeader title="Investimentos" sub="Carteira consolidada">
         <AddBtn onClick={() => setModal({ type: "new" })}>Novo ativo</AddBtn>
@@ -186,9 +187,10 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
         </>
       )}
 
+    </div>
       {modal?.type === "new" && <HoldingModal holding={null} onClose={() => setModal(null)} />}
       {modal?.type === "edit" && <HoldingModal holding={modal.holding} onClose={() => setModal(null)} />}
       {modal?.type === "actions" && <HoldingActionsModal holding={modal.holding} accounts={accounts} onClose={() => setModal(null)} />}
-    </div>
+    </>
   );
 }

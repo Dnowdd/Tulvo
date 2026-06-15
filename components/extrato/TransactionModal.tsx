@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Modal } from "@/components/ui/Modal";
 import { Segmented } from "@/components/ui/Segmented";
-import { createTransaction, createTransfer } from "@/lib/actions/transactions";
+import { createTransaction, createTransfer, updateTransaction } from "@/lib/actions/transactions";
 import { todayIso } from "@/lib/dates";
 import type { AccountOption, CategoryOption } from "@/lib/transactions";
 import { btn, field, fieldLabel, inputWrap, link } from "@/lib/ui";
@@ -14,27 +14,39 @@ const input = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text
 
 type Mode = "ENTRADA" | "SAIDA" | "TRANSFERENCIA";
 
-const modeOptions = [
+const allModeOptions = [
   { value: "SAIDA", label: "Saída" },
   { value: "ENTRADA", label: "Entrada" },
   { value: "TRANSFERENCIA", label: "Transferência" },
 ] as const;
 
+export interface EditableEntry {
+  id: string;
+  kind: "ENTRADA" | "SAIDA";
+  description: string;
+  amount: number;
+  date: string;
+  accountId: string;
+  categoryId: string | null;
+}
+
 interface TransactionModalProps {
   accounts: AccountOption[];
   categories: CategoryOption[];
+  editing?: EditableEntry;
   onClose: () => void;
 }
 
-export function TransactionModal({ accounts, categories, onClose }: TransactionModalProps) {
+export function TransactionModal({ accounts, categories, editing, onClose }: TransactionModalProps) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("SAIDA");
-  const [description, setDescription] = useState("");
-  const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(todayIso());
-  const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
+  const modeOptions = editing ? allModeOptions.filter((o) => o.value !== "TRANSFERENCIA") : allModeOptions;
+  const [mode, setMode] = useState<Mode>(editing?.kind ?? "SAIDA");
+  const [description, setDescription] = useState(editing?.description ?? "");
+  const [amount, setAmount] = useState(editing ? String(editing.amount) : "");
+  const [date, setDate] = useState(editing?.date ?? todayIso());
+  const [accountId, setAccountId] = useState(editing?.accountId ?? accounts[0]?.id ?? "");
   const [toAccountId, setToAccountId] = useState(accounts[1]?.id ?? "");
-  const [categoryId, setCategoryId] = useState("");
+  const [categoryId, setCategoryId] = useState(editing?.categoryId ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -58,7 +70,9 @@ export function TransactionModal({ accounts, categories, onClose }: TransactionM
     setPending(true);
     try {
       const value = Number(amount.replace(",", "."));
-      if (mode === "TRANSFERENCIA") {
+      if (editing) {
+        await updateTransaction(editing.id, { accountId, categoryId, description, amount: value, kind: mode as "ENTRADA" | "SAIDA", date });
+      } else if (mode === "TRANSFERENCIA") {
         await createTransfer({ fromAccountId: accountId, toAccountId, amount: value, date });
       } else {
         await createTransaction({ accountId, categoryId, description, amount: value, kind: mode, date });
@@ -85,7 +99,7 @@ export function TransactionModal({ accounts, categories, onClose }: TransactionM
   );
 
   return (
-    <Modal title="Lançar manual" onClose={onClose}>
+    <Modal title={editing ? "Editar lançamento" : "Lançar manual"} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <Segmented value={mode} options={modeOptions} onChange={setMode} />
 
@@ -170,7 +184,7 @@ export function TransactionModal({ accounts, categories, onClose }: TransactionM
             disabled={pending}
           >
             {pending && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
-            {mode === "TRANSFERENCIA" ? "Transferir" : "Lançar"}
+            {editing ? "Salvar" : mode === "TRANSFERENCIA" ? "Transferir" : "Lançar"}
           </button>
         </div>
       </form>

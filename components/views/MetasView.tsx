@@ -32,6 +32,7 @@ export function MetasView({ data, cofrinhos }: MetasViewProps) {
   const { goals, totalCurrent, totalTarget, avgPct } = data;
 
   return (
+    <>
     <div className={page}>
       <PageHeader title="Metas" sub="Objetivos financeiros e seu progresso">
         <AddBtn onClick={() => setModal({ type: "new" })}>Nova meta</AddBtn>
@@ -138,9 +139,10 @@ export function MetasView({ data, cofrinhos }: MetasViewProps) {
         </>
       )}
 
+    </div>
       {modal?.type === "new" && <GoalModal goal={null} cofrinhos={cofrinhos} onClose={() => setModal(null)} />}
       {modal?.type === "edit" && <GoalModal goal={modal.goal} cofrinhos={cofrinhos} onClose={() => setModal(null)} />}
       {modal?.type === "progress" && <GoalProgressModal goal={modal.goal} onClose={() => setModal(null)} />}
-    </div>
+    </>
   );
 }

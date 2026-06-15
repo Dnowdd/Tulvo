@@ -31,6 +31,7 @@ model User {
   holdings      Holding[]
   goals         Goal[]
   cofrinhos     Cofrinho[]
+  simulations   SavedSimulation[]
 
   @@unique([email])
   @@map("user")
@@ -231,6 +232,19 @@ model Goal {
 
   @@index([userId])
   @@map("goal")
+}
+
+model SavedSimulation {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  name      String
+  params    Json
+  createdAt DateTime @default(now())
+
+  @@index([userId, kind])
+  @@map("saved_simulation")
 }
 
 enum CofrinhoMovementKind {

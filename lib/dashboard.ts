@@ -8,8 +8,7 @@ import type { CofrinhosData } from "@/lib/cofrinho-types";
 import { dayLabel, monthRange } from "@/lib/dates";
 import {
   computeNetWorth,
-  getNetWorthHistory,
-  recordTodaySnapshot,
+  reconstructNetWorthHistory,
   type NetWorthBreakdown,
   type NetWorthPoint,
 } from "@/lib/net-worth";
@@ -122,10 +121,9 @@ async function getRecent(userId: string): Promise<RecentEntry[]> {
 export async function getDashboard(userId: string): Promise<DashboardData> {
   const range = monthRange();
   const netWorth = await computeNetWorth(userId);
-  await recordTodaySnapshot(userId, netWorth);
 
   const [history, month, categories, accounts, cards, recent, portfolio, goals, cofrinhos] = await Promise.all([
-    getNetWorthHistory(userId),
+    reconstructNetWorthHistory(userId, netWorth),
     getMonthSummary(userId, range),
     getCategoryBreakdown(userId, range),
     getBankAccounts(userId),

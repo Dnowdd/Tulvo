@@ -4,16 +4,19 @@ import { useState } from "react";
 import Link from "next/link";
 import { NumberField } from "@/components/calculators/NumberField";
 import { ResultStat } from "@/components/calculators/ResultStat";
+import { SimulationBar } from "@/components/calculators/SimulationBar";
 import { Bar } from "@/components/ui/Bar";
 import { CardLabel } from "@/components/ui/CardLabel";
 import { Money } from "@/components/ui/Money";
+import type { SavedSimulationDTO } from "@/lib/simulations";
 import { card, statGrid } from "@/lib/ui";
 
 interface ReservaIdealProps {
   reserve: number;
+  saved: SavedSimulationDTO[];
 }
 
-export function ReservaIdeal({ reserve }: ReservaIdealProps) {
+export function ReservaIdeal({ reserve, saved }: ReservaIdealProps) {
   const [gasto, setGasto] = useState(6500);
   const [meses, setMeses] = useState(6);
   const ideal = gasto * meses;
@@ -32,6 +35,15 @@ export function ReservaIdeal({ reserve }: ReservaIdealProps) {
         <div className="mt-4.5 rounded-field bg-accent-soft p-3.5 text-[13px] leading-normal text-accent-soft-text">
           Recomendação: trabalhadores CLT costumam mirar 6 meses; autônomos, de 9 a 12 meses de gastos essenciais.
         </div>
+        <SimulationBar
+          kind="reserva"
+          params={{ gasto, meses }}
+          saved={saved}
+          onLoad={(p) => {
+            if (p.gasto != null) setGasto(p.gasto);
+            if (p.meses != null) setMeses(p.meses);
+          }}
+        />
       </section>
 
       <section className={`${card} col-span-7`}>

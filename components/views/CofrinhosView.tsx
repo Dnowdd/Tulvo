@@ -33,6 +33,7 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
   const noAccounts = accounts.length === 0;
 
   return (
+    <>
     <div className={page}>
       <PageHeader title="Cofrinhos" sub="Reservas separadas, rendendo automaticamente">
         <AddBtn onClick={() => setModal({ type: "new" })}>Novo cofrinho</AddBtn>
@@ -121,9 +122,10 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
         </>
       )}
 
+    </div>
       {modal?.type === "new" && <CofrinhoModal cofrinho={null} onClose={() => setModal(null)} />}
       {modal?.type === "edit" && <CofrinhoModal cofrinho={modal.cofrinho} onClose={() => setModal(null)} />}
       {modal?.type === "action" && <CofrinhoActionsModal cofrinho={modal.cofrinho} accounts={accounts} initialAction={modal.action} onClose={() => setModal(null)} />}
-    </div>
+    </>
   );
 }

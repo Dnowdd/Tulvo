@@ -3,17 +3,19 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AccountModal } from "@/components/contas/AccountModal";
+import { Sparkline } from "@/components/charts/Sparkline";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Stat } from "@/components/ui/Stat";
 import { ACCOUNT_TYPE_LABELS, bankInitials, type BankAccountDTO } from "@/lib/account-types";
+import type { BankAccountWithSpark } from "@/lib/bank-accounts";
 import { hueColor, hueSoft } from "@/lib/colors";
 import { card, emptyIc, iconBtn, link, num, page, statGrid } from "@/lib/ui";
 
 interface ContasViewProps {
-  accounts: BankAccountDTO[];
+  accounts: BankAccountWithSpark[];
   delta30d: number;
 }
 
@@ -29,6 +31,7 @@ export function ContasView({ accounts, delta30d }: ContasViewProps) {
       : `${accounts.length} ${accounts.length === 1 ? "conta conectada" : "contas conectadas"}`;
 
   return (
+    <>
     <div className={page}>
       <PageHeader title="Contas" sub={sub}>
         <AddBtn onClick={() => setModal({ open: true, account: null })}>Adicionar conta</AddBtn>
@@ -65,9 +68,18 @@ export function ContasView({ accounts, delta30d }: ContasViewProps) {
               </button>
             </div>
 
-            <div className="mt-5 mb-1.5">
-              <div className="mb-1 text-[11.5px] font-semibold tracking-[0.03em] text-faint uppercase">Saldo disponível</div>
-              <Money value={account.balance} size={26} weight={700} display dimOpacity={0.45} />
+            <div className="mt-5 mb-1.5 flex items-end justify-between gap-3">
+              <div>
+                <div className="mb-1 text-[11.5px] font-semibold tracking-[0.03em] text-faint uppercase">Saldo disponível</div>
+                <Money value={account.balance} size={26} weight={700} display dimOpacity={0.45} />
+              </div>
+              <Sparkline
+                data={account.spark}
+                width={110}
+                height={38}
+                fill
+                color={account.spark[account.spark.length - 1] >= account.spark[0] ? "var(--pos)" : "var(--neg)"}
+              />
             </div>
 
             <div className="mt-3.5 flex items-center justify-between border-t border-border pt-3.5">
@@ -96,7 +108,8 @@ export function ContasView({ accounts, delta30d }: ContasViewProps) {
         </button>
       </div>
 
-      {modal.open && <AccountModal account={modal.account} onClose={() => setModal({ open: false })} />}
     </div>
+      {modal.open && <AccountModal account={modal.account} onClose={() => setModal({ open: false })} />}
+    </>
   );
 }

@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { NumberField } from "@/components/calculators/NumberField";
 import { ResultStat } from "@/components/calculators/ResultStat";
+import { SimulationBar } from "@/components/calculators/SimulationBar";
 import { CardLabel } from "@/components/ui/CardLabel";
+import type { SavedSimulationDTO } from "@/lib/simulations";
 import { smoothPath } from "@/lib/svg";
 import { card, statGrid } from "@/lib/ui";
 
-export function JurosCompostos() {
+export function JurosCompostos({ saved }: { saved: SavedSimulationDTO[] }) {
   const [inicial, setInicial] = useState(5000);
   const [mensal, setMensal] = useState(800);
   const [taxa, setTaxa] = useState(10.75);
@@ -46,6 +48,17 @@ export function JurosCompostos() {
           <NumberField label="Taxa de juros (a.a.)" value={taxa} onChange={setTaxa} min={0} max={30} step={0.25} suffix=" %" />
           <NumberField label="Período" value={anos} onChange={setAnos} min={1} max={40} step={1} suffix=" anos" />
         </div>
+        <SimulationBar
+          kind="juros"
+          params={{ inicial, mensal, taxa, anos }}
+          saved={saved}
+          onLoad={(p) => {
+            if (p.inicial != null) setInicial(p.inicial);
+            if (p.mensal != null) setMensal(p.mensal);
+            if (p.taxa != null) setTaxa(p.taxa);
+            if (p.anos != null) setAnos(p.anos);
+          }}
+        />
       </section>
 
       <section className={`${card} col-span-7`}>

@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { TransactionModal } from "@/components/extrato/TransactionModal";
+import { CategoriesModal } from "@/components/categorias/CategoriesModal";
+import { TransactionModal, type EditableEntry } from "@/components/extrato/TransactionModal";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
@@ -10,10 +12,10 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
 import { Select } from "@/components/ui/Select";
 import { Stat } from "@/components/ui/Stat";
-import { deleteTransaction } from "@/lib/actions/transactions";
+import { deleteTransaction, loadStatementPage } from "@/lib/actions/transactions";
 import { hueColor } from "@/lib/colors";
 import type { AccountOption, CategoryOption, StatementEntryDTO, StatementFilters, StatementStats } from "@/lib/transactions";
-import { card, iconBtn, page, searchInput, statGrid, txIco, txRow } from "@/lib/ui";
+import { btn, card, iconBtn, page, searchInput, statGrid, txIco, txRow } from "@/lib/ui";
 
 type TypeFilter = "tudo" | "entradas" | "saidas";
 
@@ -31,26 +33,38 @@ interface DayGroup {
 
 interface ExtratoViewProps {
   entries: StatementEntryDTO[];
+  cardEntries: StatementEntryDTO[];
   stats: StatementStats;
+  total: number;
+  includeCards: boolean;
   categories: CategoryOption[];
   accounts: AccountOption[];
   filters: StatementFilters;
 }
 
-export function ExtratoView({ entries, stats, categories, accounts, filters }: ExtratoViewProps) {
+export function ExtratoView({ entries, cardEntries, stats, total, includeCards, categories, accounts, filters }: ExtratoViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [q, setQ] = useState(filters.q ?? "");
   const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<EditableEntry | null>(null);
+  const [catModalOpen, setCatModalOpen] = useState(false);
+  const [extra, setExtra] = useState<StatementEntryDTO[]>([]);
+  const [loadingMore, setLoadingMore] = useState(false);
   const firstRender = useRef(true);
 
-  const applyFilters = (next: Partial<StatementFilters>) => {
-    const merged = { ...filters, q, ...next };
+  const buildParams = (merged: StatementFilters & { q: string }, cards: boolean) => {
     const params = new URLSearchParams();
     if (merged.q) params.set("q", merged.q);
     if (merged.categoryId) params.set("categoria", merged.categoryId);
     if (merged.accountId) params.set("conta", merged.accountId);
     if (merged.type) params.set("tipo", merged.type);
+    if (cards) params.set("cartao", "1");
+    return params;
+  };
+
+  const applyFilters = (next: Partial<StatementFilters>, cards = includeCards) => {
+    const params = buildParams({ ...filters, q, ...next }, cards);
     router.replace(params.size ? `${pathname}?${params}` : pathname, { scroll: false });
   };
 
@@ -73,26 +87,42 @@ export function ExtratoView({ entries, stats, categories, accounts, filters }: E
     router.refresh();
   };
 
+  const handleLoadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const next = await loadStatementPage(filters, entries.length + extra.length);
+      setExtra((prev) => [...prev, ...next]);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const txList = [...entries, ...extra];
+  const merged = includeCards ? [...txList, ...cardEntries] : txList;
+  merged.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+
   const groups: DayGroup[] = [];
-  entries.forEach((entry) => {
+  merged.forEach((entry) => {
     const last = groups[groups.length - 1];
     if (last && last.day === entry.dayLabel) last.items.push(entry);
     else groups.push({ day: entry.dayLabel, weekday: entry.weekday, items: [entry] });
   });
 
   const hasFilters = Boolean(filters.q || filters.categoryId || filters.accountId || filters.type);
+  const hasMore = txList.length < total;
 
   return (
+    <>
     <div className={page}>
       <PageHeader title="Extrato" sub={`${stats.count} ${stats.count === 1 ? "lançamento" : "lançamentos"}`}>
-        <AddBtn onClick={() => setModalOpen(true)}>Lançar manual</AddBtn>
+        <AddBtn onClick={() => { setEditing(null); setModalOpen(true); }}>Lançar manual</AddBtn>
       </PageHeader>
 
       <div className={statGrid}>
         <Stat label="Entradas" span={4}>
           <Money value={stats.income} size={25} weight={700} display dimOpacity={0.45} color="var(--pos)" />
         </Stat>
-        <Stat label="Saídas" span={4} foot="Transferências não contam como saída">
+        <Stat label="Saídas" span={4} foot="Transferências e cartão não contam como saída">
           <Money value={stats.expense} size={25} weight={700} display dimOpacity={0.45} color="var(--neg)" />
         </Stat>
         <Stat label="Resultado do período" span={4}>
@@ -112,6 +142,9 @@ export function ExtratoView({ entries, stats, categories, accounts, filters }: E
             onChange={(value) => applyFilters({ categoryId: value || undefined })}
             icon="grid"
           />
+          <button className={`${iconBtn} size-9.5`} onClick={() => setCatModalOpen(true)} title="Gerenciar categorias">
+            <Icon name="gear" size={16} />
+          </button>
           <Select
             value={filters.accountId ?? ""}
             options={[{ value: "", label: "Todas as contas" }, ...accounts.map((a) => ({ value: a.id, label: a.name }))]}
@@ -119,6 +152,14 @@ export function ExtratoView({ entries, stats, categories, accounts, filters }: E
             icon="wallet"
           />
           <div className="flex-1" />
+          <button
+            className={`inline-flex h-9.5 cursor-pointer items-center gap-1.75 rounded-field border px-3.25 text-[13px] font-medium transition-colors ${includeCards ? "border-accent bg-accent-soft text-accent-soft-text" : "border-border bg-surface text-muted hover:border-border-strong hover:text-text"}`}
+            onClick={() => applyFilters({}, !includeCards)}
+            title="Mostrar gastos de cartão"
+          >
+            <Icon name="card" size={15} />
+            Cartão
+          </button>
           <Segmented
             value={(filters.type ?? "tudo") as TypeFilter}
             options={typeOptions}
@@ -135,7 +176,7 @@ export function ExtratoView({ entries, stats, categories, accounts, filters }: E
         )}
 
         {groups.map((group) => {
-          const dayTotal = group.items.reduce((s, t) => s + t.amount, 0);
+          const dayTotal = group.items.reduce((s, t) => s + (t.source === "card" ? 0 : t.amount), 0);
           return (
             <div key={group.day}>
               <div className="flex items-baseline gap-2 px-2 pt-4 pb-2.25">
@@ -145,45 +186,85 @@ export function ExtratoView({ entries, stats, categories, accounts, filters }: E
                   <Money value={dayTotal} size={12.5} weight={600} color={dayTotal >= 0 ? "var(--pos)" : "var(--muted)"} />
                 </span>
               </div>
-              {group.items.map((entry) => (
-                <div className={`group grid grid-cols-[minmax(0,2.4fr)_1.1fr_1fr_1fr_auto] items-center gap-4 ${txRow}`} key={entry.id}>
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={txIco}
-                      style={{ color: entry.kind === "ENTRADA" ? "var(--pos)" : entry.kind === "MOVIMENTACAO" ? "var(--accent)" : "var(--muted)" }}
-                    >
-                      <Icon name={entry.kind === "ENTRADA" ? "arrow" : entry.kind === "MOVIMENTACAO" ? "trend" : "card"} size={15} />
+              {group.items.map((entry) => {
+                const isCard = entry.source === "card";
+                const editable = !isCard && !entry.isTransfer && (entry.kind === "ENTRADA" || entry.kind === "SAIDA");
+                return (
+                  <div className={`group grid grid-cols-[minmax(0,2.4fr)_1.1fr_1fr_1fr_auto] items-center gap-4 ${txRow}`} key={`${entry.source}-${entry.id}`}>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={txIco}
+                        style={{ color: isCard ? "var(--faint)" : entry.kind === "ENTRADA" ? "var(--pos)" : entry.kind === "MOVIMENTACAO" ? "var(--accent)" : "var(--muted)" }}
+                      >
+                        <Icon name={isCard ? "card" : entry.kind === "ENTRADA" ? "arrow" : entry.kind === "MOVIMENTACAO" ? "trend" : "card"} size={15} />
+                      </span>
+                      <span className="truncate text-sm font-semibold text-text">{entry.description}</span>
+                      {isCard && <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.03em] text-faint uppercase">Cartão</span>}
+                    </div>
+                    <span className="inline-flex min-w-0 items-center gap-2">
+                      <span
+                        className="size-2 shrink-0 rounded-[3px]"
+                        style={{ background: entry.categoryHue != null ? hueColor(entry.categoryHue) : "var(--faint)" }}
+                      />
+                      <span className="truncate text-[13px] text-muted">{entry.categoryName ?? (entry.isTransfer ? "Transferência" : "Sem categoria")}</span>
                     </span>
-                    <span className="truncate text-sm font-semibold text-text">{entry.description}</span>
+                    <span className="truncate text-[13px] text-muted">{entry.accountName}</span>
+                    <span className="text-right">
+                      <Money value={entry.amount} size={14} weight={650} color={entry.amount > 0 ? "var(--pos)" : isCard ? "var(--muted)" : "var(--text)"} />
+                    </span>
+                    {isCard ? (
+                      <Link className={`${iconBtn} size-7.5 opacity-0 transition-opacity group-hover:opacity-100`} href="/cartoes" title="Ver no cartão">
+                        <Icon name="arrow" size={14} />
+                      </Link>
+                    ) : (
+                      <span className="flex items-center gap-0.5">
+                        {editable && (
+                          <button
+                            className={`${iconBtn} size-7.5 opacity-0 transition-opacity group-hover:opacity-100`}
+                            onClick={() => setEditing({ id: entry.id, kind: entry.kind as "ENTRADA" | "SAIDA", description: entry.description, amount: Math.abs(entry.amount), date: entry.date, accountId: entry.accountId, categoryId: entry.categoryId })}
+                            title="Editar lançamento"
+                          >
+                            <Icon name="gear" size={14} />
+                          </button>
+                        )}
+                        <button
+                          className={`${iconBtn} size-7.5 opacity-0 transition-opacity group-hover:opacity-100 hover:text-neg`}
+                          onClick={() => handleDelete(entry)}
+                          title="Excluir lançamento"
+                        >
+                          <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M3.5 5.5h13M8 5V3.5h4V5M5.5 5.5l.8 11a1.5 1.5 0 001.5 1.4h4.4a1.5 1.5 0 001.5-1.4l.8-11M8.2 9v5M11.8 9v5" />
+                          </svg>
+                        </button>
+                      </span>
+                    )}
                   </div>
-                  <span className="inline-flex min-w-0 items-center gap-2">
-                    <span
-                      className="size-2 shrink-0 rounded-[3px]"
-                      style={{ background: entry.categoryHue != null ? hueColor(entry.categoryHue) : "var(--faint)" }}
-                    />
-                    <span className="truncate text-[13px] text-muted">{entry.categoryName ?? (entry.isTransfer ? "Transferência" : "Sem categoria")}</span>
-                  </span>
-                  <span className="truncate text-[13px] text-muted">{entry.accountName}</span>
-                  <span className="text-right">
-                    <Money value={entry.amount} size={14} weight={650} color={entry.amount > 0 ? "var(--pos)" : "var(--text)"} />
-                  </span>
-                  <button
-                    className={`${iconBtn} size-7.5 opacity-0 transition-opacity group-hover:opacity-100 hover:text-neg`}
-                    onClick={() => handleDelete(entry)}
-                    title="Excluir lançamento"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M3.5 5.5h13M8 5V3.5h4V5M5.5 5.5l.8 11a1.5 1.5 0 001.5 1.4h4.4a1.5 1.5 0 001.5-1.4l.8-11M8.2 9v5M11.8 9v5" />
-                    </svg>
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           );
         })}
+
+        {hasMore && (
+          <div className="flex justify-center pt-4">
+            <button className={btn} onClick={handleLoadMore} disabled={loadingMore}>
+              {loadingMore && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+              Carregar mais
+            </button>
+          </div>
+        )}
       </section>
 
-      {modalOpen && <TransactionModal accounts={accounts} categories={categories} onClose={() => setModalOpen(false)} />}
     </div>
+      {(modalOpen || editing) && (
+        <TransactionModal
+          accounts={accounts}
+          categories={categories}
+          editing={editing ?? undefined}
+          onClose={() => { setModalOpen(false); setEditing(null); }}
+        />
+      )}
+      {catModalOpen && <CategoriesModal categories={categories} onClose={() => setCatModalOpen(false)} />}
+    </>
   );
 }

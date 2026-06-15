@@ -5,17 +5,20 @@ import { Financiamento } from "@/components/calculators/Financiamento";
 import { JurosCompostos } from "@/components/calculators/JurosCompostos";
 import { ReservaIdeal } from "@/components/calculators/ReservaIdeal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import type { SavedSimulationDTO } from "@/lib/simulations";
 import { page } from "@/lib/ui";
 
 interface CalculadorasViewProps {
   emergencyReserve: number;
+  simulations: SavedSimulationDTO[];
 }
 
-export function CalculadorasView({ emergencyReserve }: CalculadorasViewProps) {
+export function CalculadorasView({ emergencyReserve, simulations }: CalculadorasViewProps) {
+  const byKind = (kind: SavedSimulationDTO["kind"]) => simulations.filter((s) => s.kind === kind);
   const tools: { name: string; render: () => ReactNode }[] = [
-    { name: "Juros compostos", render: () => <JurosCompostos /> },
-    { name: "Financiamento", render: () => <Financiamento /> },
-    { name: "Reserva ideal", render: () => <ReservaIdeal reserve={emergencyReserve} /> },
+    { name: "Juros compostos", render: () => <JurosCompostos saved={byKind("juros")} /> },
+    { name: "Financiamento", render: () => <Financiamento saved={byKind("financiamento")} /> },
+    { name: "Reserva ideal", render: () => <ReservaIdeal reserve={emergencyReserve} saved={byKind("reserva")} /> },
   ];
   const [tab, setTab] = useState(tools[0].name);
   const active = tools.find((t) => t.name === tab) || tools[0];

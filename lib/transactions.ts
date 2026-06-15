@@ -18,10 +18,13 @@ export interface StatementEntryDTO {
   description: string;
   categoryName: string | null;
   categoryHue: number | null;
+  categoryId: string | null;
   accountName: string;
+  accountId: string;
   amount: number;
   kind: TransactionKind;
   isTransfer: boolean;
+  source: "tx" | "card";
 }
 
 export interface StatementStats {
@@ -59,18 +62,42 @@ function buildWhere(userId: string, filters: StatementFilters): Prisma.Transacti
   return where;
 }
 
+export const STATEMENT_PAGE = 50;
+
+export async function fetchStatementEntries(userId: string, filters: StatementFilters, skip: number, take = STATEMENT_PAGE): Promise<StatementEntryDTO[]> {
+  const rows = await prisma.transaction.findMany({
+    where: buildWhere(userId, filters),
+    include: {
+      category: { select: { name: true, hue: true } },
+      account: { select: { name: true } },
+    },
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    skip,
+    take,
+  });
+
+  return rows.map((row) => ({
+    id: row.id,
+    date: isoDay(row.date),
+    dayLabel: dayLabel(row.date),
+    weekday: weekdayLabel(row.date),
+    description: row.description,
+    categoryName: row.category?.name ?? null,
+    categoryHue: row.category?.hue ?? null,
+    categoryId: row.categoryId,
+    accountName: row.account.name,
+    accountId: row.accountId,
+    amount: row.amount.toNumber(),
+    kind: row.kind,
+    isTransfer: row.transferGroupId != null,
+    source: "tx",
+  }));
+}
+
 export async function getStatement(userId: string, filters: StatementFilters = {}) {
   const where = buildWhere(userId, filters);
-  const [rows, incomeAgg, expenseAgg, netAgg, count] = await Promise.all([
-    prisma.transaction.findMany({
-      where,
-      include: {
-        category: { select: { name: true, hue: true } },
-        account: { select: { name: true } },
-      },
-      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-      take: 200,
-    }),
+  const [entries, incomeAgg, expenseAgg, netAgg, count] = await Promise.all([
+    fetchStatementEntries(userId, filters, 0, STATEMENT_PAGE),
     prisma.transaction.aggregate({ where: { AND: [where, { amount: { gt: 0 } }] }, _sum: { amount: true } }),
     prisma.transaction.aggregate({
       where: { AND: [where, { amount: { lt: 0 }, kind: { not: "MOVIMENTACAO" } }] },
@@ -80,20 +107,6 @@ export async function getStatement(userId: string, filters: StatementFilters = {
     prisma.transaction.count({ where }),
   ]);
 
-  const entries: StatementEntryDTO[] = rows.map((row) => ({
-    id: row.id,
-    date: isoDay(row.date),
-    dayLabel: dayLabel(row.date),
-    weekday: weekdayLabel(row.date),
-    description: row.description,
-    categoryName: row.category?.name ?? null,
-    categoryHue: row.category?.hue ?? null,
-    accountName: row.account.name,
-    amount: row.amount.toNumber(),
-    kind: row.kind,
-    isTransfer: row.transferGroupId != null,
-  }));
-
   const stats: StatementStats = {
     income: incomeAgg._sum.amount?.toNumber() ?? 0,
     expense: expenseAgg._sum.amount?.toNumber() ?? 0,
@@ -101,7 +114,7 @@ export async function getStatement(userId: string, filters: StatementFilters = {
     count,
   };
 
-  return { entries, stats };
+  return { entries, stats, total: count };
 }
 
 export async function getBalanceDelta30d(userId: string) {

@@ -1,5 +1,6 @@
-import { dayLabel } from "@/lib/dates";
+import { dayLabel, isoDay, weekdayLabel } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
+import type { StatementEntryDTO, StatementFilters } from "@/lib/transactions";
 
 export interface CardExpenseDTO {
   id: string;
@@ -20,6 +21,88 @@ export interface CreditCardDTO {
   hue: number;
   openAmount: number;
   recentExpenses: CardExpenseDTO[];
+}
+
+export async function getCardStatementEntries(userId: string, filters: StatementFilters): Promise<StatementEntryDTO[]> {
+  if (filters.type === "entradas" || filters.accountId) return [];
+
+  const rows = await prisma.cardExpense.findMany({
+    where: {
+      userId,
+      card: { is: { archivedAt: null } },
+      ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
+      ...(filters.q
+        ? {
+            OR: [
+              { description: { contains: filters.q, mode: "insensitive" } },
+              { category: { is: { name: { contains: filters.q, mode: "insensitive" } } } },
+              { card: { is: { name: { contains: filters.q, mode: "insensitive" } } } },
+            ],
+          }
+        : {}),
+    },
+    include: { category: { select: { name: true, hue: true } }, card: { select: { name: true } } },
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    take: 100,
+  });
+
+  return rows.map((row) => ({
+    id: row.id,
+    date: isoDay(row.date),
+    dayLabel: dayLabel(row.date),
+    weekday: weekdayLabel(row.date),
+    description: row.description,
+    categoryName: row.category?.name ?? null,
+    categoryHue: row.category?.hue ?? null,
+    categoryId: row.categoryId,
+    accountName: row.card.name,
+    accountId: "",
+    amount: -row.amount.toNumber(),
+    kind: "SAIDA",
+    isTransfer: false,
+    source: "card",
+  }));
+}
+
+export interface PaidInvoiceDTO {
+  id: string;
+  paidLabel: string;
+  total: number;
+  count: number;
+  expenses: CardExpenseDTO[];
+}
+
+export async function getCardInvoices(userId: string, cardId: string): Promise<PaidInvoiceDTO[]> {
+  const card = await prisma.creditCard.findFirst({ where: { id: cardId, userId }, select: { id: true } });
+  if (!card) return [];
+
+  const rows = await prisma.cardExpense.findMany({
+    where: { userId, cardId, paidAt: { not: null } },
+    orderBy: [{ paidAt: "desc" }, { date: "desc" }],
+    include: { category: { select: { name: true } } },
+  });
+
+  const invoices = new Map<string, PaidInvoiceDTO>();
+  for (const row of rows) {
+    const key = row.paidAt!.toISOString();
+    let invoice = invoices.get(key);
+    if (!invoice) {
+      invoice = { id: key, paidLabel: dayLabel(row.paidAt!), total: 0, count: 0, expenses: [] };
+      invoices.set(key, invoice);
+    }
+    const amount = row.amount.toNumber();
+    invoice.total += amount;
+    invoice.count += 1;
+    invoice.expenses.push({
+      id: row.id,
+      description: row.description,
+      categoryName: row.category?.name ?? null,
+      dayLabel: dayLabel(row.date),
+      amount,
+    });
+  }
+
+  return [...invoices.values()];
 }
 
 export async function getCreditCards(userId: string): Promise<CreditCardDTO[]> {

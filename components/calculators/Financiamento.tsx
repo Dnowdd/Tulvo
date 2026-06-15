@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { NumberField } from "@/components/calculators/NumberField";
 import { ResultStat } from "@/components/calculators/ResultStat";
+import { SimulationBar } from "@/components/calculators/SimulationBar";
 import { CardLabel } from "@/components/ui/CardLabel";
+import type { SavedSimulationDTO } from "@/lib/simulations";
 import { card, num, statGrid } from "@/lib/ui";
 
-export function Financiamento() {
+export function Financiamento({ saved }: { saved: SavedSimulationDTO[] }) {
   const [valor, setValor] = useState(350000);
   const [entrada, setEntrada] = useState(70000);
   const [taxa, setTaxa] = useState(0.95);
@@ -28,6 +30,17 @@ export function Financiamento() {
           <NumberField label="Taxa de juros (a.m.)" value={taxa} onChange={setTaxa} min={0.4} max={2} step={0.05} suffix=" %" />
           <NumberField label="Prazo" value={meses} onChange={setMeses} min={12} max={420} step={12} suffix=" meses" />
         </div>
+        <SimulationBar
+          kind="financiamento"
+          params={{ valor, entrada, taxa, meses }}
+          saved={saved}
+          onLoad={(p) => {
+            if (p.valor != null) setValor(p.valor);
+            if (p.entrada != null) setEntrada(p.entrada);
+            if (p.taxa != null) setTaxa(p.taxa);
+            if (p.meses != null) setMeses(p.meses);
+          }}
+        />
       </section>
 
       <section className={`${card} col-span-7`}>
