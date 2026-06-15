@@ -176,14 +176,14 @@ Quase nada de banco — os simuladores são client-side puros.
 
 ---
 
-## 12. Polimento (sem ordem rígida) 🟡
+## 12. Polimento (sem ordem rígida) ✅
 
 - [x] Busca global da TopBar (transações, contas, cartões) — server action `searchEntities` com debounce 250ms, dropdown agrupado e navegação; tipos client-safe em `lib/search-types.ts`.
 - [x] Botão "Adicionar" da TopBar abrindo lançamento rápido (reusa `TransactionModal`; contas/categorias vêm do layout do grupo `(app)`).
 - [x] Notificações reais (`lib/notifications.ts`): fatura a vencer em ≤ 7 dias, meta atingida e cofrinho que bateu a meta; ponto no sino só quando há alertas.
 - [x] Loading state (`app/(app)/loading.tsx`); empty states de usuário novo já cobertos em todas as telas ao longo dos módulos 3–11.
-- [ ] Preferências de tema/accent persistidas no `User` (hoje só `localStorage`) — exige `additionalFields` no better-auth + migração.
-- [ ] Export PDF dos relatórios (CSV já existe no módulo 10).
+- [x] Export PDF dos relatórios (`lib/report-pdf.ts`): gerado 100% no browser com `jsPDF` (import dinâmico) — sem dependência de serverless/chromium, roda na Vercel. CSV segue do módulo 10.
+- [~] Preferências de tema/accent no `User`: fora de escopo por decisão do usuário (segue em `localStorage`).
 
 ---
 

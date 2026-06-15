@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CashflowBars } from "@/components/charts/CashflowBars";
 import { Bar } from "@/components/ui/Bar";
@@ -11,6 +11,7 @@ import { Money } from "@/components/ui/Money";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Select } from "@/components/ui/Select";
 import { Stat } from "@/components/ui/Stat";
+import { exportReportPdf } from "@/lib/report-pdf";
 import { REPORT_PERIODS, type ReportData, type ReportPeriodKey } from "@/lib/report-types";
 import { btn, card, emptyIc, label, num, page, statGrid } from "@/lib/ui";
 
@@ -37,9 +38,20 @@ function exportCsv(data: ReportData, period: ReportPeriodKey) {
 export function RelatoriosView({ data, period }: RelatoriosViewProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   const handlePeriod = (value: string) => {
     startTransition(() => router.push(`/relatorios?periodo=${value}`, { scroll: false }));
+  };
+
+  const handlePdf = async () => {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    try {
+      await exportReportPdf(data, period);
+    } finally {
+      setPdfBusy(false);
+    }
   };
 
   const catMax = Math.max(...data.categories.map((c) => c.value), 1);
@@ -52,7 +64,11 @@ export function RelatoriosView({ data, period }: RelatoriosViewProps) {
           <Select value={period} options={REPORT_PERIODS} onChange={handlePeriod} icon="bars" />
           <button className={btn} onClick={() => exportCsv(data, period)} disabled={!hasData}>
             <Icon name="bars" size={16} />
-            Exportar CSV
+            CSV
+          </button>
+          <button className={btn} onClick={handlePdf} disabled={!hasData || pdfBusy}>
+            {pdfBusy ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="bars" size={16} />}
+            PDF
           </button>
         </span>
       </PageHeader>
