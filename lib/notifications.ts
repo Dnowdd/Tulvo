@@ -1,0 +1,49 @@
+import type { IconName } from "@/components/ui/Icon";
+import { getCofrinhos } from "@/lib/cofrinhos";
+import { getCreditCards } from "@/lib/cards";
+import { todayUtc } from "@/lib/dates";
+import { fmt0 } from "@/lib/format";
+import { getGoals } from "@/lib/goals";
+
+export interface AppNotification {
+  id: string;
+  icon: IconName;
+  title: string;
+  sub: string;
+  href: string;
+  tone: "warn" | "pos";
+}
+
+function daysUntilDue(dueDay: number): number {
+  const now = todayUtc();
+  const y = now.getUTCFullYear();
+  const m = now.getUTCMonth();
+  const d = now.getUTCDate();
+  const due = new Date(Date.UTC(y, dueDay < d ? m + 1 : m, dueDay));
+  return Math.round((due.getTime() - now.getTime()) / 86_400_000);
+}
+
+export async function getNotifications(userId: string): Promise<AppNotification[]> {
+  const [cards, goals, savings] = await Promise.all([getCreditCards(userId), getGoals(userId), getCofrinhos(userId)]);
+  const items: AppNotification[] = [];
+
+  for (const card of cards) {
+    if (card.openAmount <= 0) continue;
+    const days = daysUntilDue(card.dueDay);
+    if (days > 7) continue;
+    const when = days <= 0 ? "vence hoje" : days === 1 ? "vence amanhã" : `vence em ${days} dias`;
+    items.push({ id: `card-${card.id}`, icon: "card", title: `Fatura ${card.name} ${when}`, sub: `${fmt0(card.openAmount)} em aberto`, href: "/cartoes", tone: "warn" });
+  }
+
+  for (const goal of goals.goals) {
+    if (goal.done) items.push({ id: `goal-${goal.id}`, icon: "target", title: `Meta atingida: ${goal.name}`, sub: `Você alcançou ${fmt0(goal.target)}`, href: "/metas", tone: "pos" });
+  }
+
+  for (const cofrinho of savings.cofrinhos) {
+    if (cofrinho.target != null && cofrinho.balance >= cofrinho.target) {
+      items.push({ id: `cofrinho-${cofrinho.id}`, icon: "coin", title: `Cofrinho completo: ${cofrinho.name}`, sub: `Meta de ${fmt0(cofrinho.target)} atingida`, href: "/cofrinhos", tone: "pos" });
+    }
+  }
+
+  return items;
+}

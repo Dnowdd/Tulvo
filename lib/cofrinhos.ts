@@ -29,6 +29,16 @@ export async function getCofrinhos(userId: string): Promise<CofrinhosData> {
   return { cofrinhos, total, monthlyYield: total * (CDI_ANNUAL / 12) };
 }
 
+export async function getEmergencyReserve(userId: string): Promise<number> {
+  const matches = await prisma.cofrinho.findMany({
+    where: { userId, archivedAt: null, OR: [{ name: { contains: "emerg", mode: "insensitive" } }, { name: { contains: "reserva", mode: "insensitive" } }] },
+    select: { balance: true },
+    orderBy: { balance: "desc" },
+    take: 1,
+  });
+  return matches[0]?.balance.toNumber() ?? 0;
+}
+
 export async function getCofrinhoOptions(userId: string) {
   const rows = await prisma.cofrinho.findMany({
     where: { userId, archivedAt: null },

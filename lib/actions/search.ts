@@ -1,0 +1,53 @@
+"use server";
+
+import { dayLabel } from "@/lib/dates";
+import { fmt0 } from "@/lib/format";
+import { prisma } from "@/lib/prisma";
+import type { SearchResult } from "@/lib/search-types";
+import { requireUser } from "@/lib/session";
+
+export async function searchEntities(query: string): Promise<SearchResult[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const user = await requireUser();
+  const like = { contains: q, mode: "insensitive" as const };
+
+  const [txs, accounts, cards] = await Promise.all([
+    prisma.transaction.findMany({
+      where: { userId: user.id, description: like },
+      orderBy: { date: "desc" },
+      take: 5,
+      include: { account: { select: { name: true } } },
+    }),
+    prisma.bankAccount.findMany({
+      where: { userId: user.id, archivedAt: null, OR: [{ name: like }, { bank: like }] },
+      orderBy: { createdAt: "asc" },
+      take: 3,
+    }),
+    prisma.creditCard.findMany({
+      where: { userId: user.id, archivedAt: null, OR: [{ name: like }, { brand: like }] },
+      orderBy: { createdAt: "asc" },
+      take: 3,
+    }),
+  ]);
+
+  const results: SearchResult[] = [];
+
+  for (const tx of txs) {
+    results.push({
+      id: `tx-${tx.id}`,
+      icon: "list",
+      title: tx.description,
+      sub: `${dayLabel(tx.date)} · ${tx.account.name} · ${fmt0(tx.amount.toNumber())}`,
+      href: `/extrato?q=${encodeURIComponent(tx.description)}`,
+    });
+  }
+  for (const account of accounts) {
+    results.push({ id: `acc-${account.id}`, icon: "wallet", title: account.name, sub: `Conta · ${account.bank}`, href: "/contas" });
+  }
+  for (const card of cards) {
+    results.push({ id: `card-${card.id}`, icon: "card", title: card.name, sub: `Cartão · ${card.brand}`, href: "/cartoes" });
+  }
+
+  return results;
+}

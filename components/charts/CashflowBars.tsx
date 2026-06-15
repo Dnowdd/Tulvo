@@ -1,8 +1,8 @@
 import { fmt0 } from "@/lib/format";
-import type { MonthlyFlow } from "@/lib/finance-data";
+import type { MonthFlow } from "@/lib/report-types";
 
 interface CashflowBarsProps {
-  data: MonthlyFlow[];
+  data: MonthFlow[];
 }
 
 export function CashflowBars({ data }: CashflowBarsProps) {

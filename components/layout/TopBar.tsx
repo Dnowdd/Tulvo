@@ -3,26 +3,60 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
+import { TransactionModal } from "@/components/extrato/TransactionModal";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { authClient } from "@/lib/auth-client";
-import type { SessionUser } from "@/components/layout/AppShell";
+import type { SessionUser, ShellData } from "@/components/layout/AppShell";
+import { searchEntities } from "@/lib/actions/search";
+import type { SearchResult } from "@/lib/search-types";
 import { avatar, iconBtn, search, searchInput } from "@/lib/ui";
 
-export function TopBar({ user, dateLabel }: { user: SessionUser; dateLabel: string }) {
+export function TopBar({ user, dateLabel, data }: { user: SessionUser; dateLabel: string; data: ShellData }) {
   const { mode, toggleMode } = useTheme();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+
   const menuRef = useRef<HTMLDivElement>(null);
+  const bellRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const reqId = useRef(0);
 
   useEffect(() => {
-    if (!menuOpen) return;
     const close = (e: MouseEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+      const t = e.target as Node;
+      if (!menuRef.current?.contains(t)) setMenuOpen(false);
+      if (!bellRef.current?.contains(t)) setBellOpen(false);
+      if (!searchRef.current?.contains(t)) setSearchOpen(false);
     };
     window.addEventListener("mousedown", close);
     return () => window.removeEventListener("mousedown", close);
-  }, [menuOpen]);
+  }, []);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) return;
+    const id = ++reqId.current;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const found = await searchEntities(q);
+        if (active && reqId.current === id) setResults(found);
+      } finally {
+        if (active && reqId.current === id) setSearching(false);
+      }
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -31,6 +65,19 @@ export function TopBar({ user, dateLabel }: { user: SessionUser; dateLabel: stri
     router.refresh();
   };
 
+  const goTo = (href: string) => {
+    setSearchOpen(false);
+    setQuery("");
+    router.push(href);
+  };
+
+  const openNotification = (href: string) => {
+    setBellOpen(false);
+    router.push(href);
+  };
+
+  const notifications = data.notifications;
+
   return (
     <header className="flex items-center gap-3.5 border-b border-border px-7.5 pt-5.5 pb-5">
       <div className="min-w-0">
@@ -38,21 +85,93 @@ export function TopBar({ user, dateLabel }: { user: SessionUser; dateLabel: stri
         <div className="mt-0.5 text-[13.5px] text-muted">{dateLabel} · aqui está o seu panorama</div>
       </div>
       <div className="flex-1" />
-      <label className={search}>
-        <Icon name="search" size={16} />
-        <input className={searchInput} placeholder="Buscar transações, contas…" />
-      </label>
-      <button className="inline-flex h-10 cursor-pointer items-center gap-1.75 whitespace-nowrap rounded-[22px] bg-accent pr-4 pl-3.25 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:shadow-[0_4px_14px_-4px_var(--accent)] hover:brightness-[1.07] active:scale-[0.96]">
+
+      <div ref={searchRef} className="relative">
+        <label className={search}>
+          <Icon name="search" size={16} />
+          <input
+            className={searchInput}
+            placeholder="Buscar transações, contas…"
+            value={query}
+            onChange={(e) => {
+              const value = e.target.value;
+              setQuery(value);
+              setSearchOpen(true);
+              if (value.trim().length >= 2) setSearching(true);
+            }}
+            onFocus={() => setSearchOpen(true)}
+          />
+        </label>
+        {searchOpen && query.trim().length >= 2 && (
+          <div className="absolute top-[calc(100%+8px)] right-0 z-30 max-h-96 w-86 overflow-y-auto rounded-field border border-border bg-surface p-1.5 shadow-popover motion-safe:animate-fade">
+            {searching && results.length === 0 ? (
+              <div className="px-3 py-6 text-center text-[13px] text-faint">Buscando…</div>
+            ) : results.length === 0 ? (
+              <div className="px-3 py-6 text-center text-[13px] text-faint">Nada encontrado para &ldquo;{query.trim()}&rdquo;</div>
+            ) : (
+              results.map((r) => (
+                <button
+                  key={r.id}
+                  className="flex w-full cursor-pointer items-center gap-2.75 rounded-lg px-2.5 py-2.25 text-left transition-colors hover:bg-surface-hover"
+                  onClick={() => goTo(r.href)}
+                >
+                  <span className="flex size-8 flex-none items-center justify-center rounded-[9px] border border-border bg-surface-2 text-muted">
+                    <Icon name={r.icon} size={15} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13.5px] font-semibold text-text">{r.title}</span>
+                    <span className="block truncate text-[11.5px] text-faint">{r.sub}</span>
+                  </span>
+                </button>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+
+      <button
+        className="inline-flex h-10 cursor-pointer items-center gap-1.75 whitespace-nowrap rounded-[22px] bg-accent pr-4 pl-3.25 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:shadow-[0_4px_14px_-4px_var(--accent)] hover:brightness-[1.07] active:scale-[0.96]"
+        onClick={() => setAddOpen(true)}
+      >
         <Icon name="plus" size={17} sw={2.1} />
         Adicionar
       </button>
+
       <button className={iconBtn} onClick={toggleMode} title={mode === "dark" ? "Tema claro" : "Tema escuro"}>
         <Icon name={mode === "dark" ? "sun" : "moon"} size={18} />
       </button>
-      <button className={iconBtn}>
-        <Icon name="bell" size={18} />
-        <span className="absolute top-2.25 right-2.25 size-1.75 rounded-full border-2 border-surface bg-accent" />
-      </button>
+
+      <div ref={bellRef} className="relative">
+        <button className={iconBtn} onClick={() => setBellOpen((v) => !v)} title="Notificações">
+          <Icon name="bell" size={18} />
+          {notifications.length > 0 && <span className="absolute top-2.25 right-2.25 size-1.75 rounded-full border-2 border-surface bg-accent" />}
+        </button>
+        {bellOpen && (
+          <div className="absolute top-[calc(100%+8px)] right-0 z-30 w-82 rounded-field border border-border bg-surface p-1.5 shadow-popover motion-safe:animate-fade">
+            <div className="px-2.5 py-2 text-[12px] font-bold tracking-[0.04em] text-faint uppercase">Notificações</div>
+            {notifications.length === 0 ? (
+              <div className="px-3 py-6 text-center text-[13px] text-faint">Tudo em dia por aqui ✨</div>
+            ) : (
+              notifications.map((n) => (
+                <button
+                  key={n.id}
+                  className="flex w-full cursor-pointer items-center gap-2.75 rounded-lg px-2.5 py-2.25 text-left transition-colors hover:bg-surface-hover"
+                  onClick={() => openNotification(n.href)}
+                >
+                  <span className={`flex size-8 flex-none items-center justify-center rounded-[9px] ${n.tone === "pos" ? "bg-pos-soft text-pos" : "bg-accent-soft text-accent-soft-text"}`}>
+                    <Icon name={n.icon} size={15} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13.5px] font-semibold text-text">{n.title}</span>
+                    <span className="block truncate text-[11.5px] text-faint">{n.sub}</span>
+                  </span>
+                </button>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+
       <div ref={menuRef} className="relative">
         <button
           className="flex h-10 cursor-pointer items-center gap-2 rounded-[22px] border border-border bg-surface pr-1.5 pl-2 transition-colors hover:bg-surface-hover"
@@ -83,6 +202,8 @@ export function TopBar({ user, dateLabel }: { user: SessionUser; dateLabel: stri
           </div>
         )}
       </div>
+
+      {addOpen && <TransactionModal accounts={data.accounts} categories={data.categories} onClose={() => setAddOpen(false)} />}
     </header>
   );
 }

@@ -1,20 +1,24 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { NumberField } from "@/components/calculators/NumberField";
 import { ResultStat } from "@/components/calculators/ResultStat";
 import { Bar } from "@/components/ui/Bar";
 import { CardLabel } from "@/components/ui/CardLabel";
 import { Money } from "@/components/ui/Money";
-import { cofrinhos } from "@/lib/finance-data";
 import { card, statGrid } from "@/lib/ui";
 
-export function ReservaIdeal() {
+interface ReservaIdealProps {
+  reserve: number;
+}
+
+export function ReservaIdeal({ reserve }: ReservaIdealProps) {
   const [gasto, setGasto] = useState(6500);
   const [meses, setMeses] = useState(6);
   const ideal = gasto * meses;
-  const atual = cofrinhos.find((c) => /emerg/i.test(c.name))?.balance || 0;
-  const pct = Math.min(100, (atual / ideal) * 100);
+  const atual = reserve;
+  const pct = ideal > 0 ? Math.min(100, (atual / ideal) * 100) : 0;
   const falta = Math.max(0, ideal - atual);
 
   return (
@@ -44,6 +48,13 @@ export function ReservaIdeal() {
           <ResultStat label="Já guardado" value={atual} color="var(--pos)" />
           <ResultStat label="Ainda falta" value={falta} color={falta > 0 ? "var(--neg)" : "var(--pos)"} />
         </div>
+        {atual === 0 && (
+          <p className="mt-4 text-[12.5px] text-faint">
+            Crie um cofrinho com &ldquo;emergência&rdquo; ou &ldquo;reserva&rdquo; no nome em{" "}
+            <Link className="font-semibold text-accent-soft-text hover:underline" href="/cofrinhos">Cofrinhos</Link>{" "}
+            para acompanhar seu progresso aqui.
+          </p>
+        )}
       </section>
     </div>
   );

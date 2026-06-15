@@ -1,12 +1,20 @@
 import type { ReactNode } from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
+import type { AppNotification } from "@/lib/notifications";
+import type { AccountOption, CategoryOption } from "@/lib/transactions";
 
 export interface SessionUser {
   name: string;
   email: string;
   first: string;
   initials: string;
+}
+
+export interface ShellData {
+  accounts: AccountOption[];
+  categories: CategoryOption[];
+  notifications: AppNotification[];
 }
 
 function buildUser({ name, email }: { name: string; email: string }): SessionUser {
@@ -21,13 +29,13 @@ function dateLabel() {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-export function AppShell({ user, children }: { user: { name: string; email: string }; children: ReactNode }) {
+export function AppShell({ user, data, children }: { user: { name: string; email: string }; data: ShellData; children: ReactNode }) {
   const sessionUser = buildUser(user);
   return (
     <div className="flex h-full min-h-0">
       <Sidebar user={sessionUser} />
       <div className="flex h-full min-w-0 flex-1 flex-col">
-        <TopBar user={sessionUser} dateLabel={dateLabel()} />
+        <TopBar user={sessionUser} dateLabel={dateLabel()} data={data} />
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [&::-webkit-scrollbar]:w-2.5 [&::-webkit-scrollbar-thumb]:rounded-lg [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-solid [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:bg-clip-padding [&::-webkit-scrollbar-thumb:hover]:bg-border-strong">
           {children}
         </div>

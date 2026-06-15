@@ -150,38 +150,40 @@ Independente de cartões; precisa só de Auth (e de Contas se aporte sair de uma
 
 ---
 
-## 10. Módulo de Relatórios
+## 10. Módulo de Relatórios ✅
 
-Só queries de agregação — nenhuma tabela nova.
+Só queries de agregação — nenhuma tabela nova (`lib/reports.ts`; tipos/constantes client-safe em `lib/report-types.ts`).
 
-- [ ] Fluxo de caixa mensal (receitas × despesas) dos últimos N meses.
-- [ ] Categorias vs mês anterior (variação %).
-- [ ] Seletor de período funcional (últimos 6 meses / este ano / ano anterior).
-- [ ] Export CSV (PDF fica para o módulo 12).
+- [x] Fluxo de caixa mensal (receitas × despesas) por mês do período; `MOVIMENTACAO` não conta como receita/despesa.
+- [x] Categorias vs mês anterior: gasto por categoria no mês de referência (último do período) com delta % vs o mês imediatamente anterior; top 6.
+- [x] Seletor de período por URL (`?periodo=6m|ano|ano-1`), navegação com `useTransition`; médias e taxa de poupança recalculadas.
+- [x] Export CSV client-side do fluxo (Mês; Receitas; Despesas; Saldo) com BOM + `;` para Excel pt-BR. PDF fica para o módulo 12.
+- [x] `lib/finance-data.ts` reduzido ao stub de `cofrinhos` (usado pela ReservaIdeal até o módulo 11); demais mocks removidos.
 
 **Tela `/relatorios`:** receita/despesa média, taxa de poupança, barras agrupadas de fluxo de caixa e ranking de categorias com delta vs mês anterior.
 
 ---
 
-## 11. Módulo de Calculadoras
+## 11. Módulo de Calculadoras ✅
 
 Quase nada de banco — os simuladores são client-side puros.
 
-- [ ] "Reserva ideal" lê o cofrinho de emergência real do usuário (módulo 9).
-- [ ] (Opcional) salvar simulações favoritas.
+- [x] "Reserva ideal" lê o cofrinho de emergência real (`getEmergencyReserve`: cofrinho ativo com "emergência"/"reserva" no nome, maior saldo); dica com link para criar quando não há reserva.
+- [x] `lib/finance-data.ts` removido — último mock saiu junto com este módulo.
+- [ ] (Opcional) salvar simulações favoritas — fora do escopo por ora.
 
 **Tela `/calculadoras`:** abas com 3 simuladores ao vivo — juros compostos (com gráfico "com juros" × "só aportes"), financiamento Tabela Price e reserva de emergência ideal.
 
 ---
 
-## 12. Polimento (sem ordem rígida)
+## 12. Polimento (sem ordem rígida) 🟡
 
-- [ ] Busca global da TopBar (transações, contas, cartões).
-- [ ] Botão "Adicionar" da TopBar abrindo lançamento rápido de transação.
-- [ ] Notificações reais (fatura perto do vencimento, meta atingida).
-- [ ] Preferências de tema/accent persistidas no `User` (sincroniza entre dispositivos).
-- [ ] Export PDF dos relatórios.
-- [ ] Loading states (`loading.tsx`) e empty states para usuário novo sem dados.
+- [x] Busca global da TopBar (transações, contas, cartões) — server action `searchEntities` com debounce 250ms, dropdown agrupado e navegação; tipos client-safe em `lib/search-types.ts`.
+- [x] Botão "Adicionar" da TopBar abrindo lançamento rápido (reusa `TransactionModal`; contas/categorias vêm do layout do grupo `(app)`).
+- [x] Notificações reais (`lib/notifications.ts`): fatura a vencer em ≤ 7 dias, meta atingida e cofrinho que bateu a meta; ponto no sino só quando há alertas.
+- [x] Loading state (`app/(app)/loading.tsx`); empty states de usuário novo já cobertos em todas as telas ao longo dos módulos 3–11.
+- [ ] Preferências de tema/accent persistidas no `User` (hoje só `localStorage`) — exige `additionalFields` no better-auth + migração.
+- [ ] Export PDF dos relatórios (CSV já existe no módulo 10).
 
 ---
 
@@ -190,4 +192,4 @@ Quase nada de banco — os simuladores são client-side puros.
 - Todo model de domínio tem `userId` + `createdAt/updatedAt`; toda query filtra por usuário da sessão.
 - Valores monetários: `Decimal(14,2)` no Postgres; convertidos para `number` nos DTOs que vão para a UI (decidido no módulo 3).
 - Mutações via server actions com revalidação; leituras nos Server Components das páginas, passando dados às views por props.
-- Ao concluir cada módulo, remover a fatia correspondente de `lib/finance-data.ts`; o arquivo morre junto com o módulo 9.
+- Ao concluir cada módulo, remover a fatia correspondente de `lib/finance-data.ts`; o arquivo foi removido por completo no módulo 11.
