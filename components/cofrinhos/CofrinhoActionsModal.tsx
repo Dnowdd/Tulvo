@@ -10,7 +10,10 @@ import { FieldSelect } from "@/components/ui/FieldSelect";
 import { guardarCofrinho, resgatarCofrinho } from "@/lib/actions/cofrinhos";
 import type { CofrinhoDTO } from "@/lib/cofrinho-types";
 import type { AccountOption } from "@/lib/transactions";
-import { btn } from "@/lib/ui";
+import { todayIso } from "@/lib/dates";
+import { btn, field, fieldLabel, inputWrap } from "@/lib/ui";
+
+const input = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
 
 type Action = "guardar" | "resgatar";
 
@@ -30,6 +33,7 @@ export function CofrinhoActionsModal({ cofrinho, accounts, initialAction = "guar
   const router = useRouter();
   const [action, setAction] = useState<Action>(initialAction);
   const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(todayIso());
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -41,8 +45,8 @@ export function CofrinhoActionsModal({ cofrinho, accounts, initialAction = "guar
     setPending(true);
     try {
       const value = Number(amount.replace(",", "."));
-      if (action === "guardar") await guardarCofrinho(cofrinho.id, value, accountId);
-      else await resgatarCofrinho(cofrinho.id, value, accountId);
+      if (action === "guardar") await guardarCofrinho(cofrinho.id, value, accountId, date);
+      else await resgatarCofrinho(cofrinho.id, value, accountId, date);
       router.refresh();
       onClose();
     } catch (err) {
@@ -51,7 +55,7 @@ export function CofrinhoActionsModal({ cofrinho, accounts, initialAction = "guar
     }
   };
 
-  const accountOptions = accounts.map((a) => ({ value: a.id, label: a.name }));
+  const accountOptions = accounts.map((a) => ({ value: a.id, label: a.name, sublabel: a.bank }));
 
   return (
     <Modal title={cofrinho.name} onClose={onClose}>
@@ -63,14 +67,22 @@ export function CofrinhoActionsModal({ cofrinho, accounts, initialAction = "guar
 
         <Segmented value={action} options={actionOptions} onChange={setAction} />
 
-        <CurrencyInput
-          id="cofrinho-amount"
-          label={action === "guardar" ? "Quanto guardar" : "Quanto resgatar"}
-          value={amount}
-          onValueChange={setAmount}
-          min={0.01}
-          required
-        />
+        <div className="grid grid-cols-2 gap-3">
+          <CurrencyInput
+            id="cofrinho-amount"
+            label={action === "guardar" ? "Quanto guardar" : "Quanto resgatar"}
+            value={amount}
+            onValueChange={setAmount}
+            min={0.01}
+            required
+          />
+          <div className={field}>
+            <label className={fieldLabel} htmlFor="cofrinho-date"><span>Data</span></label>
+            <div className={inputWrap}>
+              <input className={input} id="cofrinho-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+            </div>
+          </div>
+        </div>
 
         <FieldSelect
           id="cofrinho-account"

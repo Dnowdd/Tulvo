@@ -52,9 +52,10 @@ export async function archiveCofrinho(id: string) {
   revalidatePath("/", "layout");
 }
 
-export async function guardarCofrinho(id: string, amount: number, accountId: string) {
+export async function guardarCofrinho(id: string, amount: number, accountId: string, date?: string) {
   const user = await requireUser();
   const value = parseAmount(amount, "Valor");
+  const dateUtc = date ? new Date(date) : todayUtc();
 
   await prisma.$transaction(async (tx) => {
     const cofrinho = await tx.cofrinho.findFirst({ where: { id, userId: user.id, archivedAt: null } });
@@ -63,9 +64,9 @@ export async function guardarCofrinho(id: string, amount: number, accountId: str
     if (!account) throw new Error("Conta não encontrada.");
 
     await tx.cofrinho.update({ where: { id: cofrinho.id }, data: { balance: { increment: value } } });
-    await tx.cofrinhoMovement.create({ data: { cofrinhoId: cofrinho.id, amount: value, date: todayUtc(), kind: "GUARDAR" } });
+    await tx.cofrinhoMovement.create({ data: { cofrinhoId: cofrinho.id, amount: value, date: dateUtc, kind: "GUARDAR" } });
     await tx.transaction.create({
-      data: { userId: user.id, accountId: account.id, description: `Guardado: ${cofrinho.name}`, amount: -value, date: todayUtc(), kind: "MOVIMENTACAO" },
+      data: { userId: user.id, accountId: account.id, description: `Guardado: ${cofrinho.name}`, amount: -value, date: dateUtc, kind: "MOVIMENTACAO" },
     });
     await tx.bankAccount.update({ where: { id: account.id }, data: { balance: { decrement: value } } });
   });
@@ -73,9 +74,10 @@ export async function guardarCofrinho(id: string, amount: number, accountId: str
   revalidatePath("/", "layout");
 }
 
-export async function resgatarCofrinho(id: string, amount: number, accountId: string) {
+export async function resgatarCofrinho(id: string, amount: number, accountId: string, date?: string) {
   const user = await requireUser();
   const value = parseAmount(amount, "Valor");
+  const dateUtc = date ? new Date(date) : todayUtc();
 
   await prisma.$transaction(async (tx) => {
     const cofrinho = await tx.cofrinho.findFirst({ where: { id, userId: user.id, archivedAt: null } });
@@ -85,9 +87,9 @@ export async function resgatarCofrinho(id: string, amount: number, accountId: st
     if (!account) throw new Error("Conta não encontrada.");
 
     await tx.cofrinho.update({ where: { id: cofrinho.id }, data: { balance: { decrement: value } } });
-    await tx.cofrinhoMovement.create({ data: { cofrinhoId: cofrinho.id, amount: value, date: todayUtc(), kind: "RESGATAR" } });
+    await tx.cofrinhoMovement.create({ data: { cofrinhoId: cofrinho.id, amount: value, date: dateUtc, kind: "RESGATAR" } });
     await tx.transaction.create({
-      data: { userId: user.id, accountId: account.id, description: `Resgate: ${cofrinho.name}`, amount: value, date: todayUtc(), kind: "MOVIMENTACAO" },
+      data: { userId: user.id, accountId: account.id, description: `Resgate: ${cofrinho.name}`, amount: value, date: dateUtc, kind: "MOVIMENTACAO" },
     });
     await tx.bankAccount.update({ where: { id: account.id }, data: { balance: { increment: value } } });
   });

@@ -55,7 +55,7 @@ export function PayInvoiceModal({ card, accounts, onClose }: PayInvoiceModalProp
     }
   };
 
-  const accountOptions = accounts.map((a) => ({ value: a.id, label: a.name }));
+  const accountOptions = accounts.map((a) => ({ value: a.id, label: a.name, sublabel: a.bank }));
 
   return (
     <Modal title={`Pagar fatura · ${card.name}`} onClose={onClose}>

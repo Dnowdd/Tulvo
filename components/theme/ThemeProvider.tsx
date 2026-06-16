@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { defaultTheme, themeVars, type ThemeMode } from "@/lib/theme";
 
 interface ThemeContextValue {
@@ -31,6 +31,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   };
 
   const vars = useMemo(() => themeVars({ ...defaultTheme, mode }), [mode]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    for (const [key, value] of Object.entries(vars)) {
+      root.style.setProperty(key, value);
+    }
+  }, [vars]);
 
   return (
     <ThemeContext.Provider value={{ mode, toggleMode }}>

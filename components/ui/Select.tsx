@@ -3,7 +3,7 @@
 import * as RadixSelect from "@radix-ui/react-select";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
-type SelectOption = string | { value: string; label: string };
+type SelectOption = string | { value: string; label: string; sublabel?: string };
 
 interface SelectProps {
   value: string;
@@ -19,7 +19,7 @@ const contentCls =
   "z-[300] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-field border border-border bg-surface shadow-popover";
 
 const itemCls =
-  "flex cursor-pointer select-none items-center px-3.5 py-2.5 text-[13px] font-medium text-text outline-none data-[highlighted]:bg-surface-hover data-[state=checked]:text-accent";
+  "flex cursor-pointer select-none flex-col px-3.5 py-2.5 text-[13px] font-medium text-text outline-none data-[highlighted]:bg-surface-hover data-[state=checked]:text-accent";
 
 export function Select({ value, options, onChange, icon }: SelectProps) {
   const normalized = options.map(normalize);
@@ -38,7 +38,12 @@ export function Select({ value, options, onChange, icon }: SelectProps) {
           <RadixSelect.Viewport className="py-1">
             {normalized.map((option) => (
               <RadixSelect.Item key={option.value} value={option.value} className={itemCls}>
-                <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
+                <span className="leading-snug">
+                  <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
+                </span>
+                {option.sublabel && (
+                  <span className="text-[11.5px] font-normal text-faint">{option.sublabel}</span>
+                )}
               </RadixSelect.Item>
             ))}
           </RadixSelect.Viewport>

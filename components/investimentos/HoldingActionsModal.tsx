@@ -54,7 +54,7 @@ export function HoldingActionsModal({ holding, accounts, onClose }: HoldingActio
     }
   };
 
-  const accountOptions = accounts.map((a) => ({ value: a.id, label: a.name }));
+  const accountOptions = accounts.map((a) => ({ value: a.id, label: a.name, sublabel: a.bank }));
 
   return (
     <Modal title={holding.name} onClose={onClose}>

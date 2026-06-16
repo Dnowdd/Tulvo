@@ -147,7 +147,7 @@ export function ExtratoView({ entries, cardEntries, stats, total, includeCards, 
           </button>
           <Select
             value={filters.accountId ?? ""}
-            options={[{ value: "", label: "Todas as contas" }, ...accounts.map((a) => ({ value: a.id, label: a.name }))]}
+            options={[{ value: "", label: "Todas as contas" }, ...accounts.map((a) => ({ value: a.id, label: a.name, sublabel: a.bank }))]}
             onChange={(value) => applyFilters({ accountId: value || undefined })}
             icon="wallet"
           />

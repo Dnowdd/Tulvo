@@ -51,7 +51,7 @@ export default async function ExtratoPage({
       total={total}
       includeCards={includeCards}
       categories={categories.map((c) => ({ id: c.id, name: c.name, hue: c.hue, kind: c.kind }))}
-      accounts={accounts.map((a) => ({ id: a.id, name: a.name }))}
+      accounts={accounts.map((a) => ({ id: a.id, name: a.name, bank: a.bank }))}
       filters={filters}
     />
   );

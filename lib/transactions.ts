@@ -44,6 +44,7 @@ export interface CategoryOption {
 export interface AccountOption {
   id: string;
   name: string;
+  bank: string;
 }
 
 function buildWhere(userId: string, filters: StatementFilters): Prisma.TransactionWhereInput {

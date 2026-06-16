@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 export default async function CofrinhosPage() {
   const user = await requireUser();
   const [data, accounts] = await Promise.all([getCofrinhos(user.id), getBankAccounts(user.id)]);
-  return <CofrinhosView data={data} accounts={accounts.map((a) => ({ id: a.id, name: a.name }))} />;
+  return <CofrinhosView data={data} accounts={accounts.map((a) => ({ id: a.id, name: a.name, bank: a.bank }))} />;
 }

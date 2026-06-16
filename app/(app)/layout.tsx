@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   ]);
 
   const data = {
-    accounts: accounts.map((a) => ({ id: a.id, name: a.name })),
+    accounts: accounts.map((a) => ({ id: a.id, name: a.name, bank: a.bank })),
     categories: categories.map((c) => ({ id: c.id, name: c.name, hue: c.hue, kind: c.kind })),
     notifications,
   };

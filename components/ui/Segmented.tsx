@@ -15,6 +15,7 @@ export function Segmented<T extends string>({ value, options, onChange }: Segmen
           className={`cursor-pointer rounded-2xl px-3.25 py-1.25 text-[12.5px] font-semibold transition-colors ${
             value === option.value ? "bg-accent text-accent-text" : "bg-transparent text-muted hover:text-text"
           }`}
+          type="button"
           onClick={() => onChange(option.value)}
         >
           {option.label}

@@ -20,7 +20,7 @@ export default async function CartoesPage() {
   return (
     <CartoesView
       cards={cards}
-      accounts={accounts.map((a) => ({ id: a.id, name: a.name }))}
+      accounts={accounts.map((a) => ({ id: a.id, name: a.name, bank: a.bank }))}
       categories={categories.map((c) => ({ id: c.id, name: c.name, hue: c.hue, kind: c.kind }))}
       userName={user.name}
     />
