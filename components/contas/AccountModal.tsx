@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
+import { CurrencyInput } from "@/components/ui/CurrencyInput";
+import { FieldSelect } from "@/components/ui/FieldSelect";
 import { archiveBankAccount, createBankAccount, updateBankAccount } from "@/lib/actions/bank-accounts";
 import { ACCOUNT_HUES, ACCOUNT_TYPE_LABELS, type BankAccountDTO } from "@/lib/account-types";
 import { hueColor } from "@/lib/colors";
@@ -53,6 +55,8 @@ export function AccountModal({ account, onClose }: AccountModalProps) {
     run(() => archiveBankAccount(account.id));
   };
 
+  const accountTypeOptions = Object.values(BankAccountType).map((value) => ({ value, label: ACCOUNT_TYPE_LABELS[value] }));
+
   return (
     <Modal title={account ? "Editar conta" : "Adicionar conta"} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
@@ -71,21 +75,14 @@ export function AccountModal({ account, onClose }: AccountModalProps) {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className={field}>
-            <label className={fieldLabel} htmlFor="account-type"><span>Tipo</span></label>
-            <div className={inputWrap}>
-              <select
-                className={`${input} cursor-pointer appearance-none`}
-                id="account-type"
-                value={type}
-                onChange={(e) => setType(e.target.value as BankAccountType)}
-              >
-                {Object.values(BankAccountType).map((value) => (
-                  <option key={value} value={value}>{ACCOUNT_TYPE_LABELS[value]}</option>
-                ))}
-              </select>
-            </div>
-          </div>
+          <FieldSelect
+            id="account-type"
+            label="Tipo"
+            value={type}
+            options={accountTypeOptions}
+            onChange={(v) => setType(v as BankAccountType)}
+            required
+          />
           <div className={field}>
             <label className={fieldLabel} htmlFor="account-last4"><span>Últimos 4 dígitos</span></label>
             <div className={inputWrap}>
@@ -103,21 +100,7 @@ export function AccountModal({ account, onClose }: AccountModalProps) {
           </div>
         </div>
 
-        <div className={field}>
-          <label className={fieldLabel} htmlFor="account-balance"><span>Saldo atual</span></label>
-          <div className={inputWrap}>
-            <span className="text-sm font-semibold text-faint">R$</span>
-            <input
-              className={`${input} tabular-nums`}
-              id="account-balance"
-              type="number"
-              step="0.01"
-              placeholder="0,00"
-              value={balance}
-              onChange={(e) => setBalance(e.target.value)}
-            />
-          </div>
-        </div>
+        <CurrencyInput id="account-balance" label="Saldo atual" value={balance} onValueChange={setBalance} />
 
         <div className={field}>
           <span className={fieldLabel}><span>Cor</span></span>

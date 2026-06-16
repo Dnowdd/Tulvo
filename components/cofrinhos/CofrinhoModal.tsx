@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { BoxIcon, type BoxIconName } from "@/components/ui/BoxIcon";
 import { Modal } from "@/components/ui/Modal";
+import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { archiveCofrinho, createCofrinho, updateCofrinho } from "@/lib/actions/cofrinhos";
 import { COFRINHO_HUES, COFRINHO_ICONS, type CofrinhoDTO } from "@/lib/cofrinho-types";
 import { hueColor, hueSoft } from "@/lib/colors";
@@ -64,13 +65,7 @@ export function CofrinhoModal({ cofrinho, onClose }: CofrinhoModalProps) {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className={field}>
-            <label className={fieldLabel} htmlFor="cofrinho-target"><span>Meta (opcional)</span></label>
-            <div className={inputWrap}>
-              <span className="text-sm font-semibold text-faint">R$</span>
-              <input className={`${input} tabular-nums`} id="cofrinho-target" type="number" step="0.01" min="0.01" placeholder="0,00" value={target} onChange={(e) => setTarget(e.target.value)} />
-            </div>
-          </div>
+          <CurrencyInput id="cofrinho-target" label="Meta (opcional)" value={target} onValueChange={setTarget} />
           <div className={field}>
             <label className={fieldLabel} htmlFor="cofrinho-rule"><span>Regra (opcional)</span></label>
             <div className={inputWrap}>

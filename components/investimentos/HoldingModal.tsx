@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
+import { CurrencyInput } from "@/components/ui/CurrencyInput";
+import { FieldSelect } from "@/components/ui/FieldSelect";
 import { archiveHolding, createHolding, updateHolding } from "@/lib/actions/investments";
 import { ASSET_CLASS_LABELS, ASSET_CLASS_ORDER } from "@/lib/asset-classes";
 import { AssetClass } from "@/lib/generated/prisma/enums";
@@ -56,6 +58,8 @@ export function HoldingModal({ holding, onClose }: HoldingModalProps) {
     run(() => archiveHolding(holding.id));
   };
 
+  const assetClassOptions = ASSET_CLASS_ORDER.map((value) => ({ value, label: ASSET_CLASS_LABELS[value] }));
+
   return (
     <Modal title={holding ? "Editar ativo" : "Novo ativo"} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
@@ -66,33 +70,19 @@ export function HoldingModal({ holding, onClose }: HoldingModalProps) {
           </div>
         </div>
 
-        <div className={field}>
-          <label className={fieldLabel} htmlFor="holding-class"><span>Classe</span></label>
-          <div className={inputWrap}>
-            <select className={`${input} cursor-pointer appearance-none`} id="holding-class" value={assetClass} onChange={(e) => setAssetClass(e.target.value as AssetClass)}>
-              {ASSET_CLASS_ORDER.map((value) => (
-                <option key={value} value={value}>{ASSET_CLASS_LABELS[value]}</option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <FieldSelect
+          id="holding-class"
+          label="Classe"
+          value={assetClass}
+          options={assetClassOptions}
+          onChange={(v) => setAssetClass(v as AssetClass)}
+          required
+        />
 
         {!holding && (
           <div className="grid grid-cols-2 gap-3">
-            <div className={field}>
-              <label className={fieldLabel} htmlFor="holding-invested"><span>Valor aplicado</span></label>
-              <div className={inputWrap}>
-                <span className="text-sm font-semibold text-faint">R$</span>
-                <input className={`${input} tabular-nums`} id="holding-invested" type="number" step="0.01" min="0.01" placeholder="0,00" value={invested} onChange={(e) => setInvested(e.target.value)} required />
-              </div>
-            </div>
-            <div className={field}>
-              <label className={fieldLabel} htmlFor="holding-value"><span>Valor atual</span></label>
-              <div className={inputWrap}>
-                <span className="text-sm font-semibold text-faint">R$</span>
-                <input className={`${input} tabular-nums`} id="holding-value" type="number" step="0.01" min="0.01" placeholder="igual ao aplicado" value={currentValue} onChange={(e) => setCurrentValue(e.target.value)} />
-              </div>
-            </div>
+            <CurrencyInput id="holding-invested" label="Valor aplicado" value={invested} onValueChange={setInvested} min={0.01} required />
+            <CurrencyInput id="holding-value" label="Valor atual" value={currentValue} onValueChange={setCurrentValue} placeholder="igual ao aplicado" />
           </div>
         )}
 

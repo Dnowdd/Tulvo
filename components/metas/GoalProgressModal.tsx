@@ -5,11 +5,10 @@ import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
 import { Money } from "@/components/ui/Money";
 import { Segmented } from "@/components/ui/Segmented";
+import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { depositGoal, withdrawGoal } from "@/lib/actions/goals";
 import type { GoalDTO } from "@/lib/goals";
-import { btn, field, fieldLabel, inputWrap } from "@/lib/ui";
-
-const input = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
+import { btn } from "@/lib/ui";
 
 type Action = "guardar" | "resgatar";
 
@@ -57,13 +56,14 @@ export function GoalProgressModal({ goal, onClose }: GoalProgressModalProps) {
 
         <Segmented value={action} options={actionOptions} onChange={setAction} />
 
-        <div className={field}>
-          <label className={fieldLabel} htmlFor="goal-amount"><span>{action === "guardar" ? "Quanto guardar" : "Quanto resgatar"}</span></label>
-          <div className={inputWrap}>
-            <span className="text-sm font-semibold text-faint">R$</span>
-            <input className={`${input} tabular-nums`} id="goal-amount" type="number" step="0.01" min="0.01" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-          </div>
-        </div>
+        <CurrencyInput
+          id="goal-amount"
+          label={action === "guardar" ? "Quanto guardar" : "Quanto resgatar"}
+          value={amount}
+          onValueChange={setAmount}
+          min={0.01}
+          required
+        />
 
         {error && (
           <div className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg" role="alert">

@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
 import { Money } from "@/components/ui/Money";
 import { Segmented } from "@/components/ui/Segmented";
+import { CurrencyInput } from "@/components/ui/CurrencyInput";
+import { FieldSelect } from "@/components/ui/FieldSelect";
 import { contributeHolding, redeemHolding, updateHoldingValue } from "@/lib/actions/investments";
 import type { HoldingDTO } from "@/lib/investments";
 import type { AccountOption } from "@/lib/transactions";
-import { btn, field, fieldLabel, inputWrap } from "@/lib/ui";
-
-const input = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
+import { btn } from "@/lib/ui";
 
 type Action = "aportar" | "resgatar" | "atualizar";
 
@@ -54,6 +54,8 @@ export function HoldingActionsModal({ holding, accounts, onClose }: HoldingActio
     }
   };
 
+  const accountOptions = accounts.map((a) => ({ value: a.id, label: a.name }));
+
   return (
     <Modal title={holding.name} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
@@ -65,33 +67,32 @@ export function HoldingActionsModal({ holding, accounts, onClose }: HoldingActio
         <Segmented value={action} options={actionOptions} onChange={setAction} />
 
         {action === "atualizar" ? (
-          <div className={field}>
-            <label className={fieldLabel} htmlFor="holding-newvalue"><span>Novo valor de mercado</span></label>
-            <div className={inputWrap}>
-              <span className="text-sm font-semibold text-faint">R$</span>
-              <input className={`${input} tabular-nums`} id="holding-newvalue" type="number" step="0.01" min="0.01" value={newValue} onChange={(e) => setNewValue(e.target.value)} required />
-            </div>
-          </div>
+          <CurrencyInput
+            id="holding-newvalue"
+            label="Novo valor de mercado"
+            value={newValue}
+            onValueChange={setNewValue}
+            min={0.01}
+            required
+          />
         ) : (
           <>
-            <div className={field}>
-              <label className={fieldLabel} htmlFor="holding-amount"><span>{action === "aportar" ? "Quanto aportar" : "Quanto resgatar"}</span></label>
-              <div className={inputWrap}>
-                <span className="text-sm font-semibold text-faint">R$</span>
-                <input className={`${input} tabular-nums`} id="holding-amount" type="number" step="0.01" min="0.01" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-              </div>
-            </div>
-            <div className={field}>
-              <label className={fieldLabel} htmlFor="holding-account"><span>{action === "aportar" ? "Debitar da conta (opcional)" : "Creditar na conta (opcional)"}</span></label>
-              <div className={inputWrap}>
-                <select className={`${input} cursor-pointer appearance-none`} id="holding-account" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-                  <option value="">Não movimentar conta</option>
-                  {accounts.map((account) => (
-                    <option key={account.id} value={account.id}>{account.name}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
+            <CurrencyInput
+              id="holding-amount"
+              label={action === "aportar" ? "Quanto aportar" : "Quanto resgatar"}
+              value={amount}
+              onValueChange={setAmount}
+              min={0.01}
+              required
+            />
+            <FieldSelect
+              id="holding-account"
+              label={action === "aportar" ? "Debitar da conta (opcional)" : "Creditar na conta (opcional)"}
+              value={accountId}
+              options={accountOptions}
+              onChange={setAccountId}
+              emptyLabel="Não movimentar conta"
+            />
           </>
         )}
 

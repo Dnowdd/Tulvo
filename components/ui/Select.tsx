@@ -1,5 +1,6 @@
 "use client";
 
+import * as RadixSelect from "@radix-ui/react-select";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
 type SelectOption = string | { value: string; label: string };
@@ -14,23 +15,35 @@ interface SelectProps {
 const normalize = (option: SelectOption) =>
   typeof option === "string" ? { value: option, label: option } : option;
 
+const contentCls =
+  "z-[300] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-field border border-border bg-surface shadow-popover";
+
+const itemCls =
+  "flex cursor-pointer select-none items-center px-3.5 py-2.5 text-[13px] font-medium text-text outline-none data-[highlighted]:bg-surface-hover data-[state=checked]:text-accent";
+
 export function Select({ value, options, onChange, icon }: SelectProps) {
   const normalized = options.map(normalize);
-  const current = normalized.find((option) => option.value === value);
+
   return (
-    <label className="relative inline-flex h-9.5 cursor-pointer items-center gap-2 rounded-field border border-border bg-surface pr-8.5 pl-3.25 text-[13px] font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-hover">
-      {icon && <Icon name={icon} size={15} />}
-      <span className="whitespace-nowrap">{current?.label ?? value}</span>
-      <span className="pointer-events-none absolute right-2.75 text-faint">
-        <Icon name="chevron" size={13} sw={2} />
-      </span>
-      <select className="absolute inset-0 size-full cursor-pointer opacity-0" value={value} onChange={(e) => onChange(e.target.value)}>
-        {normalized.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <RadixSelect.Root value={value} onValueChange={onChange}>
+      <RadixSelect.Trigger className="relative inline-flex h-9.5 cursor-pointer items-center gap-2 rounded-field border border-border bg-surface px-3.25 pr-8.5 text-[13px] font-medium text-text outline-none transition-colors hover:border-border-strong hover:bg-surface-hover focus:border-accent focus:ring-2 focus:ring-accent-soft data-[state=open]:border-border-strong data-[state=open]:bg-surface-hover">
+        {icon && <Icon name={icon} size={15} />}
+        <RadixSelect.Value />
+        <RadixSelect.Icon className="pointer-events-none absolute right-2.75 text-faint">
+          <Icon name="chevron" size={13} sw={2} />
+        </RadixSelect.Icon>
+      </RadixSelect.Trigger>
+      <RadixSelect.Portal>
+        <RadixSelect.Content className={contentCls} position="popper" sideOffset={4}>
+          <RadixSelect.Viewport className="py-1">
+            {normalized.map((option) => (
+              <RadixSelect.Item key={option.value} value={option.value} className={itemCls}>
+                <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
+              </RadixSelect.Item>
+            ))}
+          </RadixSelect.Viewport>
+        </RadixSelect.Content>
+      </RadixSelect.Portal>
+    </RadixSelect.Root>
   );
 }

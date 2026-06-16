@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
+import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { archiveCreditCard, createCreditCard, updateCreditCard } from "@/lib/actions/cards";
 import { ACCOUNT_HUES } from "@/lib/account-types";
 import type { CreditCardDTO } from "@/lib/cards";
@@ -81,13 +82,7 @@ export function CardModal({ card, onClose }: CardModalProps) {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className={field}>
-            <label className={fieldLabel} htmlFor="card-limit"><span>Limite</span></label>
-            <div className={inputWrap}>
-              <span className="text-sm font-semibold text-faint">R$</span>
-              <input className={`${input} tabular-nums`} id="card-limit" type="number" step="0.01" min="1" placeholder="0,00" value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)} required />
-            </div>
-          </div>
+          <CurrencyInput id="card-limit" label="Limite" value={creditLimit} onValueChange={setCreditLimit} min={1} required />
           <div className={field}>
             <label className={fieldLabel} htmlFor="card-last4"><span>Últimos 4 dígitos</span></label>
             <div className={inputWrap}>

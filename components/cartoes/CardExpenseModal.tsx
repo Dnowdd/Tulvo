@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
+import { CurrencyInput } from "@/components/ui/CurrencyInput";
+import { FieldSelect } from "@/components/ui/FieldSelect";
 import { createCardExpense } from "@/lib/actions/cards";
 import { todayIso } from "@/lib/dates";
 import type { CategoryOption } from "@/lib/transactions";
@@ -41,6 +43,8 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
     }
   };
 
+  const categoryOptions = categories.map((c) => ({ value: c.id, label: c.name }));
+
   return (
     <Modal title={`Lançar gasto · ${cardName}`} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
@@ -52,13 +56,7 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className={field}>
-            <label className={fieldLabel} htmlFor="exp-amount"><span>Valor</span></label>
-            <div className={inputWrap}>
-              <span className="text-sm font-semibold text-faint">R$</span>
-              <input className={`${input} tabular-nums`} id="exp-amount" type="number" step="0.01" min="0.01" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-            </div>
-          </div>
+          <CurrencyInput id="exp-amount" label="Valor" value={amount} onValueChange={setAmount} min={0.01} required />
           <div className={field}>
             <label className={fieldLabel} htmlFor="exp-date"><span>Data</span></label>
             <div className={inputWrap}>
@@ -67,17 +65,14 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
           </div>
         </div>
 
-        <div className={field}>
-          <label className={fieldLabel} htmlFor="exp-category"><span>Categoria</span></label>
-          <div className={inputWrap}>
-            <select className={`${input} cursor-pointer appearance-none`} id="exp-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">Sem categoria</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>{category.name}</option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <FieldSelect
+          id="exp-category"
+          label="Categoria"
+          value={categoryId}
+          options={categoryOptions}
+          onChange={setCategoryId}
+          emptyLabel="Sem categoria"
+        />
 
         {error && (
           <div className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg" role="alert">

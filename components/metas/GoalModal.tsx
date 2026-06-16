@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
+import { CurrencyInput } from "@/components/ui/CurrencyInput";
+import { FieldSelect } from "@/components/ui/FieldSelect";
 import { createGoal, deleteGoal, updateGoal } from "@/lib/actions/goals";
 import type { GoalDTO } from "@/lib/goals";
 import { btn, field, fieldLabel, inputWrap } from "@/lib/ui";
@@ -58,6 +60,8 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
     run(() => deleteGoal(goal.id));
   };
 
+  const cofrinhoOptions = cofrinhos.map((c) => ({ value: c.id, label: c.name }));
+
   return (
     <Modal title={goal ? "Editar meta" : "Nova meta"} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
@@ -69,45 +73,24 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className={field}>
-            <label className={fieldLabel} htmlFor="goal-target"><span>Objetivo</span></label>
-            <div className={inputWrap}>
-              <span className="text-sm font-semibold text-faint">R$</span>
-              <input className={`${input} tabular-nums`} id="goal-target" type="number" step="0.01" min="0.01" placeholder="0,00" value={target} onChange={(e) => setTarget(e.target.value)} required />
-            </div>
-          </div>
-          <div className={field}>
-            <label className={fieldLabel} htmlFor="goal-monthly"><span>Aporte mensal</span></label>
-            <div className={inputWrap}>
-              <span className="text-sm font-semibold text-faint">R$</span>
-              <input className={`${input} tabular-nums`} id="goal-monthly" type="number" step="0.01" min="0" placeholder="0,00" value={monthly} onChange={(e) => setMonthly(e.target.value)} />
-            </div>
-          </div>
+          <CurrencyInput id="goal-target" label="Objetivo" value={target} onValueChange={setTarget} min={0.01} required />
+          <CurrencyInput id="goal-monthly" label="Aporte mensal" value={monthly} onValueChange={setMonthly} />
         </div>
 
         {cofrinhos.length > 0 && (
-          <div className={field}>
-            <label className={fieldLabel} htmlFor="goal-cofrinho"><span>Vincular a um cofrinho (opcional)</span></label>
-            <div className={inputWrap}>
-              <select className={`${input} cursor-pointer appearance-none`} id="goal-cofrinho" value={cofrinhoId} onChange={(e) => setCofrinhoId(e.target.value)}>
-                <option value="">Acompanhar manualmente</option>
-                {cofrinhos.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
-            </div>
-            {cofrinhoId && <span className="text-[11.5px] text-faint">O guardado vem do saldo do cofrinho.</span>}
-          </div>
+          <FieldSelect
+            id="goal-cofrinho"
+            label="Vincular a um cofrinho (opcional)"
+            value={cofrinhoId}
+            options={cofrinhoOptions}
+            onChange={setCofrinhoId}
+            emptyLabel="Acompanhar manualmente"
+            hint={cofrinhoId && <span className="text-[11.5px] text-faint">O guardado vem do saldo do cofrinho.</span>}
+          />
         )}
 
         {!goal && !cofrinhoId && (
-          <div className={field}>
-            <label className={fieldLabel} htmlFor="goal-current"><span>Já guardado (opcional)</span></label>
-            <div className={inputWrap}>
-              <span className="text-sm font-semibold text-faint">R$</span>
-              <input className={`${input} tabular-nums`} id="goal-current" type="number" step="0.01" min="0" placeholder="0,00" value={current} onChange={(e) => setCurrent(e.target.value)} />
-            </div>
-          </div>
+          <CurrencyInput id="goal-current" label="Já guardado (opcional)" value={current} onValueChange={setCurrent} />
         )}
 
         {error && (

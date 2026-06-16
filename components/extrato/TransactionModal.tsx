@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Modal } from "@/components/ui/Modal";
 import { Segmented } from "@/components/ui/Segmented";
+import { CurrencyInput } from "@/components/ui/CurrencyInput";
+import { FieldSelect } from "@/components/ui/FieldSelect";
 import { createTransaction, createTransfer, updateTransaction } from "@/lib/actions/transactions";
 import { todayIso } from "@/lib/dates";
 import type { AccountOption, CategoryOption } from "@/lib/transactions";
@@ -85,18 +87,8 @@ export function TransactionModal({ accounts, categories, editing, onClose }: Tra
     }
   };
 
-  const accountSelect = (id: string, value: string, onChange: (v: string) => void, label: string) => (
-    <div className={field}>
-      <label className={fieldLabel} htmlFor={id}><span>{label}</span></label>
-      <div className={inputWrap}>
-        <select className={`${input} cursor-pointer appearance-none`} id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-          {accounts.map((account) => (
-            <option key={account.id} value={account.id}>{account.name}</option>
-          ))}
-        </select>
-      </div>
-    </div>
-  );
+  const accountOptions = accounts.map((a) => ({ value: a.id, label: a.name }));
+  const categoryOptions = categories.map((c) => ({ value: c.id, label: c.name }));
 
   return (
     <Modal title={editing ? "Editar lançamento" : "Lançar manual"} onClose={onClose}>
@@ -121,23 +113,7 @@ export function TransactionModal({ accounts, categories, editing, onClose }: Tra
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <div className={field}>
-            <label className={fieldLabel} htmlFor="tx-amount"><span>Valor</span></label>
-            <div className={inputWrap}>
-              <span className="text-sm font-semibold text-faint">R$</span>
-              <input
-                className={`${input} tabular-nums`}
-                id="tx-amount"
-                type="number"
-                step="0.01"
-                min="0.01"
-                placeholder="0,00"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                required
-              />
-            </div>
-          </div>
+          <CurrencyInput id="tx-amount" label="Valor" value={amount} onValueChange={setAmount} min={0.01} required />
           <div className={field}>
             <label className={fieldLabel} htmlFor="tx-date"><span>Data</span></label>
             <div className={inputWrap}>
@@ -148,23 +124,13 @@ export function TransactionModal({ accounts, categories, editing, onClose }: Tra
 
         {mode === "TRANSFERENCIA" ? (
           <div className="grid grid-cols-2 gap-3">
-            {accountSelect("tx-from", accountId, setAccountId, "De")}
-            {accountSelect("tx-to", toAccountId, setToAccountId, "Para")}
+            <FieldSelect id="tx-from" label="De" value={accountId} options={accountOptions} onChange={setAccountId} required />
+            <FieldSelect id="tx-to" label="Para" value={toAccountId} options={accountOptions} onChange={setToAccountId} required />
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
-            {accountSelect("tx-account", accountId, setAccountId, "Conta")}
-            <div className={field}>
-              <label className={fieldLabel} htmlFor="tx-category"><span>Categoria</span></label>
-              <div className={inputWrap}>
-                <select className={`${input} cursor-pointer appearance-none`} id="tx-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                  <option value="">Sem categoria</option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>{category.name}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
+            <FieldSelect id="tx-account" label="Conta" value={accountId} options={accountOptions} onChange={setAccountId} required />
+            <FieldSelect id="tx-category" label="Categoria" value={categoryId} options={categoryOptions} onChange={setCategoryId} emptyLabel="Sem categoria" />
           </div>
         )}
 

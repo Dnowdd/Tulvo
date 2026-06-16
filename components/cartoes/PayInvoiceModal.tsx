@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Modal } from "@/components/ui/Modal";
 import { Money } from "@/components/ui/Money";
+import { FieldSelect } from "@/components/ui/FieldSelect";
 import { payInvoice } from "@/lib/actions/cards";
 import { todayIso } from "@/lib/dates";
 import type { CreditCardDTO } from "@/lib/cards";
@@ -54,6 +55,8 @@ export function PayInvoiceModal({ card, accounts, onClose }: PayInvoiceModalProp
     }
   };
 
+  const accountOptions = accounts.map((a) => ({ value: a.id, label: a.name }));
+
   return (
     <Modal title={`Pagar fatura · ${card.name}`} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
@@ -63,16 +66,14 @@ export function PayInvoiceModal({ card, accounts, onClose }: PayInvoiceModalProp
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className={field}>
-            <label className={fieldLabel} htmlFor="pay-account"><span>Pagar com</span></label>
-            <div className={inputWrap}>
-              <select className={`${input} cursor-pointer appearance-none`} id="pay-account" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-                {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>{account.name}</option>
-                ))}
-              </select>
-            </div>
-          </div>
+          <FieldSelect
+            id="pay-account"
+            label="Pagar com"
+            value={accountId}
+            options={accountOptions}
+            onChange={setAccountId}
+            required
+          />
           <div className={field}>
             <label className={fieldLabel} htmlFor="pay-date"><span>Data</span></label>
             <div className={inputWrap}>
