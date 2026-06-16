@@ -32,6 +32,7 @@ model User {
   goals         Goal[]
   cofrinhos     Cofrinho[]
   simulations   SavedSimulation[]
+  debts         Debt[]
 
   @@unique([email])
   @@map("user")
@@ -232,6 +233,29 @@ model Goal {
 
   @@index([userId])
   @@map("goal")
+}
+
+enum DebtKind {
+  A_RECEBER
+  A_PAGAR
+}
+
+model Debt {
+  id                  String    @id @default(cuid())
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind                DebtKind
+  counterpart         String
+  description         String?
+  amount              Decimal   @db.Decimal(14, 2)
+  dueDate             DateTime? @db.Date
+  settledAt           DateTime?
+  settleTransactionId String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([userId, settledAt])
+  @@map("debt")
 }
 
 model SavedSimulation {

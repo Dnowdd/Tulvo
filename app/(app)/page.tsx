@@ -1,6 +1,7 @@
 import { CartoesCard } from "@/components/dashboard/CartoesCard";
 import { ContasCard } from "@/components/dashboard/ContasCard";
 import { DistribuicaoCard } from "@/components/dashboard/DistribuicaoCard";
+import { DividasCard } from "@/components/dashboard/DividasCard";
 import { ExtratoCard } from "@/components/dashboard/ExtratoCard";
 import { InvestimentosCard } from "@/components/dashboard/InvestimentosCard";
 import { MetasCard } from "@/components/dashboard/MetasCard";
@@ -22,6 +23,7 @@ export default async function DashboardPage() {
       <DistribuicaoCard categories={data.categories} />
       <InvestimentosCard portfolio={data.portfolio} />
       <MetasCard goals={data.goals} cofrinhos={data.cofrinhos} />
+      <DividasCard debts={data.debts} />
       <ExtratoCard recent={data.recent} />
     </div>
   );

@@ -1,6 +1,7 @@
 import type { IconName } from "@/components/ui/Icon";
 import { getCofrinhos } from "@/lib/cofrinhos";
 import { getCreditCards } from "@/lib/cards";
+import { getDebts } from "@/lib/debts";
 import { todayUtc } from "@/lib/dates";
 import { fmt0 } from "@/lib/format";
 import { getGoals } from "@/lib/goals";
@@ -24,7 +25,7 @@ function daysUntilDue(dueDay: number): number {
 }
 
 export async function getNotifications(userId: string): Promise<AppNotification[]> {
-  const [cards, goals, savings] = await Promise.all([getCreditCards(userId), getGoals(userId), getCofrinhos(userId)]);
+  const [cards, goals, savings, debts] = await Promise.all([getCreditCards(userId), getGoals(userId), getCofrinhos(userId), getDebts(userId)]);
   const items: AppNotification[] = [];
 
   for (const card of cards) {
@@ -43,6 +44,23 @@ export async function getNotifications(userId: string): Promise<AppNotification[
     if (cofrinho.target != null && cofrinho.balance >= cofrinho.target) {
       items.push({ id: `cofrinho-${cofrinho.id}`, icon: "coin", title: `Cofrinho completo: ${cofrinho.name}`, sub: `Meta de ${fmt0(cofrinho.target)} atingida`, href: "/cofrinhos", tone: "pos" });
     }
+  }
+
+  const todayMs = todayUtc().getTime();
+  for (const debt of debts.pending) {
+    if (!debt.dueDate) continue;
+    const days = Math.round((new Date(`${debt.dueDate}T00:00:00.000Z`).getTime() - todayMs) / 86_400_000);
+    if (days > 7) continue;
+    const receiving = debt.kind === "A_RECEBER";
+    const when = days < 0 ? "venceu" : days === 0 ? "vence hoje" : days === 1 ? "vence amanhã" : `vence em ${days} dias`;
+    items.push({
+      id: `debt-${debt.id}`,
+      icon: "debt",
+      title: `${receiving ? "Receber de" : "Pagar"} ${debt.counterpart} — ${when}`,
+      sub: `${fmt0(debt.amount)} ${receiving ? "a receber" : "a pagar"}`,
+      href: "/dividas",
+      tone: "warn",
+    });
   }
 
   return items;

@@ -187,6 +187,18 @@ Quase nada de banco — os simuladores são client-side puros.
 
 ---
 
+## 13. Módulo de Dívidas ✅
+
+Adicionado a pedido: acompanhar valores pendentes a receber (emprestados) e a pagar.
+
+- [x] Model `Debt` (`kind: A_RECEBER|A_PAGAR, counterpart, description?, amount, dueDate?, settledAt?, settleTransactionId?`) — migration `dividas`.
+- [x] CRUD via `DebtModal`; baixa via `SettleDebtModal` — ao liquidar com conta, gera `MOVIMENTACAO` (não conta como receita/despesa) + ajusta o saldo; "Reabrir" e excluir revertem a baixa.
+- [x] Tela `/dividas`: stats (a receber / a pagar / saldo líquido), cards de pendentes com vencimento/atraso e baixa, e histórico de liquidadas. Item na sidebar (ícone `debt`).
+- [x] Card "Dívidas" no dashboard (a receber / a pagar / líquido + prévia das pendentes); notificações de vencimento (≤ 7 dias ou vencidas).
+- _Decisão:_ o Patrimônio principal segue baseado em caixa (contas + investimentos − fatura); dívidas pendentes ficam num bloco próprio para não misturar valores incertos no net worth.
+
+---
+
 ## Convenções
 
 - Todo model de domínio tem `userId` + `createdAt/updatedAt`; toda query filtra por usuário da sessão.

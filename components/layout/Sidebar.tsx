@@ -14,6 +14,7 @@ const NAV: { href: string; icon: IconName; label: string }[] = [
   { href: "/investimentos", icon: "trend", label: "Investimentos" },
   { href: "/metas", icon: "target", label: "Metas" },
   { href: "/cofrinhos", icon: "coin", label: "Cofrinhos" },
+  { href: "/dividas", icon: "debt", label: "Dívidas" },
   { href: "/calculadoras", icon: "calc", label: "Calculadoras" },
   { href: "/relatorios", icon: "bars", label: "Relatórios" },
 ];
