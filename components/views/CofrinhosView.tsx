@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CofrinhoActionsModal } from "@/components/cofrinhos/CofrinhoActionsModal";
+import { CofrinhoLedgerModal } from "@/components/cofrinhos/CofrinhoLedgerModal";
 import { CofrinhoModal } from "@/components/cofrinhos/CofrinhoModal";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { Bar } from "@/components/ui/Bar";
@@ -20,6 +21,7 @@ type ModalState =
   | { type: "new" }
   | { type: "edit"; cofrinho: CofrinhoDTO }
   | { type: "action"; cofrinho: CofrinhoDTO; action: "guardar" | "resgatar" }
+  | { type: "ledger"; cofrinho: CofrinhoDTO }
   | null;
 
 interface CofrinhosViewProps {
@@ -87,7 +89,10 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
                     <div className="truncate text-[12.5px] text-muted">{cofrinho.rule ?? (cofrinho.linkedGoal ? `Meta: ${cofrinho.linkedGoal}` : "Guarda quando você quiser")}</div>
                   </div>
                   <span className={`${tag} bg-pos-soft text-pos`}>100% CDI</span>
-                  <button className="ml-1 flex size-7 cursor-pointer items-center justify-center rounded-full text-faint transition hover:bg-surface-hover hover:text-text" onClick={() => setModal({ type: "edit", cofrinho })} title="Editar cofrinho">
+                  <button className="flex size-7 cursor-pointer items-center justify-center rounded-full text-faint transition hover:bg-surface-hover hover:text-text" onClick={() => setModal({ type: "ledger", cofrinho })} title="Ver extrato">
+                    <Icon name="bars" size={14} />
+                  </button>
+                  <button className="flex size-7 cursor-pointer items-center justify-center rounded-full text-faint transition hover:bg-surface-hover hover:text-text" onClick={() => setModal({ type: "edit", cofrinho })} title="Editar cofrinho">
                     <Icon name="gear" size={14} />
                   </button>
                 </div>
@@ -126,6 +131,7 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
       {modal?.type === "new" && <CofrinhoModal cofrinho={null} onClose={() => setModal(null)} />}
       {modal?.type === "edit" && <CofrinhoModal cofrinho={modal.cofrinho} onClose={() => setModal(null)} />}
       {modal?.type === "action" && <CofrinhoActionsModal cofrinho={modal.cofrinho} accounts={accounts} initialAction={modal.action} onClose={() => setModal(null)} />}
+      {modal?.type === "ledger" && <CofrinhoLedgerModal cofrinhoId={modal.cofrinho.id} cofrinhoName={modal.cofrinho.name} onClose={() => setModal(null)} />}
     </>
   );
 }

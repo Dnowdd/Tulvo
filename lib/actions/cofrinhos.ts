@@ -3,9 +3,15 @@
 import { revalidatePath } from "next/cache";
 import type { BoxIconName } from "@/components/ui/BoxIcon";
 import { COFRINHO_ICONS } from "@/lib/cofrinho-types";
+import { getCofrinhoMovements } from "@/lib/cofrinhos";
 import { todayUtc } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
+
+export async function getCofrinhoMovementsAction(cofrinhoId: string) {
+  const user = await requireUser();
+  return getCofrinhoMovements(cofrinhoId, user.id);
+}
 
 export interface CofrinhoInput {
   name: string;
@@ -64,10 +70,10 @@ export async function guardarCofrinho(id: string, amount: number, accountId: str
     if (!account) throw new Error("Conta não encontrada.");
 
     await tx.cofrinho.update({ where: { id: cofrinho.id }, data: { balance: { increment: value } } });
-    await tx.cofrinhoMovement.create({ data: { cofrinhoId: cofrinho.id, amount: value, date: dateUtc, kind: "GUARDAR" } });
-    await tx.transaction.create({
+    const txRecord = await tx.transaction.create({
       data: { userId: user.id, accountId: account.id, description: `Guardado: ${cofrinho.name}`, amount: -value, date: dateUtc, kind: "MOVIMENTACAO" },
     });
+    await tx.cofrinhoMovement.create({ data: { cofrinhoId: cofrinho.id, transactionId: txRecord.id, amount: value, date: dateUtc, kind: "GUARDAR" } });
     await tx.bankAccount.update({ where: { id: account.id }, data: { balance: { decrement: value } } });
   });
 
@@ -87,11 +93,69 @@ export async function resgatarCofrinho(id: string, amount: number, accountId: st
     if (!account) throw new Error("Conta não encontrada.");
 
     await tx.cofrinho.update({ where: { id: cofrinho.id }, data: { balance: { decrement: value } } });
-    await tx.cofrinhoMovement.create({ data: { cofrinhoId: cofrinho.id, amount: value, date: dateUtc, kind: "RESGATAR" } });
-    await tx.transaction.create({
+    const txRecord = await tx.transaction.create({
       data: { userId: user.id, accountId: account.id, description: `Resgate: ${cofrinho.name}`, amount: value, date: dateUtc, kind: "MOVIMENTACAO" },
     });
+    await tx.cofrinhoMovement.create({ data: { cofrinhoId: cofrinho.id, transactionId: txRecord.id, amount: value, date: dateUtc, kind: "RESGATAR" } });
     await tx.bankAccount.update({ where: { id: account.id }, data: { balance: { increment: value } } });
+  });
+
+  revalidatePath("/", "layout");
+}
+
+export async function updateCofrinhoMovement(id: string, amount: number, date: string) {
+  const user = await requireUser();
+  const newValue = parseAmount(amount, "Valor");
+  const newDate = new Date(date);
+
+  await prisma.$transaction(async (tx) => {
+    const movement = await tx.cofrinhoMovement.findFirst({
+      where: { id, cofrinho: { userId: user.id } },
+    });
+    if (!movement) throw new Error("Movimento não encontrado.");
+
+    const oldValue = movement.amount.toNumber();
+    const diff = newValue - oldValue;
+    const balanceDelta = movement.kind === "GUARDAR" ? diff : -diff;
+
+    await tx.cofrinho.update({ where: { id: movement.cofrinhoId }, data: { balance: { increment: balanceDelta } } });
+    await tx.cofrinhoMovement.update({ where: { id }, data: { amount: newValue, date: newDate } });
+
+    if (movement.transactionId) {
+      const txRecord = await tx.transaction.findUnique({ where: { id: movement.transactionId }, select: { accountId: true } });
+      if (txRecord) {
+        const txDiff = movement.kind === "GUARDAR" ? -diff : diff;
+        await tx.transaction.update({ where: { id: movement.transactionId }, data: { amount: { increment: txDiff }, date: newDate } });
+        await tx.bankAccount.update({ where: { id: txRecord.accountId }, data: { balance: { decrement: txDiff } } });
+      }
+    }
+  });
+
+  revalidatePath("/", "layout");
+}
+
+export async function deleteCofrinhoMovement(id: string) {
+  const user = await requireUser();
+
+  await prisma.$transaction(async (tx) => {
+    const movement = await tx.cofrinhoMovement.findFirst({
+      where: { id, cofrinho: { userId: user.id } },
+    });
+    if (!movement) throw new Error("Movimento não encontrado.");
+
+    const value = movement.amount.toNumber();
+    const balanceDelta = movement.kind === "GUARDAR" ? -value : value;
+    await tx.cofrinho.update({ where: { id: movement.cofrinhoId }, data: { balance: { increment: balanceDelta } } });
+
+    if (movement.transactionId) {
+      const txRecord = await tx.transaction.findUnique({ where: { id: movement.transactionId }, select: { accountId: true, amount: true } });
+      if (txRecord) {
+        await tx.bankAccount.update({ where: { id: txRecord.accountId }, data: { balance: { decrement: txRecord.amount } } });
+        await tx.transaction.delete({ where: { id: movement.transactionId } });
+      }
+    }
+
+    await tx.cofrinhoMovement.delete({ where: { id } });
   });
 
   revalidatePath("/", "layout");

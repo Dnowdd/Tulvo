@@ -273,13 +273,15 @@ model Cofrinho {
 }
 
 model CofrinhoMovement {
-  id         String               @id @default(cuid())
-  cofrinhoId String
-  cofrinho   Cofrinho             @relation(fields: [cofrinhoId], references: [id], onDelete: Cascade)
-  amount     Decimal              @db.Decimal(14, 2)
-  date       DateTime             @db.Date
-  kind       CofrinhoMovementKind
-  createdAt  DateTime             @default(now())
+  id            String               @id @default(cuid())
+  cofrinhoId    String
+  cofrinho      Cofrinho             @relation(fields: [cofrinhoId], references: [id], onDelete: Cascade)
+  transactionId String?              @unique
+  transaction   Transaction?         @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  amount        Decimal              @db.Decimal(14, 2)
+  date          DateTime             @db.Date
+  kind          CofrinhoMovementKind
+  createdAt     DateTime             @default(now())
 
   @@index([cofrinhoId, date])
   @@map("cofrinho_movement")
@@ -303,9 +305,10 @@ model Transaction {
   amount          Decimal         @db.Decimal(14, 2)
   date            DateTime        @db.Date
   kind            TransactionKind
-  transferGroupId String?
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  transferGroupId   String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  cofrinhoMovement  CofrinhoMovement?
 
   @@index([userId, date])
   @@index([accountId])

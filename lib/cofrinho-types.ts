@@ -21,3 +21,13 @@ export interface CofrinhosData {
   total: number;
   monthlyYield: number;
 }
+
+export interface CofrinhoMovementDTO {
+  id: string;
+  amount: number;
+  date: string;
+  dayLabel: string;
+  kind: "GUARDAR" | "RESGATAR";
+  transactionId: string | null;
+  accountName: string | null;
+}
