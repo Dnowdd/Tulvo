@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/ToastProvider";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
@@ -27,12 +28,12 @@ interface CategoriesModalProps {
 
 export function CategoriesModal({ categories, onClose }: CategoriesModalProps) {
   const router = useRouter();
+  const toast = useToast();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [kind, setKind] = useState<CategoryKind>("DESPESA");
   const [hue, setHue] = useState(CATEGORY_COLORS[0].hue);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [deleting, setDeleting] = useState<CategoryOption | null>(null);
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
@@ -53,12 +54,11 @@ export function CategoriesModal({ categories, onClose }: CategoriesModalProps) {
     if (inFlight.current) return;
     inFlight.current = true;
     setError(null);
-    setMessage("");
     setPending(true);
     try {
       const data = { name, kind, hue };
       await (editingId ? updateCategory(editingId, data) : createCategory(data));
-      setMessage(editingId ? "Categoria atualizada." : "Categoria adicionada.");
+      toast(editingId ? "Categoria atualizada." : "Categoria adicionada.");
       reset();
       router.refresh();
     } catch (cause) {
@@ -75,7 +75,6 @@ export function CategoriesModal({ categories, onClose }: CategoriesModalProps) {
     setKind(category.kind);
     setHue(category.hue);
     setError(null);
-    setMessage("");
     nameRef.current?.focus();
   };
 
@@ -115,7 +114,6 @@ export function CategoriesModal({ categories, onClose }: CategoriesModalProps) {
           </fieldset>
           {error && <p className="mt-3 rounded-field bg-neg-soft p-3 text-sm text-neg" role="alert">{error}</p>}
         </form>
-        {message && <p className="mt-3 text-sm text-pos" role="status">{message}</p>}
         <div className="mt-6 flex items-center justify-between text-xs font-semibold text-muted">
           <span>Suas categorias</span>
           <span>{visibleCategories.length}</span>
@@ -134,7 +132,7 @@ export function CategoriesModal({ categories, onClose }: CategoriesModalProps) {
                 <p className="mt-0.5 text-xs text-faint">{category.kind === "RECEITA" ? "Receita" : "Despesa"}</p>
               </div>
               <button type="button" className={`${iconBtn} size-9 disabled:opacity-50`} disabled={pending} onClick={() => startEdit(category)} title={`Editar categoria ${category.name}`} aria-label={`Editar categoria ${category.name}`}><Icon name="edit" size={15} /></button>
-              <button type="button" className={`${iconBtn} size-9 hover:border-neg/30 hover:bg-neg-soft hover:text-neg disabled:opacity-50`} disabled={pending} onClick={() => { setMessage(""); setDeleting(category); }} title={`Excluir categoria ${category.name}`} aria-label={`Excluir categoria ${category.name}`}><Icon name="trash" size={15} /></button>
+              <button type="button" className={`${iconBtn} size-9 hover:border-neg/30 hover:bg-neg-soft hover:text-neg disabled:opacity-50`} disabled={pending} onClick={() => { setDeleting(category); }} title={`Excluir categoria ${category.name}`} aria-label={`Excluir categoria ${category.name}`}><Icon name="trash" size={15} /></button>
             </div>
           ))}
         </div>
@@ -143,7 +141,7 @@ export function CategoriesModal({ categories, onClose }: CategoriesModalProps) {
         await deleteCategory(deleting.id);
         setDeletedIds((ids) => [...ids, deleting.id]);
         if (editingId === deleting.id) reset();
-        setMessage("Categoria excluída. Seus lançamentos foram mantidos.");
+        toast("Categoria excluída. Seus lançamentos foram mantidos.");
         router.refresh();
       }} />}
     </>
