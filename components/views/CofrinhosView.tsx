@@ -71,12 +71,12 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
               <div className="flex flex-col gap-0">
                 <p className="text-xs text-muted">Total reservado</p>
                 <div className="flex items-center gap-4">
-                  <Money value={total} size={21} weight={700} />
+                  <Money value={grossTotal} size={21} weight={700} />
                   {grossTotal > total && (
                     <p className="flex items-center gap-1 text-[11px] text-faint">
-                      Bruto{" "}
+                      Líquido{" "}
                       <Money
-                        value={grossTotal}
+                        value={total}
                         size={11}
                         weight={600}
                         color="var(--muted)"
