@@ -26,10 +26,18 @@ export interface CreditCardDTO {
 export async function getCardStatementEntries(userId: string, filters: StatementFilters): Promise<StatementEntryDTO[]> {
   if (filters.type === "entradas" || filters.accountId) return [];
 
+  const monthFilter = filters.month
+    ? (() => {
+        const [y, m] = filters.month.split("-").map(Number);
+        return { date: { gte: new Date(Date.UTC(y, m - 1, 1)), lt: new Date(Date.UTC(y, m, 1)) } };
+      })()
+    : {};
+
   const rows = await prisma.cardExpense.findMany({
     where: {
       userId,
       card: { is: { archivedAt: null } },
+      ...monthFilter,
       ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
       ...(filters.q
         ? {
@@ -56,6 +64,7 @@ export async function getCardStatementEntries(userId: string, filters: Statement
     categoryHue: row.category?.hue ?? null,
     categoryId: row.categoryId,
     accountName: row.card.name,
+    accountBank: "",
     accountId: "",
     amount: -row.amount.toNumber(),
     kind: "SAIDA",

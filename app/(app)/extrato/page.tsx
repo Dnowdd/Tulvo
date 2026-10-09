@@ -16,6 +16,7 @@ interface ExtratoSearchParams {
   conta?: string;
   tipo?: string;
   cartao?: string;
+  mes?: string;
 }
 
 export default async function ExtratoPage({
@@ -30,6 +31,7 @@ export default async function ExtratoPage({
     categoryId: params.categoria || undefined,
     accountId: params.conta || undefined,
     type: params.tipo === "entradas" || params.tipo === "saidas" ? params.tipo : undefined,
+    month: params.mes || undefined,
   };
   const includeCards = params.cartao === "1";
 

@@ -8,6 +8,7 @@ export interface StatementFilters {
   categoryId?: string;
   accountId?: string;
   type?: "entradas" | "saidas";
+  month?: string; // YYYY-MM
 }
 
 export interface StatementEntryDTO {
@@ -20,6 +21,7 @@ export interface StatementEntryDTO {
   categoryHue: number | null;
   categoryId: string | null;
   accountName: string;
+  accountBank: string;
   accountId: string;
   amount: number;
   kind: TransactionKind;
@@ -60,6 +62,10 @@ function buildWhere(userId: string, filters: StatementFilters): Prisma.Transacti
   if (filters.accountId) where.accountId = filters.accountId;
   if (filters.type === "entradas") where.amount = { gt: 0 };
   if (filters.type === "saidas") where.amount = { lt: 0 };
+  if (filters.month) {
+    const [y, m] = filters.month.split("-").map(Number);
+    where.date = { gte: new Date(Date.UTC(y, m - 1, 1)), lt: new Date(Date.UTC(y, m, 1)) };
+  }
   return where;
 }
 
@@ -70,7 +76,7 @@ export async function fetchStatementEntries(userId: string, filters: StatementFi
     where: buildWhere(userId, filters),
     include: {
       category: { select: { name: true, hue: true } },
-      account: { select: { name: true } },
+      account: { select: { name: true, bank: true } },
     },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     skip,
@@ -87,6 +93,7 @@ export async function fetchStatementEntries(userId: string, filters: StatementFi
     categoryHue: row.category?.hue ?? null,
     categoryId: row.categoryId,
     accountName: row.account.name,
+    accountBank: row.account.bank,
     accountId: row.accountId,
     amount: row.amount.toNumber(),
     kind: row.kind,

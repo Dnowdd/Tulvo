@@ -18,7 +18,9 @@ export type IconName =
   | "chevron"
   | "gear"
   | "debt"
-  | "arrow";
+  | "arrow"
+  | "calendar"
+  | "close";
 
 interface IconProps {
   name: IconName;
@@ -53,6 +55,8 @@ export function Icon({ name, size = 18, sw = 1.7 }: IconProps) {
     gear: <g {...p}><circle cx="10" cy="10" r="2.6" /><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.6 4.6l1.6 1.6M13.8 13.8l1.6 1.6M15.4 4.6l-1.6 1.6M6.2 13.8l-1.6 1.6" /></g>,
     arrow: <g {...p}><path d="M10 15.5V4.5M5.5 9L10 4.5 14.5 9" /></g>,
     debt: <g {...p}><path d="M3.5 7.5h11M11.5 4.5L14.5 7.5 11.5 10.5" /><path d="M16.5 12.5h-11M8.5 9.5L5.5 12.5 8.5 15.5" /></g>,
+    calendar: <g {...p}><rect x="3" y="4.5" width="14" height="12" rx="2" /><path d="M7 3v3M13 3v3M3 9h14" /></g>,
+    close: <g {...p}><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" /></g>,
   };
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" style={{ display: "block", flexShrink: 0 }}>
