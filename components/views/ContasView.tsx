@@ -87,7 +87,7 @@ export function ContasView({ accounts, delta30d }: ContasViewProps) {
                 {account.last4 ? `•••• ${account.last4}` : "sem número"}
               </span>
               <span className="flex gap-2">
-                <Link className={link} href="/extrato">Extrato</Link>
+                <Link className={link} href={{ pathname: "/extrato", query: { conta: account.id } }}>Extrato</Link>
                 <button className={link} onClick={() => setModal({ open: true, account })}>Editar</button>
               </span>
             </div>
