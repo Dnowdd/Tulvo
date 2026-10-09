@@ -87,8 +87,8 @@ export function DividasView({ data, accounts }: DividasViewProps) {
                         <div className="mt-2 truncate text-base leading-tight font-bold text-text">{debt.counterpart}</div>
                         {debt.description && <div className="mt-0.5 truncate text-[12.5px] text-muted">{debt.description}</div>}
                       </div>
-                      <button className={`${iconBtn} size-8`} onClick={() => setModal({ type: "edit", debt })} title="Editar dívida">
-                        <Icon name="gear" size={14} />
+                      <button className={`${iconBtn} size-8`} onClick={() => setModal({ type: "edit", debt })} title="Editar dívida" aria-label={`Editar dívida de ${debt.counterpart}`}>
+                        <Icon name="edit" size={15} />
                       </button>
                     </div>
 
