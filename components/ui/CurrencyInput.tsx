@@ -14,14 +14,24 @@ interface CurrencyInputProps {
   required?: boolean;
   min?: number;
   hint?: React.ReactNode;
+  labelAside?: React.ReactNode;
 }
 
-export function CurrencyInput({ id, label, value, onValueChange, placeholder = "0,00", required, min = 0, hint }: CurrencyInputProps) {
+export function CurrencyInput({ id, label, value, onValueChange, placeholder = "0,00", required, min = 0, hint, labelAside }: CurrencyInputProps) {
   return (
     <div className={field}>
-      <label className={fieldLabel} htmlFor={id}>
-        <span>{label}</span>
-      </label>
+      {labelAside ? (
+        <div className="flex items-center gap-1.5">
+          <label className={fieldLabel} htmlFor={id}>
+            <span>{label}</span>
+          </label>
+          {labelAside}
+        </div>
+      ) : (
+        <label className={fieldLabel} htmlFor={id}>
+          <span>{label}</span>
+        </label>
+      )}
       <div className={inputWrap}>
         <span className="text-sm font-semibold text-faint">R$</span>
         <NumericFormat

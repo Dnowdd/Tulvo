@@ -29,7 +29,8 @@ export type IconName =
   | "external"
   | "filter"
   | "tag"
-  | "check";
+  | "check"
+  | "help";
 
 interface IconProps {
   name: IconName;
@@ -55,6 +56,7 @@ export function Icon({ name, size = 18, sw = 1.7 }: IconProps) {
     filter: <g {...p}><path d="M3 5h14M5 10h10M8 15h4" /></g>,
     tag: <g {...p}><path d="M3 3h6l8 8-6 6-8-8V3z" /><circle cx="6.5" cy="6.5" r=".8" /></g>,
     check: <g {...p}><path d="M4 10l4 4 8-8" /></g>,
+    help: <g {...p}><circle cx="10" cy="10" r="7.5" /><path d="M7.9 7.6a2.2 2.2 0 014.2.8c0 1.5-2.1 1.9-2.1 3.2" /><circle cx="10" cy="14.4" r=".55" fill="currentColor" /></g>,
     grid: <g {...p}><rect x="2.5" y="2.5" width="6" height="6" rx="1.6" /><rect x="11.5" y="2.5" width="6" height="6" rx="1.6" /><rect x="2.5" y="11.5" width="6" height="6" rx="1.6" /><rect x="11.5" y="11.5" width="6" height="6" rx="1.6" /></g>,
     wallet: <g {...p}><rect x="2.5" y="4.5" width="15" height="11" rx="2.4" /><path d="M2.5 8h15" /><circle cx="13.5" cy="11.7" r="0.9" fill="currentColor" stroke="none" /></g>,
     card: <g {...p}><rect x="2.5" y="4" width="15" height="12" rx="2.2" /><path d="M2.5 8.2h15M5.5 12.5h3" /></g>,
