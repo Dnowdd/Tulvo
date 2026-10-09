@@ -11,14 +11,15 @@ import { Money } from "@/components/ui/Money";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Stat } from "@/components/ui/Stat";
 import { fmt0 } from "@/lib/format";
-import type { GoalDTO, GoalsData } from "@/lib/goals";
+import { hueColor } from "@/lib/colors";
+import type { GoalCofrinhoOption, GoalDTO, GoalsData } from "@/lib/goals";
 import { card, emptyIc, iconBtn, num, page, statGrid, tag } from "@/lib/ui";
 
 type ModalState = { type: "new" } | { type: "edit"; goal: GoalDTO } | { type: "progress"; goal: GoalDTO } | null;
 
 interface MetasViewProps {
   data: GoalsData;
-  cofrinhos: { id: string; name: string }[];
+  cofrinhos: GoalCofrinhoOption[];
 }
 
 function foreseen(goal: GoalDTO) {
@@ -83,12 +84,12 @@ export function MetasView({ data, cofrinhos }: MetasViewProps) {
                   </div>
                   <div className="min-w-0 flex-1">
                     <span className={`${tag} ${goal.done ? "bg-pos-soft text-pos" : "bg-accent-soft text-accent-soft-text"}`}>
-                      {goal.done ? "Concluída" : goal.cofrinhoId ? "Cofrinho" : "Meta"}
+                      {goal.done ? "Concluída" : goal.cofrinhos.length ? (goal.cofrinhos.length === 1 ? "Cofrinho" : "Cofrinhos") : "Meta"}
                     </span>
                     <div className="mt-2 truncate text-base leading-tight font-bold text-text">{goal.name}</div>
                   </div>
-                  <button className={`${iconBtn} size-7 self-start`} onClick={() => setModal({ type: "edit", goal })} title="Editar meta">
-                    <Icon name="gear" size={14} />
+                  <button className={`${iconBtn} size-7 self-start`} onClick={() => setModal({ type: "edit", goal })} title="Editar meta" aria-label={`Editar meta ${goal.name}`}>
+                    <Icon name="edit" size={15} />
                   </button>
                 </div>
 
@@ -107,10 +108,16 @@ export function MetasView({ data, cofrinhos }: MetasViewProps) {
                     <div className="mb-0.75 text-[11.5px] text-faint">Previsão</div>
                     <div className="text-sm font-[650] text-text">{foreseen(goal)}</div>
                   </div>
-                  {goal.cofrinhoId ? (
-                    <div className="text-right">
-                      <div className="mb-0.75 text-[11.5px] text-faint">Cofrinho</div>
-                      <div className="max-w-28 truncate text-sm font-[650] text-text">{goal.cofrinhoName}</div>
+                  {goal.cofrinhos.length ? (
+                    <div className="min-w-0 text-right" title={goal.cofrinhos.map((cofrinho) => cofrinho.name).join(", ")}>
+                      <div className="mb-0.75 text-[11.5px] text-faint">{goal.cofrinhos.length === 1 ? "Cofrinho" : "Cofrinhos"}</div>
+                      <div className="flex max-w-32 items-center justify-end gap-1.5 text-sm font-[650] text-text">
+                        <span className="flex shrink-0 -space-x-1">
+                          {goal.cofrinhos.slice(0, 3).map((cofrinho) => <span key={cofrinho.id} aria-hidden="true" className="size-2.5 rounded-full ring-2 ring-surface" style={{ background: hueColor(cofrinho.hue) }} />)}
+                        </span>
+                        <span className="truncate">{goal.cofrinhos[0].name}</span>
+                        {goal.cofrinhos.length > 1 && <span className="shrink-0 text-xs text-faint">+{goal.cofrinhos.length - 1}</span>}
+                      </div>
                     </div>
                   ) : (
                     <button

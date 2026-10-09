@@ -5,16 +5,17 @@ import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
-import { FieldSelect } from "@/components/ui/FieldSelect";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { createGoal, deleteGoal, updateGoal } from "@/lib/actions/goals";
-import type { GoalDTO } from "@/lib/goals";
+import { fmt } from "@/lib/format";
+import type { GoalCofrinhoOption, GoalDTO } from "@/lib/goals";
 import { btn, field, fieldLabel, inputWrap } from "@/lib/ui";
 
 const input = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
 
 interface GoalModalProps {
   goal: GoalDTO | null;
-  cofrinhos: { id: string; name: string }[];
+  cofrinhos: GoalCofrinhoOption[];
   onClose: () => void;
 }
 
@@ -24,7 +25,7 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
   const [target, setTarget] = useState(goal ? String(goal.target) : "");
   const [monthly, setMonthly] = useState(goal ? String(goal.monthly) : "");
   const [current, setCurrent] = useState("");
-  const [cofrinhoId, setCofrinhoId] = useState(goal?.cofrinhoId ?? "");
+  const [cofrinhoIds, setCofrinhoIds] = useState<string[]>(goal?.cofrinhos.map((cofrinho) => cofrinho.id) ?? []);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -47,12 +48,11 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
     if (pending) return;
     const targetVal = Number(target.replace(",", ".")) || 0;
     const monthlyVal = Number(monthly.replace(",", ".")) || 0;
-    const linked = cofrinhoId || null;
     if (goal) {
-      run(() => updateGoal(goal.id, { name, target: targetVal, monthly: monthlyVal, cofrinhoId: linked }));
+      run(() => updateGoal(goal.id, { name, target: targetVal, monthly: monthlyVal, cofrinhoIds }));
     } else {
       const currentVal = Number(current.replace(",", ".")) || 0;
-      run(() => createGoal({ name, target: targetVal, monthly: monthlyVal, current: currentVal, cofrinhoId: linked }));
+      run(() => createGoal({ name, target: targetVal, monthly: monthlyVal, current: currentVal, cofrinhoIds }));
     }
   };
 
@@ -61,7 +61,11 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
     setConfirmDelete(true);
   };
 
-  const cofrinhoOptions = cofrinhos.map((c) => ({ value: c.id, label: c.name }));
+  const cofrinhoOptions = cofrinhos.map((cofrinho) => {
+    const elsewhere = cofrinho.goalId !== null && cofrinho.goalId !== goal?.id;
+    return { value: cofrinho.id, label: cofrinho.name, hue: cofrinho.hue, sublabel: elsewhere ? "Vinculado a outra meta" : fmt(cofrinho.balance), disabled: elsewhere };
+  });
+  const linkedTotal = cofrinhos.filter((cofrinho) => cofrinhoIds.includes(cofrinho.id)).reduce((sum, cofrinho) => sum + cofrinho.balance, 0);
 
   if (confirmDelete && goal) {
     return (
@@ -94,18 +98,20 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
         </div>
 
         {cofrinhos.length > 0 && (
-          <FieldSelect
+          <SearchableSelect
+            multiple
             id="goal-cofrinho"
-            label="Vincular a um cofrinho (opcional)"
-            value={cofrinhoId}
+            label="Cofrinhos vinculados (opcional)"
+            value={cofrinhoIds}
             options={cofrinhoOptions}
-            onChange={setCofrinhoId}
-            emptyLabel="Acompanhar manualmente"
-            hint={cofrinhoId && <span className="text-[11.5px] text-faint">O guardado vem do saldo do cofrinho.</span>}
+            onChange={setCofrinhoIds}
+            placeholder="Acompanhar manualmente"
+            disabled={pending}
+            hint={<span className="text-[11.5px] text-faint">{cofrinhoIds.length ? `O guardado vem da soma dos cofrinhos: ${fmt(linkedTotal)}.` : "Sem cofrinho, você registra o guardado manualmente."}</span>}
           />
         )}
 
-        {!goal && !cofrinhoId && (
+        {!goal && !cofrinhoIds.length && (
           <CurrencyInput id="goal-current" label="Já guardado (opcional)" value={current} onValueChange={setCurrent} />
         )}
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
 import { hueColor } from "@/lib/colors";
@@ -11,22 +11,31 @@ export interface SearchableOption {
   label: string;
   sublabel?: string;
   hue?: number;
-}
-
-interface SearchableSelectProps {
-  id?: string;
-  label: string;
-  value: string;
-  options: SearchableOption[];
-  onChange: (value: string) => void;
-  emptyLabel?: string;
-  required?: boolean;
   disabled?: boolean;
 }
 
+interface BaseProps {
+  id?: string;
+  label: string;
+  options: SearchableOption[];
+  emptyLabel?: string;
+  required?: boolean;
+  disabled?: boolean;
+  placeholder?: string;
+  hint?: ReactNode;
+}
+
+type SearchableSelectProps = BaseProps & (
+  | { multiple?: false; value: string; onChange: (value: string) => void }
+  | { multiple: true; value: string[]; onChange: (value: string[]) => void }
+);
+
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
 
-export function SearchableSelect({ id, label, value, options, onChange, emptyLabel, required, disabled }: SearchableSelectProps) {
+export function SearchableSelect(props: SearchableSelectProps) {
+  const { id, label, options, emptyLabel, required, disabled, placeholder = "Selecione…", hint } = props;
+  const value = props.multiple ? "" : props.value;
+  const isSelected = (option: SearchableOption) => props.multiple ? props.value.includes(option.value) : props.value === option.value;
   const generatedId = useId();
   const triggerId = id ?? generatedId;
   const listId = `${triggerId}-options`;
@@ -36,8 +45,9 @@ export function SearchableSelect({ id, label, value, options, onChange, emptyLab
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [position, setPosition] = useState<{ top?: number; bottom?: number; left: number; width: number; maxHeight: number }>({ top: 0, left: 0, width: 0, maxHeight: 280 });
-  const allOptions = emptyLabel ? [{ value: "", label: emptyLabel }, ...options] : options;
+  const allOptions = emptyLabel && !props.multiple ? [{ value: "", label: emptyLabel }, ...options] : options;
   const selected = allOptions.find((option) => option.value === value);
+  const selectedMany = props.multiple ? options.filter((option) => props.value.includes(option.value)) : [];
   const filtered = allOptions.filter((option) => normalize(`${option.label} ${option.sublabel ?? ""}`).includes(normalize(query.trim())));
   const active = Math.min(activeIndex, filtered.length - 1);
 
@@ -59,7 +69,7 @@ export function SearchableSelect({ id, label, value, options, onChange, emptyLab
     if (disabled || trigger.current?.matches(":disabled")) return;
     measure();
     setQuery("");
-    setActiveIndex(Math.max(0, allOptions.findIndex((option) => option.value === value)));
+    setActiveIndex(Math.max(0, allOptions.findIndex(isSelected)));
     setOpen(true);
   };
 
@@ -69,7 +79,12 @@ export function SearchableSelect({ id, label, value, options, onChange, emptyLab
   };
 
   const choose = (option: SearchableOption) => {
-    onChange(option.value);
+    if (option.disabled) return;
+    if (props.multiple) {
+      props.onChange(props.value.includes(option.value) ? props.value.filter((item) => item !== option.value) : [...props.value, option.value]);
+      return;
+    }
+    props.onChange(option.value);
     close();
   };
 
@@ -126,27 +141,49 @@ export function SearchableSelect({ id, label, value, options, onChange, emptyLab
     <div className={field}>
       <label className={fieldLabel} htmlFor={triggerId}>{label}</label>
       <button ref={trigger} id={triggerId} type="button" disabled={disabled} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? `${triggerId}-popup` : undefined} onClick={() => open ? close() : show()} onKeyDown={(event) => { if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); show(); } }} className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-field border border-border bg-surface-2 px-3 py-2 text-left text-[13px] text-text outline-none transition hover:border-border-strong focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent-soft disabled:cursor-default disabled:opacity-60">
-        {selected?.hue != null && <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: hueColor(selected.hue) }} />}
-        <span className="min-w-0 flex-1"><span className="block truncate">{selected?.label ?? "Selecione…"}</span>{selected?.sublabel && <span className="block truncate text-[11px] text-faint">{selected.sublabel}</span>}</span>
+        {props.multiple ? (
+          <span className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+            {selectedMany.length ? selectedMany.map((option) => (
+              <span key={option.value} className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-surface px-2 py-1 text-xs font-medium shadow-[inset_0_0_0_1px_var(--border)]">
+                {option.hue != null && <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: hueColor(option.hue) }} />}
+                <span className="truncate">{option.label}</span>
+              </span>
+            )) : <span className="py-0.5 text-faint">{placeholder}</span>}
+          </span>
+        ) : (
+          <>
+            {selected?.hue != null && <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: hueColor(selected.hue) }} />}
+            <span className="min-w-0 flex-1"><span className="block truncate">{selected?.label ?? placeholder}</span>{selected?.sublabel && <span className="block truncate text-[11px] text-faint">{selected.sublabel}</span>}</span>
+          </>
+        )}
         <span className="rotate-90 text-faint"><Icon name="chevron" size={13} /></span>
       </button>
-      {required && <select aria-hidden="true" tabIndex={-1} required disabled={disabled} value={value} onChange={(event) => onChange(event.target.value)} onInvalid={(event) => { event.preventDefault(); trigger.current?.focus(); }} className="sr-only"><option value="">Selecione…</option>{options.filter((option) => option.value).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>}
+      {required && !props.multiple && <select aria-hidden="true" tabIndex={-1} required disabled={disabled} value={value} onChange={(event) => { if (!props.multiple) props.onChange(event.target.value); }} onInvalid={(event) => { event.preventDefault(); trigger.current?.focus(); }} className="sr-only"><option value="">Selecione…</option>{options.filter((option) => option.value).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>}
       {open && createPortal(
         <div ref={popup} id={`${triggerId}-popup`} data-searchable-select-popover role="dialog" aria-label={`Selecionar ${label.toLowerCase()}`} style={position} className="fixed z-[350] flex flex-col overflow-hidden rounded-xl border border-border bg-surface font-ui text-text shadow-popover">
           <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2.5 text-faint">
             <Icon name="search" size={15} />
             <input autoFocus role="combobox" aria-label={`Pesquisar ${label.toLowerCase()}`} aria-expanded="true" aria-controls={listId} aria-autocomplete="list" aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined} value={query} onChange={(event) => { setQuery(event.target.value); setActiveIndex(0); }} onKeyDown={onSearchKey} placeholder="Pesquisar…" className="min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-faint" />
           </div>
-          <div id={listId} role="listbox" aria-label={label} className="min-h-0 overflow-y-auto p-1">
-            {filtered.map((option, index) => <div key={option.value} id={`${listId}-${index}`} role="option" aria-selected={value === option.value} onMouseMove={() => setActiveIndex(index)} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(option)} className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm ${active === index ? "bg-surface-hover" : ""}`}>
+          <div id={listId} role="listbox" aria-label={label} aria-multiselectable={props.multiple || undefined} className="min-h-0 overflow-y-auto p-1">
+            {filtered.map((option, index) => <div key={option.value} id={`${listId}-${index}`} role="option" aria-selected={isSelected(option)} aria-disabled={option.disabled || undefined} onMouseMove={() => setActiveIndex(index)} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(option)} className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm ${option.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${active === index ? "bg-surface-hover" : ""}`}>
               {option.hue != null && <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: hueColor(option.hue) }} />}
               <span className="min-w-0 flex-1"><span className="block truncate">{option.label}</span>{option.sublabel && <span className="block truncate text-[11px] text-faint">{option.sublabel}</span>}</span>
-              {value === option.value && <span className="text-accent"><Icon name="check" size={15} /></span>}
+              {props.multiple ? (
+                <span aria-hidden="true" className={`flex size-4.5 shrink-0 items-center justify-center rounded-[5px] border ${isSelected(option) ? "border-accent bg-accent text-accent-text" : "border-border-strong"}`}>{isSelected(option) && <Icon name="check" size={12} sw={2.4} />}</span>
+              ) : isSelected(option) && <span className="text-accent"><Icon name="check" size={15} /></span>}
             </div>)}
             {!filtered.length && <p role="status" className="px-3 py-6 text-center text-xs text-muted">Nenhum resultado para “{query}”.</p>}
           </div>
+          {props.multiple && (
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted">
+              <span>{props.value.length} {props.value.length === 1 ? "selecionado" : "selecionados"}</span>
+              <button type="button" onClick={() => close()} className="cursor-pointer rounded-md px-2 py-1 font-semibold text-accent-soft-text hover:bg-surface-hover">Concluir</button>
+            </div>
+          )}
         </div>, document.body,
       )}
+      {hint}
     </div>
   );
 }

@@ -9,8 +9,18 @@ export interface GoalDTO {
   pct: number;
   monthsLeft: number | null;
   done: boolean;
-  cofrinhoId: string | null;
-  cofrinhoName: string | null;
+  cofrinhos: GoalCofrinho[];
+}
+
+export interface GoalCofrinho {
+  id: string;
+  name: string;
+  hue: number;
+}
+
+export interface GoalCofrinhoOption extends GoalCofrinho {
+  balance: number;
+  goalId: string | null;
 }
 
 export interface GoalsData {
@@ -26,13 +36,14 @@ type GoalRow = {
   target: { toNumber(): number };
   current: { toNumber(): number };
   monthly: { toNumber(): number };
-  cofrinhoId: string | null;
-  cofrinho: { name: string; balance: { toNumber(): number } } | null;
+  cofrinhos: { id: string; name: string; hue: number; balance: { toNumber(): number } }[];
 };
 
 function toDTO(goal: GoalRow): GoalDTO {
   const target = goal.target.toNumber();
-  const current = goal.cofrinho ? goal.cofrinho.balance.toNumber() : goal.current.toNumber();
+  const current = goal.cofrinhos.length
+    ? Math.round(goal.cofrinhos.reduce((sum, cofrinho) => sum + cofrinho.balance.toNumber(), 0) * 100) / 100
+    : goal.current.toNumber();
   const monthly = goal.monthly.toNumber();
   const pct = target > 0 ? Math.min((current / target) * 100, 100) : 0;
   const remaining = Math.max(target - current, 0);
@@ -47,8 +58,7 @@ function toDTO(goal: GoalRow): GoalDTO {
     pct,
     monthsLeft: done ? 0 : monthly > 0 ? Math.ceil(remaining / monthly) : null,
     done,
-    cofrinhoId: goal.cofrinhoId,
-    cofrinhoName: goal.cofrinho?.name ?? null,
+    cofrinhos: goal.cofrinhos.map(({ id, name, hue }) => ({ id, name, hue })),
   };
 }
 
@@ -56,7 +66,13 @@ export async function getGoals(userId: string): Promise<GoalsData> {
   const rows = await prisma.goal.findMany({
     where: { userId },
     orderBy: { createdAt: "asc" },
-    include: { cofrinho: { select: { name: true, balance: true } } },
+    include: {
+      cofrinhos: {
+        where: { archivedAt: null },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, name: true, hue: true, balance: true },
+      },
+    },
   });
 
   const goals = rows.map(toDTO);
@@ -65,4 +81,13 @@ export async function getGoals(userId: string): Promise<GoalsData> {
   const avgPct = goals.length > 0 ? goals.reduce((s, g) => s + g.pct, 0) / goals.length : 0;
 
   return { goals, totalCurrent, totalTarget, avgPct };
+}
+
+export async function getGoalCofrinhoOptions(userId: string): Promise<GoalCofrinhoOption[]> {
+  const rows = await prisma.cofrinho.findMany({
+    where: { userId, archivedAt: null },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, name: true, hue: true, balance: true, goalId: true },
+  });
+  return rows.map((row) => ({ ...row, balance: row.balance.toNumber() }));
 }

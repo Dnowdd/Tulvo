@@ -226,8 +226,7 @@ model Goal {
   target     Decimal   @db.Decimal(14, 2)
   current    Decimal   @default(0) @db.Decimal(14, 2)
   monthly    Decimal   @default(0) @db.Decimal(14, 2)
-  cofrinhoId String?   @unique
-  cofrinho   Cofrinho? @relation(fields: [cofrinhoId], references: [id], onDelete: SetNull)
+  cofrinhos  Cofrinho[]
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
@@ -293,9 +292,11 @@ model Cofrinho {
   createdAt  DateTime            @default(now())
   updatedAt  DateTime            @updatedAt
   movements  CofrinhoMovement[]
-  goal       Goal?
+  goalId     String?
+  goal       Goal?               @relation(fields: [goalId], references: [id], onDelete: SetNull)
 
   @@index([userId])
+  @@index([goalId])
   @@map("cofrinho")
 }
 
