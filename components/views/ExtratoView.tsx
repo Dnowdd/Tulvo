@@ -1,31 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import { usePathname, useRouter } from "next/navigation";
 import { CategoriesModal } from "@/components/categorias/CategoriesModal";
 import { TransactionModal, type EditableEntry } from "@/components/extrato/TransactionModal";
 import { AddBtn } from "@/components/ui/AddBtn";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
 import { Select } from "@/components/ui/Select";
-import { Stat } from "@/components/ui/Stat";
 import { deleteTransaction, loadStatementPage } from "@/lib/actions/transactions";
 import { hueColor } from "@/lib/colors";
 import type { AccountOption, CategoryOption, StatementEntryDTO, StatementFilters, StatementStats } from "@/lib/transactions";
-import { btn, card, iconBtn, page, searchInput, statGrid, txIco, txRow } from "@/lib/ui";
+import { btn, card, page, searchInput } from "@/lib/ui";
 
 type TypeFilter = "tudo" | "entradas" | "saidas";
 
 const typeOptions = [
-  { value: "tudo", label: "Tudo" },
+  { value: "tudo", label: "Todos" },
   { value: "entradas", label: "Entradas" },
   { value: "saidas", label: "Saídas" },
 ] as const;
 
+const actionButton = "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[9px] text-muted outline-none transition hover:bg-surface-2 hover:text-text focus-visible:ring-2 focus-visible:ring-accent";
+
 interface DayGroup {
+  date: string;
   day: string;
   weekday: string;
   items: StatementEntryDTO[];
@@ -42,23 +46,57 @@ interface ExtratoViewProps {
   filters: StatementFilters;
 }
 
+type FormState = { mode: "new"; date?: string } | { mode: "edit" | "duplicate"; entry: EditableEntry };
+
 function monthLabel(month: string) {
   const [y, m] = month.split("-").map(Number);
   return new Date(y, m - 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 }
 
-export function ExtratoView({ entries, cardEntries, stats, total, includeCards, categories, accounts, filters }: ExtratoViewProps) {
+function editableEntry(entry: StatementEntryDTO): EditableEntry {
+  return { id: entry.id, kind: entry.kind as "ENTRADA" | "SAIDA", description: entry.description, amount: Math.abs(entry.amount), date: entry.date, accountId: entry.accountId, categoryId: entry.categoryId };
+}
+
+export function ExtratoView(props: ExtratoViewProps) {
+  const [notice, setNotice] = useState<string | null>(null);
+  const [catModalOpen, setCatModalOpen] = useState(false);
+  const snapshot = JSON.stringify(props);
+  return (
+    <>
+      {notice && (
+        <div role="status" className="mx-4 mb-4 flex items-center gap-2.5 rounded-field border border-pos/20 bg-pos-soft px-4 py-3 text-sm font-medium text-pos sm:mx-7.5">
+          <Icon name="check" size={16} /><span className="flex-1">{notice}</span>
+          <button className="flex size-8 cursor-pointer items-center justify-center rounded-field hover:bg-pos/10" aria-label="Fechar mensagem" onClick={() => setNotice(null)}><Icon name="close" size={14} /></button>
+        </div>
+      )}
+      <StatementContent key={snapshot} {...props} onSuccess={setNotice} onManageCategories={() => setCatModalOpen(true)} />
+      {catModalOpen && <CategoriesModal categories={props.categories} onClose={() => setCatModalOpen(false)} />}
+    </>
+  );
+}
+
+function StatementContent({ entries, cardEntries, stats, total, includeCards, categories, accounts, filters, onSuccess, onManageCategories }: ExtratoViewProps & { onSuccess: (message: string) => void; onManageCategories: () => void }) {
   const router = useRouter();
+  const { mode: themeMode } = useTheme();
   const pathname = usePathname();
   const [q, setQ] = useState(filters.q ?? "");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<EditableEntry | null>(null);
-  const [catModalOpen, setCatModalOpen] = useState(false);
+  const [form, setForm] = useState<FormState | null>(null);
+  const [deleting, setDeleting] = useState<StatementEntryDTO | null>(null);
   const [extra, setExtra] = useState<StatementEntryDTO[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
-  const firstRender = useRef(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [exhausted, setExhausted] = useState(false);
+  const [filtering, startTransition] = useTransition();
+  const loadRequest = useRef<object | null>(null);
+  const active = useRef(true);
 
-  const buildParams = (merged: StatementFilters & { q: string }, cards: boolean) => {
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+
+  const applyFilters = useCallback((next: Partial<StatementFilters>, cards = includeCards) => {
+    const merged = { ...filters, q, ...next };
     const params = new URLSearchParams();
     if (merged.q) params.set("q", merged.q);
     if (merged.categoryId) params.set("categoria", merged.categoryId);
@@ -66,388 +104,175 @@ export function ExtratoView({ entries, cardEntries, stats, total, includeCards, 
     if (merged.type) params.set("tipo", merged.type);
     if (merged.month) params.set("mes", merged.month);
     if (cards) params.set("cartao", "1");
-    return params;
-  };
-
-  const applyFilters = (next: Partial<StatementFilters>, cards = includeCards) => {
-    const params = buildParams({ ...filters, q, ...next }, cards);
-    router.replace(params.size ? `${pathname}?${params}` : pathname, { scroll: false });
-  };
+    startTransition(() => router.replace(params.size ? `${pathname}?${params}` : pathname, { scroll: false }));
+  }, [filters, q, includeCards, pathname, router]);
 
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    if (q === (filters.q ?? "")) return;
     const handle = setTimeout(() => applyFilters({ q }), 350);
     return () => clearTimeout(handle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
-
-  const handleDelete = async (entry: StatementEntryDTO) => {
-    const message = entry.isTransfer
-      ? "Excluir esta transferência? As duas pontas serão removidas e os saldos, revertidos."
-      : `Excluir "${entry.description}"? O saldo da conta será revertido.`;
-    if (!window.confirm(message)) return;
-    await deleteTransaction(entry.id);
-    router.refresh();
-  };
+  }, [q, filters.q, applyFilters]);
 
   const handleLoadMore = async () => {
+    if (loadRequest.current || filtering) return;
+    const request = {};
+    loadRequest.current = request;
     setLoadingMore(true);
+    setLoadError(null);
     try {
       const next = await loadStatementPage(filters, entries.length + extra.length);
-      setExtra((prev) => [...prev, ...next]);
+      if (!active.current || loadRequest.current !== request) return;
+      const existing = new Set([...entries, ...extra].map((entry) => entry.id));
+      const unique = next.filter((entry) => !existing.has(entry.id));
+      setExtra((prev) => [...prev, ...unique]);
+      if (!unique.length) setExhausted(true);
+    } catch (err) {
+      if (active.current && loadRequest.current === request) setLoadError(err instanceof Error ? err.message : "Não foi possível carregar mais lançamentos.");
     } finally {
-      setLoadingMore(false);
+      if (loadRequest.current === request) {
+        loadRequest.current = null;
+        if (active.current) setLoadingMore(false);
+      }
     }
+  };
+
+  const resetPagination = () => {
+    loadRequest.current = null;
+    setExtra([]);
+    setLoadingMore(false);
+    setLoadError(null);
+    setExhausted(false);
   };
 
   const txList = [...entries, ...extra];
-  const merged = includeCards ? [...txList, ...cardEntries] : txList;
-  merged.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-
+  const merged = (includeCards ? [...txList, ...cardEntries] : txList).sort((a, b) => b.date.localeCompare(a.date));
   const groups: DayGroup[] = [];
   merged.forEach((entry) => {
     const last = groups[groups.length - 1];
-    if (last && last.day === entry.dayLabel) last.items.push(entry);
-    else groups.push({ day: entry.dayLabel, weekday: entry.weekday, items: [entry] });
+    if (last && last.date === entry.date) last.items.push(entry);
+    else groups.push({ date: entry.date, day: entry.dayLabel, weekday: entry.weekday, items: [entry] });
   });
-
-  const hasFilters = Boolean(filters.q || filters.categoryId || filters.accountId || filters.type || filters.month);
-  const hasMore = txList.length < total;
-
+  const hasMore = !exhausted && txList.length < total;
+  const hasFilters = Boolean(q || filters.categoryId || filters.accountId || filters.type || filters.month || includeCards);
   const activeChips: { key: string; label: string; onRemove: () => void }[] = [];
-  if (filters.month) {
-    activeChips.push({ key: "month", label: monthLabel(filters.month), onRemove: () => applyFilters({ month: undefined }) });
-  }
-  if (filters.categoryId) {
-    const cat = categories.find((c) => c.id === filters.categoryId);
-    if (cat) activeChips.push({ key: "cat", label: cat.name, onRemove: () => applyFilters({ categoryId: undefined }) });
-  }
-  if (filters.accountId) {
-    const acc = accounts.find((a) => a.id === filters.accountId);
-    if (acc) activeChips.push({ key: "acc", label: acc.name, onRemove: () => applyFilters({ accountId: undefined }) });
-  }
-  if (filters.type) {
-    activeChips.push({
-      key: "type",
-      label: filters.type === "entradas" ? "Entradas" : "Saídas",
-      onRemove: () => applyFilters({ type: undefined }),
-    });
-  }
+  if (q) activeChips.push({ key: "search", label: `Busca: ${q}`, onRemove: () => setQ("") });
+  if (filters.month) activeChips.push({ key: "month", label: monthLabel(filters.month), onRemove: () => applyFilters({ month: undefined }) });
+  if (filters.categoryId) activeChips.push({ key: "category", label: categories.find((c) => c.id === filters.categoryId)?.name ?? "Categoria selecionada", onRemove: () => applyFilters({ categoryId: undefined }) });
+  if (filters.accountId) activeChips.push({ key: "account", label: accounts.find((a) => a.id === filters.accountId)?.name ?? "Conta selecionada", onRemove: () => applyFilters({ accountId: undefined }) });
+  if (filters.type) activeChips.push({ key: "type", label: filters.type === "entradas" ? "Entradas" : "Saídas", onRemove: () => applyFilters({ type: undefined }) });
+  if (includeCards) activeChips.push({ key: "cards", label: "Com cartão de crédito", onRemove: () => applyFilters({}, false) });
 
   const clearAll = () => {
     setQ("");
-    applyFilters({ categoryId: undefined, accountId: undefined, type: undefined, month: undefined, q: "" });
+    applyFilters({ categoryId: undefined, accountId: undefined, type: undefined, month: undefined, q: "" }, false);
   };
 
   return (
     <>
-      <div className={page}>
-        <PageHeader title="Extrato" sub={`${stats.count} ${stats.count === 1 ? "lançamento" : "lançamentos"}`}>
-          <AddBtn onClick={() => { setEditing(null); setModalOpen(true); }}>Lançar manual</AddBtn>
+      <div className={`${page} max-sm:px-4`}>
+        <PageHeader title="Extrato" sub="Todas as movimentações, em um só lugar.">
+          <AddBtn onClick={() => setForm({ mode: "new" })}>Novo lançamento</AddBtn>
         </PageHeader>
 
-        <div className={statGrid}>
-          <Stat label="Entradas" span={4}>
-            <Money value={stats.income} size={25} weight={700} display dimOpacity={0.45} color="var(--pos)" />
-          </Stat>
-          <Stat label="Saídas" span={4} foot="Transferências e cartão não contam como saída">
-            <Money value={stats.expense} size={25} weight={700} display dimOpacity={0.45} color="var(--neg)" />
-          </Stat>
-          <Stat label="Resultado do período" span={4}>
-            <Money value={stats.net} size={25} weight={700} display dimOpacity={0.45} color={stats.net >= 0 ? "var(--pos)" : "var(--text)"} />
-          </Stat>
-        </div>
-
-        <section className={`${card} col-span-12 gap-0`}>
-          {/* Filter bar */}
-          <div className="mb-0 flex flex-wrap items-center gap-2 border-b border-border pb-3.5">
-            {/* Search */}
-            <label className="flex h-9.5 w-72 flex-none cursor-text items-center gap-2 rounded-field border border-border bg-surface-2 px-3.25 text-faint transition hover:border-border-strong focus-within:border-accent focus-within:bg-surface focus-within:ring-2 focus-within:ring-accent-soft">
-              <Icon name="search" size={15} />
-              <input
-                className={searchInput}
-                placeholder="Buscar lançamento…"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-              {q && (
-                <button
-                  className="flex flex-none cursor-pointer items-center text-faint hover:text-text"
-                  onClick={() => setQ("")}
-                >
-                  <Icon name="close" size={13} />
-                </button>
-              )}
-            </label>
-
-            {/* Month/period filter */}
-            <label
-              className={`inline-flex h-9.5 cursor-pointer items-center gap-2 rounded-field border px-3.25 text-[13px] font-medium transition-colors has-[:focus]:border-accent has-[:focus]:ring-2 has-[:focus]:ring-accent-soft ${
-                filters.month
-                  ? "border-accent bg-accent-soft text-accent-soft-text"
-                  : "border-border bg-surface text-text hover:border-border-strong hover:bg-surface-hover"
-              }`}
-              title="Filtrar por mês"
-            >
-              <Icon name="calendar" size={15} />
-              <input
-                type="month"
-                value={filters.month ?? ""}
-                onChange={(e) => applyFilters({ month: e.target.value || undefined })}
-                className="bg-transparent text-[13px] font-medium text-inherit outline-none [color-scheme:light_dark]"
-              />
-            </label>
-
-            {/* Category select */}
-            <Select
-              value={filters.categoryId ?? ""}
-              options={[{ value: "", label: "Todas as categorias" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]}
-              onChange={(value) => applyFilters({ categoryId: value || undefined })}
-              icon="grid"
-            />
-
-            {/* Account select */}
-            <Select
-              value={filters.accountId ?? ""}
-              options={[{ value: "", label: "Todas as contas" }, ...accounts.map((a) => ({ value: a.id, label: a.name, sublabel: a.bank }))]}
-              onChange={(value) => applyFilters({ accountId: value || undefined })}
-              icon="wallet"
-            />
-
-            <div className="min-w-2 flex-1" />
-
-            {/* Card toggle */}
-            <button
-              className={`inline-flex h-9.5 cursor-pointer items-center gap-1.75 rounded-field border px-3.25 text-[13px] font-medium transition-colors ${
-                includeCards
-                  ? "border-accent bg-accent-soft text-accent-soft-text"
-                  : "border-border bg-surface text-muted hover:border-border-strong hover:text-text"
-              }`}
-              onClick={() => applyFilters({}, !includeCards)}
-              title="Mostrar gastos de cartão"
-            >
-              <Icon name="card" size={15} />
-              Cartão
-            </button>
-
-            {/* Type segmented */}
-            <Segmented
-              value={(filters.type ?? "tudo") as TypeFilter}
-              options={typeOptions}
-              onChange={(value) => applyFilters({ type: value === "tudo" ? undefined : value })}
-            />
-
-            {/* Categories management */}
-            <button
-              className={`${iconBtn} size-9.5`}
-              onClick={() => setCatModalOpen(true)}
-              title="Gerenciar categorias"
-            >
-              <Icon name="gear" size={16} />
-            </button>
+        <section className={`${card} gap-0 !p-0 overflow-hidden`} aria-label="Lançamentos e filtros">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1" title="Variação nas contas conforme os filtros. Compras no cartão ficam à parte.">
+              <span className="text-xs font-medium text-muted">Variação nas contas</span>
+              <Money value={stats.net} size={18} weight={650} color={stats.net > 0 ? "var(--pos)" : "var(--text)"} />
+              <span className="text-[11px] text-faint">{stats.count} {stats.count === 1 ? "movimentação" : "movimentações"}</span>
+            </div>
+            <button className={`${btn} !h-8 !px-2.5 !text-xs`} onClick={onManageCategories}><Icon name="tag" size={14} />Categorias</button>
           </div>
 
-          {/* Active filter chips */}
-          {(activeChips.length > 0 || q) && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-3 pb-1">
-              {q && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-2.5 py-0.75 text-[12px] font-medium text-muted">
-                  <Icon name="search" size={11} />
-                  <span className="max-w-[140px] truncate">{q}</span>
-                  <button className="flex cursor-pointer items-center text-faint hover:text-text" onClick={() => setQ("")}>
-                    <Icon name="close" size={11} />
-                  </button>
-                </span>
-              )}
-              {activeChips.map((chip) => (
-                <button
-                  key={chip.key}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-2.5 py-0.75 text-[12px] font-medium text-accent-soft-text transition-colors hover:brightness-[0.95]"
-                  onClick={chip.onRemove}
-                >
-                  <span className="max-w-[160px] truncate">{chip.label}</span>
-                  <Icon name="close" size={11} />
-                </button>
-              ))}
-              {(activeChips.length > 1 || (activeChips.length > 0 && q)) && (
-                <button
-                  className="ml-1 text-[12px] font-medium text-faint underline-offset-2 hover:text-text hover:underline"
-                  onClick={clearAll}
-                >
-                  Limpar tudo
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Empty state */}
-          {groups.length === 0 && (
-            <div className="py-12 text-center text-sm text-muted">
-              {hasFilters || q
-                ? "Nenhum lançamento encontrado com esses filtros."
-                : "Nenhum lançamento ainda — clique em “Lançar manual” para registrar o primeiro."}
-            </div>
-          )}
-
-          {/* Day groups */}
-          {groups.map((group) => {
-            const dayTotal = group.items.reduce((s, t) => s + (t.source === "card" ? 0 : t.amount), 0);
-            return (
-              <div key={group.day}>
-                <div className="flex items-baseline gap-2 px-2 pt-4 pb-2.25">
-                  <span className="text-[12.5px] font-bold tracking-[0.01em] text-text">{group.day}</span>
-                  <span className="text-xs font-medium text-faint">{group.weekday}</span>
-                  <span className="ml-auto text-[12.5px] font-semibold text-muted">
-                    <Money value={dayTotal} size={12.5} weight={600} color={dayTotal >= 0 ? "var(--pos)" : "var(--muted)"} />
-                  </span>
-                </div>
-                {group.items.map((entry) => {
-                  const isCard = entry.source === "card";
-                  const editable = !isCard && !entry.isTransfer && (entry.kind === "ENTRADA" || entry.kind === "SAIDA");
-                  return (
-                    <div
-                      className={`group grid grid-cols-[1fr_155px_175px_110px_68px] items-center gap-3 ${txRow}`}
-                      key={`${entry.source}-${entry.id}`}
-                    >
-                      {/* Description */}
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span
-                          className={txIco}
-                          style={{
-                            color: isCard
-                              ? "var(--faint)"
-                              : entry.kind === "ENTRADA"
-                              ? "var(--pos)"
-                              : entry.kind === "MOVIMENTACAO"
-                              ? "var(--accent)"
-                              : "var(--muted)",
-                            flexShrink: 0,
-                          }}
-                        >
-                          <Icon
-                            name={isCard ? "card" : entry.kind === "ENTRADA" ? "arrow" : entry.kind === "MOVIMENTACAO" ? "trend" : "card"}
-                            size={15}
-                          />
-                        </span>
-                        <div className="flex min-w-0 flex-col">
-                          <span className="truncate text-sm font-semibold text-text">{entry.description}</span>
-                          {isCard && (
-                            <span className="text-[11px] font-medium text-faint">Cartão de crédito</span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Category */}
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className="size-2 shrink-0 rounded-[3px]"
-                          style={{ background: entry.categoryHue != null ? hueColor(entry.categoryHue) : "var(--faint)" }}
-                        />
-                        <span className="truncate text-[13px] text-muted">
-                          {entry.categoryName ?? (entry.isTransfer ? "Transferência" : "Sem categoria")}
-                        </span>
-                      </div>
-
-                      {/* Account + Bank */}
-                      <div className="flex min-w-0 flex-col">
-                        <span className="truncate text-[13px] text-muted">{entry.accountName}</span>
-                        {entry.accountBank && (
-                          <span className="truncate text-[11px] text-faint">{entry.accountBank}</span>
-                        )}
-                      </div>
-
-                      {/* Amount */}
-                      <div className="text-right">
-                        <Money
-                          value={entry.amount}
-                          size={14}
-                          weight={650}
-                          color={entry.amount > 0 ? "var(--pos)" : isCard ? "var(--muted)" : "var(--text)"}
-                        />
-                      </div>
-
-                      {/* Actions */}
-                      {isCard ? (
-                        <div className="flex justify-end">
-                          <Link
-                            className={`${iconBtn} size-7.5 opacity-0 transition-opacity group-hover:opacity-100`}
-                            href="/cartoes"
-                            title="Ver no cartão"
-                          >
-                            <Icon name="arrow" size={14} />
-                          </Link>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-end gap-0.5">
-                          {editable && (
-                            <button
-                              className={`${iconBtn} size-7.5 opacity-0 transition-opacity group-hover:opacity-100`}
-                              onClick={() =>
-                                setEditing({
-                                  id: entry.id,
-                                  kind: entry.kind as "ENTRADA" | "SAIDA",
-                                  description: entry.description,
-                                  amount: Math.abs(entry.amount),
-                                  date: entry.date,
-                                  accountId: entry.accountId,
-                                  categoryId: entry.categoryId,
-                                })
-                              }
-                              title="Editar lançamento"
-                            >
-                              <Icon name="gear" size={14} />
-                            </button>
-                          )}
-                          <button
-                            className={`${iconBtn} size-7.5 opacity-0 transition-opacity group-hover:opacity-100 hover:text-neg`}
-                            onClick={() => handleDelete(entry)}
-                            title="Excluir lançamento"
-                          >
-                            <svg
-                              width="14"
-                              height="14"
-                              viewBox="0 0 20 20"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.7"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <path d="M3.5 5.5h13M8 5V3.5h4V5M5.5 5.5l.8 11a1.5 1.5 0 001.5 1.4h4.4a1.5 1.5 0 001.5-1.4l.8-11M8.2 9v5M11.8 9v5" />
-                            </svg>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+          <div className="flex flex-col gap-2.5 border-b border-border px-4 py-3 sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex h-9 min-w-0 basis-full items-center gap-2.5 rounded-field border border-border bg-surface px-3 text-faint transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent-soft sm:max-w-96 sm:flex-1 sm:basis-auto">
+                <Icon name="search" size={16} />
+                <input className={`${searchInput} min-w-0`} aria-label="Buscar lançamentos" placeholder="Buscar no extrato…" value={q} onChange={(e) => setQ(e.target.value)} />
+                {q && <button className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-text" aria-label="Limpar busca" onClick={() => setQ("")}><Icon name="close" size={13} /></button>}
               </div>
-            );
-          })}
-
-          {hasMore && (
-            <div className="flex justify-center pt-4">
-              <button className={btn} onClick={handleLoadMore} disabled={loadingMore}>
-                {loadingMore && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
-                Carregar mais
+              <Segmented value={(filters.type ?? "tudo") as TypeFilter} options={typeOptions} onChange={(value) => applyFilters({ type: value === "tudo" ? undefined : value })} />
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              <div className="relative flex h-9 min-w-0 items-center rounded-lg border border-border bg-surface px-2.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent-soft sm:w-40">
+                <input id="statement-month" aria-label="Período" title="Filtrar por mês" type="month" style={{ colorScheme: themeMode }} value={filters.month ?? ""} onChange={(e) => applyFilters({ month: e.target.value || undefined })} className={`peer min-w-0 w-full bg-transparent text-xs outline-none ${filters.month ? "text-text" : "text-transparent focus:text-text"}`} />
+                {!filters.month && <span className="pointer-events-none absolute left-2.5 text-xs text-muted peer-focus:hidden">Todo o período</span>}
+              </div>
+              <Select label="Categoria" icon="tag" className="!h-9 !rounded-lg !px-2.5 !pr-7 !text-xs sm:w-44" value={filters.categoryId ?? ""} options={[{ value: "", label: "Categorias" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} onChange={(value) => applyFilters({ categoryId: value || undefined })} />
+              <Select label="Conta" icon="wallet" showSublabel className="!h-9 !rounded-lg !px-2.5 !pr-7 !text-xs sm:w-44" value={filters.accountId ?? ""} options={[{ value: "", label: "Todas as contas" }, ...accounts.map((a) => ({ value: a.id, label: a.name, sublabel: a.bank }))]} onChange={(value) => applyFilters({ accountId: value || undefined })} />
+              <button className={`inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border px-2.5 text-xs font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-accent ${includeCards ? "border-accent/30 bg-accent-soft text-accent-soft-text" : "border-border bg-surface text-muted hover:border-border-strong"}`} onClick={() => applyFilters({}, !includeCards)} aria-label="Incluir compras" aria-pressed={includeCards}>
+                <Icon name="card" size={14} />
+                Cartão
+                <span aria-hidden="true" className={`flex h-4 w-7 shrink-0 items-center rounded-full px-0.5 transition ${includeCards ? "bg-accent" : "bg-border-strong"}`}><span className={`size-3 rounded-full bg-surface transition-transform ${includeCards ? "translate-x-3" : ""}`} /></span>
               </button>
             </div>
-          )}
+            {activeChips.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                {activeChips.map((chip) => <button key={chip.key} className="inline-flex min-h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface px-2.75 text-[11.5px] font-medium text-muted transition hover:border-border-strong hover:text-text" onClick={chip.onRemove} aria-label={`Remover filtro: ${chip.label}`}><span className="max-w-52 truncate">{chip.label}</span><Icon name="close" size={11} /></button>)}
+                <button className="min-h-8 cursor-pointer rounded-md px-2 text-xs font-semibold text-accent-soft-text hover:bg-accent-soft" onClick={clearAll}>Limpar filtros</button>
+              </div>
+            )}
+          </div>
+
+          <div aria-busy={filtering} className="px-3 pb-2 sm:px-5">
+            <div className="flex min-h-9 items-center justify-between gap-3 px-1 text-[11px] font-medium text-faint">
+              <span>{filtering ? "Atualizando lançamentos…" : `${merged.length} ${merged.length === 1 ? "lançamento exibido" : "lançamentos exibidos"}`}</span>
+              <span className="flex items-center gap-1.5">{filtering ? <span className="size-3 animate-spin rounded-full border-2 border-accent border-t-transparent" /> : <Icon name="calendar" size={12} />}Mais recentes primeiro</span>
+            </div>
+
+            {groups.length === 0 && (
+              <div className="flex flex-col items-center gap-3 px-3 py-14 text-center">
+                <span className="flex size-13 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-text"><Icon name={hasFilters ? "search" : "list"} size={23} /></span>
+                <div><h2 className="text-sm font-semibold text-text">{hasFilters ? "Nenhum lançamento encontrado" : "Seu extrato começa aqui"}</h2><p className="mt-1.5 max-w-80 text-[13px] leading-relaxed text-muted">{hasFilters ? "Ajuste os filtros ou tente outra busca para encontrar suas movimentações." : "Registre receitas, despesas e transferências para acompanhar suas contas."}</p></div>
+                <button className={`${btn} mt-1`} onClick={hasFilters ? clearAll : () => setForm({ mode: "new" })}>{hasFilters ? "Limpar filtros" : "Adicionar primeiro lançamento"}</button>
+              </div>
+            )}
+
+            {groups.map((group) => {
+              const dayTotal = group.items.reduce((sum, entry) => sum + (entry.source === "card" ? 0 : entry.amount), 0);
+              return (
+                <section key={group.date} aria-label={`Lançamentos de ${group.date}`} className="mb-2">
+                  <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-1 py-1">
+                    <div className="flex min-w-0 items-baseline gap-2"><span className="text-xs font-semibold text-muted">{group.day} <span className="text-[11px] font-medium text-faint">{group.date.slice(0, 4)}</span></span><span className="hidden text-[11px] text-faint min-[440px]:inline">{group.weekday}</span></div>
+                    <div className="ml-auto flex items-center gap-2.5"><span className="hidden text-[11px] text-faint sm:inline">Nas contas</span><Money value={dayTotal} size={12} weight={600} color={dayTotal > 0 ? "var(--pos)" : "var(--muted)"} /><button className="flex size-7 cursor-pointer items-center justify-center rounded-md text-faint transition hover:bg-accent-soft hover:text-accent focus-visible:ring-2 focus-visible:ring-accent" onClick={() => setForm({ mode: "new", date: group.date })} aria-label={`Adicionar lançamento em ${group.date}`} title="Adicionar nesta data"><Icon name="plus" size={15} /></button></div>
+                  </div>
+                  {group.items.map((entry) => {
+                    const isCard = entry.source === "card";
+                    const movement = entry.kind === "MOVIMENTACAO";
+                    const editable = !isCard && !entry.isTransfer && !movement && (entry.kind === "ENTRADA" || entry.kind === "SAIDA");
+                    const savingsMovement = !isCard && movement && !entry.isTransfer;
+                    const categoryName = entry.categoryName ?? (entry.isTransfer ? "Transferência" : savingsMovement ? "Cofrinho" : "Sem categoria");
+                    const iconColor = isCard ? "text-faint bg-surface-2" : movement ? "text-accent-soft-text bg-accent-soft" : entry.kind === "ENTRADA" ? "text-pos bg-pos-soft" : "text-neg bg-neg-soft";
+                    return (
+                      <div key={`${entry.source}-${entry.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-b border-border/60 px-1 py-2 last:border-b-0 md:grid-cols-[minmax(0,1fr)_115px_108px] xl:grid-cols-[minmax(0,1fr)_140px_135px_115px_108px]">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${iconColor}`}><Icon name={isCard ? "card" : savingsMovement ? "coin" : movement ? "transfer" : entry.kind === "ENTRADA" ? "arrow-down" : "arrow"} size={16} /></span>
+                          <div className="min-w-0"><div className="truncate text-[13px] font-semibold text-text" title={entry.description}>{entry.description}</div><div className="mt-1 truncate text-[11.5px] text-faint xl:hidden">{categoryName} · {entry.accountName}</div>{(isCard || movement) && <span className="hidden text-[11px] text-faint xl:block">{isCard ? "Compra no cartão" : entry.isTransfer ? "Entre contas" : "Movimentação do cofrinho"}</span>}</div>
+                        </div>
+                        <div className="hidden min-w-0 items-center gap-2 xl:flex"><span className="size-1.75 shrink-0 rounded-full" style={{ background: entry.categoryHue != null ? hueColor(entry.categoryHue) : "var(--faint)" }} /><span className="truncate text-xs text-muted" title={categoryName}>{categoryName}</span></div>
+                        <div className="hidden min-w-0 flex-col xl:flex"><span className="truncate text-xs text-muted" title={entry.accountName}>{entry.accountName}</span>{entry.accountBank && <span className="mt-0.5 truncate text-[11px] text-faint">{entry.accountBank}</span>}</div>
+                        <div className="text-right"><Money value={entry.amount} size={13.5} weight={650} color={entry.amount > 0 ? "var(--pos)" : isCard ? "var(--muted)" : "var(--text)"} /></div>
+                        <div className="col-span-2 flex items-center justify-end gap-0.5 md:col-span-1">
+                          {isCard || savingsMovement ? <Link className={actionButton} href={isCard ? "/cartoes" : "/cofrinhos"} prefetch={false} title={isCard ? "Gerenciar no cartão" : "Gerenciar no cofrinho"} aria-label={`${isCard ? "Ver no cartão" : "Ver no cofrinho"}: ${entry.description}`}><Icon name="external" size={14} /></Link> : <>
+                            {editable && <><button className={actionButton} onClick={() => setForm({ mode: "edit", entry: editableEntry(entry) })} title="Editar lançamento" aria-label={`Editar: ${entry.description}`}><Icon name="edit" size={15} /></button><button className={actionButton} onClick={() => setForm({ mode: "duplicate", entry: editableEntry(entry) })} title="Duplicar lançamento" aria-label={`Duplicar: ${entry.description}`}><Icon name="copy" size={15} /></button></>}
+                            <button className={`${actionButton} hover:!bg-neg-soft hover:!text-neg`} onClick={() => setDeleting(entry)} title={entry.isTransfer ? "Excluir transferência" : "Excluir lançamento"} aria-label={`Excluir: ${entry.description}`}><Icon name="trash" size={15} /></button>
+                          </>}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </section>
+              );
+            })}
+
+            {loadError && <div role="alert" className="mb-3 rounded-field bg-neg-soft p-3 text-[13px] text-neg">{loadError}</div>}
+            {hasMore && <div className="flex flex-col items-center gap-2 border-t border-border py-4"><button className={`${btn} disabled:cursor-wait disabled:opacity-60`} onClick={handleLoadMore} disabled={loadingMore || filtering}>{loadingMore ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="arrow-down" size={14} />}{loadingMore ? "Carregando…" : loadError ? "Tentar novamente" : "Carregar mais lançamentos"}</button><span className="text-[11px] text-faint">{txList.length} de {total} movimentações nas contas</span></div>}
+          </div>
         </section>
       </div>
 
-      {(modalOpen || editing) && (
-        <TransactionModal
-          accounts={accounts}
-          categories={categories}
-          editing={editing ?? undefined}
-          onClose={() => { setModalOpen(false); setEditing(null); }}
-        />
-      )}
-      {catModalOpen && <CategoriesModal categories={categories} onClose={() => setCatModalOpen(false)} />}
+      {form && <TransactionModal accounts={accounts} categories={categories} editing={form.mode === "edit" ? form.entry : undefined} duplicating={form.mode === "duplicate" ? form.entry : undefined} initialDate={form.mode === "new" ? form.date : undefined} initialAccountId={filters.accountId} onClose={() => setForm(null)} onSuccess={(message) => { resetPagination(); onSuccess(message); }} />}
+      {deleting && <ConfirmDialog title={deleting.isTransfer ? "Excluir transferência?" : "Excluir lançamento?"} description={<><p className="font-medium text-text">{deleting.description}</p><p className="mt-2">{deleting.isTransfer ? "Os dois registros da transferência serão removidos e os saldos das duas contas serão revertidos." : "O lançamento será removido e seu efeito no saldo da conta será revertido."} </p></>} confirmLabel={deleting.isTransfer ? "Excluir transferência" : "Excluir lançamento"} onClose={() => setDeleting(null)} onConfirm={async () => { await deleteTransaction(deleting.id); resetPagination(); onSuccess(deleting.isTransfer ? "Transferência excluída." : "Lançamento excluído."); router.refresh(); }} />}
     </>
   );
 }
