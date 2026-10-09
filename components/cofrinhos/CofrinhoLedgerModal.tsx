@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { CofrinhoMovementEditModal } from "@/components/cofrinhos/CofrinhoMovementEditModal";
 import { getCofrinhoMovementsAction } from "@/lib/actions/cofrinhos";
 import type { CofrinhoMovementDTO } from "@/lib/cofrinho-types";
-import { num } from "@/lib/ui";
+import { btn, num } from "@/lib/ui";
 
 interface CofrinhoLedgerModalProps {
   cofrinhoId: string;
@@ -16,26 +16,52 @@ interface CofrinhoLedgerModalProps {
 }
 
 export function CofrinhoLedgerModal({ cofrinhoId, cofrinhoName, onClose }: CofrinhoLedgerModalProps) {
-  const [movements, setMovements] = useState<CofrinhoMovementDTO[] | null>(null);
+  const [loadVersion, setLoadVersion] = useState(0);
+  const [result, setResult] = useState<{
+    cofrinhoId: string;
+    version: number;
+    movements: CofrinhoMovementDTO[] | null;
+    error: string | null;
+  } | null>(null);
   const [editing, setEditing] = useState<CofrinhoMovementDTO | null>(null);
+  const loaded = result?.cofrinhoId === cofrinhoId && result.version === loadVersion;
+  const movements = loaded ? result.movements : null;
+  const error = loaded ? result.error : null;
 
-  const load = async () => {
-    const data = await getCofrinhoMovementsAction(cofrinhoId);
-    setMovements(data);
-  };
-
-  useEffect(() => { load(); }, [cofrinhoId]);
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const movements = await getCofrinhoMovementsAction(cofrinhoId);
+        if (active) setResult({ cofrinhoId, version: loadVersion, movements, error: null });
+      } catch (cause) {
+        if (active) setResult({
+          cofrinhoId,
+          version: loadVersion,
+          movements: null,
+          error: cause instanceof Error ? cause.message : "Não foi possível carregar os movimentos. Tente novamente.",
+        });
+      }
+    };
+    void load();
+    return () => { active = false; };
+  }, [cofrinhoId, loadVersion]);
 
   const handleEditClose = () => {
     setEditing(null);
-    load();
+    setLoadVersion((version) => version + 1);
   };
 
   return (
     <>
       <Modal title={`Extrato · ${cofrinhoName}`} onClose={onClose}>
-        {movements === null ? (
-          <div className="flex items-center justify-center py-10">
+        {error ? (
+          <div className="flex flex-col items-center gap-4 py-6">
+            <p className="rounded-field bg-neg-soft p-3 text-[13px] text-neg" role="alert">{error}</p>
+            <button type="button" className={btn} onClick={() => setLoadVersion((version) => version + 1)}>Tentar novamente</button>
+          </div>
+        ) : movements === null ? (
+          <div className="flex items-center justify-center py-10" role="status" aria-label="Carregando movimentos">
             <span className="size-5 animate-spin rounded-full border-2 border-accent border-t-transparent" />
           </div>
         ) : movements.length === 0 ? (
