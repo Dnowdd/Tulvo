@@ -48,6 +48,7 @@ export function PatrimonioCard({ netWorth, history }: PatrimonioCardProps) {
 
   const splits: [string, number][] = [
     ["Contas", netWorth.accountsTotal],
+    ["Cofrinhos", netWorth.cofrinhosTotal],
     ["Investimentos", netWorth.investmentsTotal],
     ["Cartões", -netWorth.cardsDebt],
   ];

@@ -1,8 +1,10 @@
+import { cofrinhoMovementDelta } from "@/lib/cofrinho-types";
 import { isoDay, todayUtc } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
 export interface NetWorthBreakdown {
   accountsTotal: number;
+  cofrinhosTotal: number;
   investmentsTotal: number;
   cardsDebt: number;
   total: number;
@@ -24,32 +26,35 @@ export async function computeNetWorth(userId: string): Promise<NetWorthBreakdown
     prisma.cofrinho.aggregate({ where: { userId, archivedAt: null }, _sum: { balance: true } }),
   ]);
 
-  const accountsTotal = (accountsAgg._sum.balance?.toNumber() ?? 0) + (cofrinhosAgg._sum.balance?.toNumber() ?? 0);
+  const accountsTotal = accountsAgg._sum.balance?.toNumber() ?? 0;
+  const cofrinhosTotal = cofrinhosAgg._sum.balance?.toNumber() ?? 0;
   const cardsDebt = cardsAgg._sum.amount?.toNumber() ?? 0;
   const investmentsTotal = holdingsAgg._sum.currentValue?.toNumber() ?? 0;
   return {
     accountsTotal,
+    cofrinhosTotal,
     investmentsTotal,
     cardsDebt,
-    total: accountsTotal + investmentsTotal - cardsDebt,
+    total: accountsTotal + cofrinhosTotal + investmentsTotal - cardsDebt,
   };
 }
 
 export async function recordTodaySnapshot(userId: string, breakdown: NetWorthBreakdown) {
   const date = todayUtc();
+  const cashTotal = breakdown.accountsTotal + breakdown.cofrinhosTotal;
   await prisma.netWorthSnapshot.upsert({
     where: { userId_date: { userId, date } },
     create: {
       userId,
       date,
       total: breakdown.total,
-      accountsTotal: breakdown.accountsTotal,
+      accountsTotal: cashTotal,
       investmentsTotal: breakdown.investmentsTotal,
       cardsDebt: breakdown.cardsDebt,
     },
     update: {
       total: breakdown.total,
-      accountsTotal: breakdown.accountsTotal,
+      accountsTotal: cashTotal,
       investmentsTotal: breakdown.investmentsTotal,
       cardsDebt: breakdown.cardsDebt,
     },
@@ -79,13 +84,13 @@ export async function reconstructNetWorthHistory(userId: string, current?: NetWo
   const dates = [...dateSet].sort((a, b) => a - b);
 
   const totalTx = txs.reduce((s, t) => s + t.amount.toNumber(), 0);
-  const totalMov = movements.reduce((s, m) => s + (m.kind === "GUARDAR" ? m.amount.toNumber() : -m.amount.toNumber()), 0);
+  const totalMov = movements.reduce((s, m) => s + cofrinhoMovementDelta(m.kind, m.amount.toNumber()), 0);
 
   const txByDate = new Map<number, number>();
   for (const t of txs) txByDate.set(dayTs(t.date), (txByDate.get(dayTs(t.date)) ?? 0) + t.amount.toNumber());
   const movByDate = new Map<number, number>();
   for (const m of movements) {
-    const v = m.kind === "GUARDAR" ? m.amount.toNumber() : -m.amount.toNumber();
+    const v = cofrinhoMovementDelta(m.kind, m.amount.toNumber());
     movByDate.set(dayTs(m.date), (movByDate.get(dayTs(m.date)) ?? 0) + v);
   }
 
@@ -105,7 +110,7 @@ export async function reconstructNetWorthHistory(userId: string, current?: NetWo
   for (const d of dates) {
     cumTx += txByDate.get(d) ?? 0;
     cumMov += movByDate.get(d) ?? 0;
-    const accountsTotal = breakdown.accountsTotal - (totalTx - cumTx) - (totalMov - cumMov);
+    const accountsTotal = breakdown.accountsTotal + breakdown.cofrinhosTotal - (totalTx - cumTx) - (totalMov - cumMov);
 
     let investmentsTotal = 0;
     for (const series of valByHolding.values()) {
