@@ -139,14 +139,15 @@ Independente de cartões; precisa só de Auth (e de Contas se aporte sair de uma
 ## 9. Módulo de Cofrinhos ✅
 
 - [x] Model `Cofrinho` (`name, target?, rule?, icon, hue, balance, archivedAt`) — migration `cofrinhos`; CRUD + arquivar via `CofrinhoModal` (arquivar exige saldo zerado).
-- [x] Model `CofrinhoMovement` (`cofrinhoId, amount, date, kind: GUARDAR|RESGATAR`). Guardar/Resgatar (`CofrinhoActionsModal`) exige conta: gera `MOVIMENTACAO` + ajusta saldo da conta no mesmo `$transaction`. Resgate não passa do saldo.
+- [x] Model `CofrinhoMovement` (`cofrinhoId, amount, date, kind: GUARDAR|RESGATAR|RENDIMENTO|AJUSTE`). Guardar/Resgatar (`CofrinhoActionsModal`) exige conta: gera `MOVIMENTACAO` + ajusta saldo da conta no mesmo `$transaction`. Resgate não passa do saldo.
 - [x] Saldo dos cofrinhos entra em `accountsTotal` no patrimônio — guardar/resgatar é neutro no net worth (conta ↓/↑, cofrinho ↑/↓).
-- [x] Rendimento estimado por `CDI_ANNUAL` (10,75% a.a., constante em `lib/cofrinho-types.ts`); projeção mensal exibida nos stats.
+- [x] Rendimentos registrados em reais e ajustes de saldo com diferença assinada no histórico, sem alterar contas. Confirmação para ajuste e exclusão; leitura consistente e proteção contra operações concorrentes.
+- [ ] Aplicar, com autorização, a migration `20261009150000_cofrinho_yields_and_adjustments` para habilitar a gravação de rendimentos e ajustes. Arquivo preparado, não executado.
 - [x] Vínculo meta↔cofrinho (pendência do módulo 8): `Goal.cofrinhoId` único; meta vinculada usa o saldo do cofrinho como `current` e bloqueia guardar/resgatar pela tela de metas.
 - [x] Card "Metas & cofrinhos" do dashboard mostra metas + linha de reserva dos cofrinhos.
 - [x] `lib/finance-data.ts`: removidos os mocks `goals`/`Goal`. Restam `cofrinhos` (usado por ReservaIdeal até o módulo 11) e os mocks de relatórios (módulo 10).
 
-**Tela `/cofrinhos`:** 3 stats (total reservado, rendimento estimado, ativos) + um card por cofrinho com regra de aporte, progresso até a meta e botões Guardar/Resgatar (modais com valor).
+**Tela `/cofrinhos`:** resumo compacto (total reservado, rendimentos registrados, ativos) e cards responsivos com meta, descrição e ações Guardar/Resgatar, Rendimento, Ajustar saldo e Extrato. Histórico filtrável por tipo, saldo após cada movimento, edição e exclusão com confirmação; feedback por toast.
 
 ---
 

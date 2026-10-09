@@ -81,8 +81,9 @@ export async function updateTransaction(id: string, input: TransactionInput) {
   const signed = input.kind === "ENTRADA" ? amount : -amount;
 
   await prisma.$transaction(async (tx) => {
-    const target = await tx.transaction.findFirst({ where: { id, userId: user.id } });
+    const target = await tx.transaction.findFirst({ where: { id, userId: user.id }, include: { cofrinhoMovement: { select: { id: true } } } });
     if (!target) throw new Error("Lançamento não encontrado.");
+    if (target.cofrinhoMovement) throw new Error("Edite ou exclua esta movimentação pelo extrato do cofrinho.");
     if (target.transferGroupId) throw new Error("Transferências não podem ser editadas — exclua e refaça.");
 
     const account = await tx.bankAccount.findFirst({
@@ -148,8 +149,9 @@ export async function deleteTransaction(id: string) {
   const user = await requireUser();
 
   await prisma.$transaction(async (tx) => {
-    const target = await tx.transaction.findFirst({ where: { id, userId: user.id } });
+    const target = await tx.transaction.findFirst({ where: { id, userId: user.id }, include: { cofrinhoMovement: { select: { id: true } } } });
     if (!target) throw new Error("Lançamento não encontrado.");
+    if (target.cofrinhoMovement) throw new Error("Edite ou exclua esta movimentação pelo extrato do cofrinho.");
 
     const legs = target.transferGroupId
       ? await tx.transaction.findMany({ where: { transferGroupId: target.transferGroupId, userId: user.id } })

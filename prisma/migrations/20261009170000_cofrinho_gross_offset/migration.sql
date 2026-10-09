@@ -1,0 +1,1 @@
+ALTER TABLE "cofrinho" ADD COLUMN "grossOffset" DECIMAL(14,2) NOT NULL DEFAULT 0;

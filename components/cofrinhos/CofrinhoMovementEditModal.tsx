@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
+import { Money } from "@/components/ui/Money";
+import { useToast } from "@/components/ui/ToastProvider";
 import { deleteCofrinhoMovement, updateCofrinhoMovement } from "@/lib/actions/cofrinhos";
-import type { CofrinhoMovementDTO } from "@/lib/cofrinho-types";
-import { btn, field, fieldLabel, inputWrap } from "@/lib/ui";
-
-const input = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
+import { COFRINHO_MOVEMENT_LABELS, cofrinhoMovementDelta, type CofrinhoMovementDTO } from "@/lib/cofrinho-types";
+import { btn, btnAccent } from "@/lib/ui";
 
 interface CofrinhoMovementEditModalProps {
   movement: CofrinhoMovementDTO;
@@ -19,99 +19,45 @@ interface CofrinhoMovementEditModalProps {
 
 export function CofrinhoMovementEditModal({ movement, cofrinhoName, onClose }: CofrinhoMovementEditModalProps) {
   const router = useRouter();
+  const toast = useToast();
+  const inFlight = useRef(false);
   const [amount, setAmount] = useState(String(movement.amount));
   const [date, setDate] = useState(movement.date);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const isAdjustment = movement.kind === "AJUSTE";
 
-  const run = async (action: () => Promise<void>) => {
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (inFlight.current || isAdjustment) return;
     setError(null);
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) { setError("Informe um valor maior que zero."); return; }
+    inFlight.current = true;
     setPending(true);
     try {
-      await action();
+      await updateCofrinhoMovement(movement.id, value, date);
+      toast("Movimento atualizado.");
       router.refresh();
       onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Algo deu errado. Tente novamente.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Algo deu errado. Tente novamente.");
       setPending(false);
+      inFlight.current = false;
     }
   };
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (pending) return;
-    run(() => updateCofrinhoMovement(movement.id, Number(amount) || 0, date));
-  };
-
-  const handleDelete = () => {
-    if (pending) return;
-    setConfirmDelete(true);
-  };
-
-  const title = movement.kind === "GUARDAR" ? "Editar guardado" : "Editar resgate";
-
-  if (confirmDelete) {
-    return (
-      <ConfirmDialog
-        title="Excluir movimento?"
-        description={<>Este movimento de {cofrinhoName} será excluído e o saldo do cofrinho será ajustado.</>}
-        onClose={() => setConfirmDelete(false)}
-        onConfirm={async () => {
-          await deleteCofrinhoMovement(movement.id);
-          router.refresh();
-          onClose();
-        }}
-      />
-    );
-  }
+  if (confirmDelete) return (
+    <ConfirmDialog title="Excluir movimento?" description={<>{COFRINHO_MOVEMENT_LABELS[movement.kind]} de <Money value={Math.abs(movement.amount)} size={14} /> será removido do extrato de {cofrinhoName}. O saldo do cofrinho será recalculado.{movement.accountName && <> A transferência em {movement.accountName} também será desfeita.</>}</>} onClose={() => setConfirmDelete(false)} onConfirm={async () => { await deleteCofrinhoMovement(movement.id); toast("Movimento excluído."); router.refresh(); onClose(); }} />
+  );
 
   return (
-    <Modal title={title} onClose={onClose}>
-      <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
-        <div className="rounded-field bg-surface-2 px-3.5 py-2.75 text-[13px] text-muted">
-          {cofrinhoName}
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <CurrencyInput id="mov-amount" label="Valor" value={amount} onValueChange={setAmount} min={0.01} required />
-          <div className={field}>
-            <label className={fieldLabel} htmlFor="mov-date"><span>Data</span></label>
-            <div className={inputWrap}>
-              <input className={input} id="mov-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-            </div>
-          </div>
-        </div>
-
-        {movement.accountName && (
-          <p className="text-[12.5px] text-faint">
-            {movement.kind === "GUARDAR" ? "Debitado de" : "Creditado em"}: <span className="font-medium text-muted">{movement.accountName}</span>
-          </p>
-        )}
-
-        {error && (
-          <div className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg" role="alert">
-            {error}
-          </div>
-        )}
-
-        <div className="mt-1.5 flex items-center gap-2.25">
-          <button type="button" className={`${btn} text-neg`} onClick={handleDelete} disabled={pending}>
-            Excluir
-          </button>
-          <div className="flex-1" />
-          <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            className="flex h-10 cursor-pointer items-center gap-2 rounded-[22px] bg-accent px-4.5 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:brightness-[1.07] active:scale-[0.97] disabled:cursor-default disabled:opacity-65"
-            disabled={pending}
-          >
-            {pending && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
-            Salvar
-          </button>
-        </div>
+    <Modal title={isAdjustment ? "Detalhes do ajuste" : "Editar movimento"} description={`${COFRINHO_MOVEMENT_LABELS[movement.kind]} · ${cofrinhoName}`} onClose={onClose} busy={pending}>
+      <form className="flex flex-col gap-3 [&_div.h-11\.5]:h-10" onSubmit={handleSubmit}>
+        {isAdjustment ? <><div className="space-y-3 rounded-xl bg-surface-2 p-3 text-xs"><div className="flex justify-between gap-3"><span className="text-muted">Data do ajuste</span><span className="text-text">{movement.dayLabel} {movement.date.slice(0, 4)}</span></div><div className="flex justify-between gap-3"><span className="text-muted">Diferença registrada</span><Money value={cofrinhoMovementDelta(movement.kind, movement.amount)} size={15} color={movement.amount >= 0 ? "var(--pos)" : "var(--neg)"} /></div><div className="flex justify-between gap-3"><span className="text-muted">Saldo após ajuste</span><Money value={movement.balanceAfter} size={15} /></div></div><p className="text-xs leading-relaxed text-muted">Para atualizar o valor atual da reserva, use “Ajustar saldo” no cofrinho. Você também pode excluir este ajuste para desfazer a diferença registrada.</p></> : <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3 disabled:opacity-70"><div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><CurrencyInput id="mov-amount" label="Valor" value={amount} onValueChange={setAmount} min={0.01} required /><div className="flex flex-col gap-2"><label className="text-[13px] font-semibold text-muted" htmlFor="mov-date">Data</label><input className="h-10 min-w-0 rounded-field border border-border bg-surface-2 px-3 text-sm text-text outline-none focus:border-accent" id="mov-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></div></div>{movement.accountName ? <p className="text-xs text-muted">{movement.kind === "GUARDAR" ? "Debitado de" : "Creditado em"}: <span className="font-medium text-text">{movement.accountName}</span></p> : <p className="text-xs text-faint">Este rendimento altera apenas o saldo do cofrinho.</p>}</fieldset>}
+        {error && <div className="rounded-lg bg-neg-soft p-3 text-xs text-neg" role="alert">{error}</div>}
+        <div className="mt-1 flex items-center gap-2"><button type="button" className="mr-auto cursor-pointer text-xs font-medium text-neg hover:underline disabled:opacity-50" onClick={() => setConfirmDelete(true)} disabled={pending}>Excluir</button><button type="button" className={btn} onClick={onClose} disabled={pending}>{isAdjustment ? "Fechar" : "Cancelar"}</button>{!isAdjustment && <button type="submit" className={`${btnAccent} disabled:opacity-60`} disabled={pending}>{pending ? "Salvando…" : "Salvar"}</button>}</div>
       </form>
     </Modal>
   );
