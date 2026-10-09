@@ -2,7 +2,7 @@
 
 export const num = "tabular-nums tracking-[-0.01em]";
 
-export const page = "flex flex-col gap-(--gap) px-7.5 pt-2 pb-9.5 motion-safe:animate-page";
+export const page = "flex flex-col gap-(--gap) p-7.5 motion-safe:animate-page";
 
 export const statGrid = "grid grid-cols-12 gap-(--gap)";
 

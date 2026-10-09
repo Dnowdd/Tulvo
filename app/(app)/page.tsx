@@ -15,7 +15,7 @@ export default async function DashboardPage() {
   const data = await getDashboard(user.id);
 
   return (
-    <div className="grid grid-cols-12 content-start gap-(--gap) px-7.5 pt-2 pb-7.5 motion-safe:animate-fade">
+    <div className="grid grid-cols-12 content-start gap-(--gap) p-7.5 motion-safe:animate-fade">
       <PatrimonioCard netWorth={data.netWorth} history={data.history} />
       <ResumoMesCard month={data.month} />
       <ContasCard accounts={data.accounts} />
