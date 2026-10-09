@@ -7,21 +7,27 @@ import { useTheme } from "@/components/theme/ThemeProvider";
 import { Modal } from "@/components/ui/Modal";
 import { Icon } from "@/components/ui/Icon";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
-import { FieldSelect } from "@/components/ui/FieldSelect";
+import { SearchableSelect, type SearchableOption } from "@/components/ui/SearchableSelect";
+import { Segmented } from "@/components/ui/Segmented";
+import { useToast } from "@/components/ui/ToastProvider";
 import { createTransaction, createTransfer, updateTransaction } from "@/lib/actions/transactions";
+import { createCardExpense } from "@/lib/actions/cards";
+import { guardarCofrinho, resgatarCofrinho } from "@/lib/actions/cofrinhos";
 import { todayIso } from "@/lib/dates";
 import type { AccountOption, CategoryOption } from "@/lib/transactions";
+import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
 import { btn, btnAccent, field, fieldLabel, inputWrap, link } from "@/lib/ui";
 
-const input = "min-w-0 w-full flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
-
+const input = "min-w-0 w-full flex-1 bg-transparent text-sm font-medium text-text outline-none placeholder:text-faint";
 type Mode = "ENTRADA" | "SAIDA" | "TRANSFERENCIA";
-
+type TransferKind = "accounts" | "deposit" | "withdraw";
 const modeOptions = [
   { value: "SAIDA", label: "Despesa", icon: "arrow" },
   { value: "ENTRADA", label: "Receita", icon: "arrow-down" },
   { value: "TRANSFERENCIA", label: "Transferência", icon: "transfer" },
 ] as const;
+const paymentOptions = [{ value: "account", label: "Na conta" }, { value: "card", label: "No cartão" }] as const;
+const transferOptions = [{ value: "accounts", label: "Entre contas" }, { value: "deposit", label: "Guardar" }, { value: "withdraw", label: "Resgatar" }] as const;
 
 export interface EditableEntry {
   id: string;
@@ -36,148 +42,131 @@ export interface EditableEntry {
 interface TransactionModalProps {
   accounts: AccountOption[];
   categories: CategoryOption[];
+  cards?: CardOption[];
+  cofrinhos?: CofrinhoOption[];
   editing?: EditableEntry;
   duplicating?: EditableEntry;
   initialDate?: string;
   initialAccountId?: string;
   onClose: () => void;
-  onSuccess?: (message: string) => void;
+  onSuccess?: (message: string, source: "tx" | "card") => void;
 }
 
-export function TransactionModal({ accounts, categories, editing, duplicating, initialDate, initialAccountId, onClose, onSuccess }: TransactionModalProps) {
+export function TransactionModal({ accounts, categories, cards = [], cofrinhos = [], editing, duplicating, initialDate, initialAccountId, onClose, onSuccess }: TransactionModalProps) {
   const router = useRouter();
+  const toast = useToast();
   const { mode: themeMode } = useTheme();
   const initial = editing ?? duplicating;
   const [mode, setMode] = useState<Mode>(initial?.kind ?? "SAIDA");
+  const [payment, setPayment] = useState<"account" | "card">(!initial && !accounts.length && cards.length ? "card" : "account");
+  const [transferKind, setTransferKind] = useState<TransferKind>(accounts.length > 1 ? "accounts" : "deposit");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [amount, setAmount] = useState(initial ? String(initial.amount) : "");
   const [date, setDate] = useState(initial?.date ?? initialDate ?? todayIso());
   const [accountId, setAccountId] = useState(initial?.accountId ?? initialAccountId ?? accounts[0]?.id ?? "");
-  const [toAccountId, setToAccountId] = useState(accounts.find((a) => a.id !== (initialAccountId ?? accounts[0]?.id))?.id ?? "");
+  const [toAccountId, setToAccountId] = useState(accounts.find((account) => account.id !== (initialAccountId ?? accounts[0]?.id))?.id ?? "");
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
+  const [cardId, setCardId] = useState(cards[0]?.id ?? "");
+  const [cofrinhoId, setCofrinhoId] = useState(cofrinhos[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const submitLock = useRef(false);
+  const isCard = mode === "SAIDA" && payment === "card" && !editing;
+  const isTransfer = mode === "TRANSFERENCIA";
   const title = editing ? "Editar lançamento" : duplicating ? "Duplicar lançamento" : "Novo lançamento";
+  const missing = isCard && !cards.length
+    ? { text: "Cadastre um cartão para adicionar compras à fatura.", href: "/cartoes", action: "Cadastrar cartão" }
+    : !isCard && !accounts.length
+    ? { text: "Crie uma conta para registrar suas movimentações.", href: "/contas", action: "Criar minha primeira conta" }
+    : isTransfer && transferKind === "accounts" && accounts.length < 2
+    ? { text: "Adicione outra conta para transferir entre contas, ou escolha Guardar para enviar a uma caixinha.", href: "/contas", action: "Adicionar conta" }
+    : isTransfer && transferKind !== "accounts" && !cofrinhos.length
+    ? { text: "Crie uma caixinha para guardar ou resgatar dinheiro.", href: "/cofrinhos", action: "Criar caixinha" }
+    : null;
 
-  if (accounts.length === 0) {
-    return (
-      <Modal title={title} description="Registre e organize suas movimentações." onClose={onClose}>
-        <div className="flex flex-col items-center gap-3 rounded-field bg-surface-2 p-6 text-center">
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-text"><Icon name="wallet" size={22} /></span>
-          <p className="text-sm leading-relaxed text-muted">Crie uma conta para registrar seu primeiro lançamento.</p>
-          <Link className={link} href="/contas" prefetch={false}>Criar minha primeira conta <Icon name="arrow" size={14} /></Link>
-        </div>
-      </Modal>
-    );
-  }
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (submitLock.current) return;
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (submitLock.current || missing) return;
     setError(null);
     const value = Number(amount.replace(",", "."));
-    if (!Number.isFinite(value) || value < 0.01 || value > 999_999_999) {
-      setError("Informe um valor entre R$ 0,01 e R$ 999.999.999,00.");
-      return;
-    }
-    if (mode !== "TRANSFERENCIA" && !description.trim()) {
-      setError("Descreva o lançamento para encontrá-lo depois.");
-      return;
-    }
-    if (mode === "TRANSFERENCIA" && accountId === toAccountId) {
-      setError("Escolha contas diferentes para a transferência.");
-      return;
-    }
-    if (!accounts.some((account) => account.id === accountId) || (mode === "TRANSFERENCIA" && !accounts.some((account) => account.id === toAccountId))) {
-      setError("Selecione uma conta disponível para salvar o lançamento.");
-      return;
-    }
-    if (mode !== "TRANSFERENCIA" && categoryId && !categories.some((category) => category.id === categoryId)) {
-      setError("Selecione uma categoria disponível ou escolha Sem categoria.");
-      return;
-    }
+    if (!Number.isFinite(value) || value < 0.01 || value > 999_999_999) { setError("Informe um valor entre R$ 0,01 e R$ 999.999.999,00."); return; }
+    if (!isTransfer && !description.trim()) { setError("Descreva o lançamento para encontrá-lo depois."); return; }
+    if (isCard ? !cards.some((card) => card.id === cardId) : !accounts.some((account) => account.id === accountId)) { setError(isCard ? "Selecione um cartão disponível." : "Selecione uma conta disponível."); return; }
+    if (isTransfer && transferKind === "accounts" && (accountId === toAccountId || !accounts.some((account) => account.id === toAccountId))) { setError("Escolha duas contas diferentes e disponíveis."); return; }
+    if (isTransfer && transferKind !== "accounts" && !cofrinhos.some((cofrinho) => cofrinho.id === cofrinhoId)) { setError("Selecione uma caixinha disponível."); return; }
+    if (!isTransfer && categoryId && !categories.some((category) => category.id === categoryId)) { setError("Selecione uma categoria disponível ou escolha Sem categoria."); return; }
     submitLock.current = true;
     setPending(true);
     try {
+      let message: string;
       if (editing) {
         await updateTransaction(editing.id, { accountId, categoryId, description: description.trim(), amount: value, kind: mode as "ENTRADA" | "SAIDA", date });
-      } else if (mode === "TRANSFERENCIA") {
-        await createTransfer({ fromAccountId: accountId, toAccountId, amount: value, date });
+        message = "Lançamento atualizado.";
+      } else if (isCard) {
+        await createCardExpense({ cardId, categoryId, description: description.trim(), amount: value, date });
+        message = "Compra adicionada à fatura.";
+      } else if (isTransfer) {
+        if (transferKind === "deposit") await guardarCofrinho(cofrinhoId, value, accountId, date);
+        else if (transferKind === "withdraw") await resgatarCofrinho(cofrinhoId, value, accountId, date);
+        else await createTransfer({ fromAccountId: accountId, toAccountId, amount: value, date });
+        message = transferKind === "deposit" ? "Dinheiro guardado na caixinha." : transferKind === "withdraw" ? "Resgate enviado para a conta." : "Transferência registrada.";
       } else {
-        await createTransaction({ accountId, categoryId, description: description.trim(), amount: value, kind: mode, date });
+        await createTransaction({ accountId, categoryId, description: description.trim(), amount: value, kind: mode as "ENTRADA" | "SAIDA", date });
+        message = duplicating ? "Lançamento duplicado." : "Lançamento registrado.";
       }
-      onSuccess?.(editing ? "Lançamento atualizado." : duplicating ? "Lançamento duplicado." : mode === "TRANSFERENCIA" ? "Transferência registrada." : "Lançamento registrado.");
-      router.refresh();
+      toast(message);
       onClose();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível salvar. Tente novamente.");
+      onSuccess?.(message, isCard ? "card" : "tx");
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível salvar. Tente novamente.");
       submitLock.current = false;
       setPending(false);
     }
   };
 
-  const accountOptions = accounts.map((a) => ({ value: a.id, label: a.name, sublabel: a.bank }));
-  if (accountId && !accounts.some((a) => a.id === accountId)) accountOptions.unshift({ value: accountId, label: "Conta original indisponível", sublabel: "Selecione outra conta" });
-  const categoryOptions = categories.map((c) => ({ value: c.id, label: c.name }));
-  if (categoryId && !categories.some((c) => c.id === categoryId)) categoryOptions.unshift({ value: categoryId, label: "Categoria indisponível" });
-  const availableModes = modeOptions.filter((option) => option.value !== "TRANSFERENCIA" || (!initial && accounts.length > 1));
-  const submitLabel = editing ? "Salvar alterações" : duplicating ? "Salvar duplicação" : mode === "TRANSFERENCIA" ? "Confirmar transferência" : "Salvar lançamento";
+  const accountOptions = accounts.map((account) => ({ value: account.id, label: account.name, sublabel: account.bank }));
+  if (accountId && !accounts.some((account) => account.id === accountId)) accountOptions.unshift({ value: accountId, label: "Conta original indisponível", sublabel: "Selecione outra conta" });
+  const categoryOptions: SearchableOption[] = categories.map((category) => ({ value: category.id, label: category.name, hue: category.hue }));
+  if (categoryId && !categories.some((category) => category.id === categoryId)) categoryOptions.unshift({ value: categoryId, label: "Categoria indisponível" });
+  const availableModes = modeOptions.filter((option) => option.value !== "TRANSFERENCIA" || !initial);
+  const submitLabel = editing ? "Salvar alterações" : isCard ? "Adicionar à fatura" : duplicating ? "Salvar duplicação" : isTransfer ? transferKind === "deposit" ? "Guardar na caixinha" : transferKind === "withdraw" ? "Resgatar para conta" : "Confirmar transferência" : "Salvar lançamento";
 
   return (
-    <Modal title={title} description={duplicating ? "Revise os dados da cópia antes de salvar um novo registro." : editing ? "Ajuste os dados e mantenha seu extrato organizado." : "Preencha os dados da movimentação nas suas contas."} onClose={onClose} busy={pending} wide>
-      <form className="flex flex-col gap-5" onSubmit={handleSubmit} aria-busy={pending}>
-        <fieldset disabled={pending} className="flex min-w-0 flex-col gap-5 disabled:opacity-70">
-          <div className="grid grid-cols-2 gap-1.5 rounded-[14px] border border-border bg-surface-2 p-1.5 sm:flex" role="group" aria-label="Tipo de lançamento">
-            {availableModes.map((option) => (
-              <button key={option.value} type="button" aria-pressed={mode === option.value} className={`flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-field px-2.5 text-[13px] font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-accent ${option.value === "TRANSFERENCIA" ? "col-span-2" : ""} ${mode === option.value ? "bg-surface text-text shadow-card" : "text-muted hover:bg-surface-hover hover:text-text"}`} onClick={() => { setMode(option.value); setError(null); }}>
-                <span className={mode === option.value ? option.value === "ENTRADA" ? "text-pos" : option.value === "SAIDA" ? "text-neg" : "text-accent" : "text-faint"}><Icon name={option.icon} size={16} /></span>
-                {option.label}
-              </button>
-            ))}
+    <Modal title={title} description={duplicating ? "Revise os dados da cópia antes de salvar." : editing ? "Ajuste os dados do lançamento." : "Contas, cartões e caixinhas em um só lugar."} onClose={onClose} busy={pending} wide>
+      <form className="flex flex-col gap-4" onSubmit={handleSubmit} aria-busy={pending}>
+        <fieldset disabled={pending} className="flex min-w-0 flex-col gap-4 disabled:opacity-70">
+          <div className="flex gap-1 rounded-xl border border-border bg-surface-2 p-1" role="group" aria-label="Tipo de lançamento">
+            {availableModes.map((option) => <button key={option.value} type="button" aria-pressed={mode === option.value} className={`flex min-h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-accent ${mode === option.value ? "bg-surface text-text shadow-card" : "text-muted hover:text-text"}`} onClick={() => { setMode(option.value); setError(null); }}><span className="hidden sm:inline"><Icon name={option.icon} size={14} /></span>{option.label}</button>)}
           </div>
-
-          {mode !== "TRANSFERENCIA" && (
-            <div className={field}>
-              <label className={fieldLabel} htmlFor="tx-desc">Descrição</label>
-              <div className={inputWrap}>
-                <input className={input} id="tx-desc" data-autofocus placeholder={mode === "ENTRADA" ? "Ex.: salário de outubro" : "Ex.: compras do mercado"} value={description} onChange={(e) => setDescription(e.target.value)} required maxLength={80} />
+          {mode === "SAIDA" && !editing && <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted">Onde lançar?</span><Segmented value={payment} options={paymentOptions} onChange={(next) => { setPayment(next); setError(null); }} /></div>}
+          {isTransfer && <div className="flex flex-col items-start gap-2"><span className="text-xs text-muted">Tipo de transferência</span><Segmented value={transferKind} options={transferOptions} onChange={(next) => { setTransferKind(next); setError(null); }} /></div>}
+          {missing ? <div className="rounded-xl bg-surface-2 p-4 text-sm leading-relaxed text-muted"><p>{missing.text}</p><Link className={`${link} mt-2`} href={missing.href} prefetch={false}>{missing.action}<Icon name="external" size={13} /></Link></div> : <>
+            {!isTransfer && <div className={field}><label className={fieldLabel} htmlFor="tx-desc">Descrição</label><div className={inputWrap}><input data-autofocus className={input} id="tx-desc" placeholder={mode === "ENTRADA" ? "Ex.: salário" : "Ex.: compras do mercado"} value={description} onChange={(event) => setDescription(event.target.value)} required maxLength={80} /></div></div>}
+            <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
+              <CurrencyInput id="tx-amount" label="Valor" value={amount} onValueChange={setAmount} min={0.01} required />
+              <div className={field}><label className={fieldLabel} htmlFor="tx-date">Data do lançamento</label><div className={inputWrap}><input className={input} style={{ colorScheme: themeMode }} id="tx-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></div></div>
+            </div>
+            {isTransfer ? <>
+              <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+                {transferKind === "withdraw" && <SearchableSelect id="tx-box" label="Caixinha de origem" value={cofrinhoId} options={cofrinhos.map((cofrinho) => ({ value: cofrinho.id, label: cofrinho.name }))} onChange={setCofrinhoId} required />}
+                <SearchableSelect id="tx-from" label={transferKind === "withdraw" ? "Conta de destino" : "Conta de origem"} value={accountId} options={accountOptions} onChange={(next) => { setAccountId(next); if (next === toAccountId) setToAccountId(accounts.find((account) => account.id !== next)?.id ?? ""); }} required />
+                {transferKind === "accounts" ? <SearchableSelect id="tx-to" label="Conta de destino" value={toAccountId} options={accountOptions.filter((option) => option.value !== accountId)} onChange={setToAccountId} required /> : transferKind === "deposit" && <SearchableSelect id="tx-box" label="Caixinha de destino" value={cofrinhoId} options={cofrinhos.map((cofrinho) => ({ value: cofrinho.id, label: cofrinho.name }))} onChange={setCofrinhoId} required />}
               </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2">
-            <CurrencyInput id="tx-amount" label="Valor" value={amount} onValueChange={setAmount} min={0.01} required />
-            <div className={field}>
-              <label className={fieldLabel} htmlFor="tx-date">Data do lançamento</label>
-              <div className={inputWrap}><input className={input} style={{ colorScheme: themeMode }} id="tx-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></div>
-            </div>
-          </div>
-
-          {mode === "TRANSFERENCIA" ? (
-            <>
-              <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
-                <FieldSelect id="tx-from" label="Conta de origem" value={accountId} options={accountOptions} onChange={(value) => { setAccountId(value); if (value === toAccountId) setToAccountId(accounts.find((a) => a.id !== value)?.id ?? ""); }} required />
-                <FieldSelect id="tx-to" label="Conta de destino" value={toAccountId} options={accountOptions.filter((a) => a.value !== accountId)} onChange={setToAccountId} required />
+              <p className="rounded-lg bg-accent-soft px-3 py-2.5 text-xs leading-relaxed text-accent-soft-text">{transferKind === "deposit" ? "O valor sai da conta e fica guardado na caixinha." : transferKind === "withdraw" ? "O valor sai da caixinha e volta para a conta." : "O valor sai da conta de origem e entra na conta de destino."} A movimentação não conta como receita ou despesa.</p>
+            </> : <>
+              <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+                {isCard ? <SearchableSelect id="tx-card" label="Cartão" value={cardId} options={cards.map((card) => ({ value: card.id, label: card.name, sublabel: [card.brand, card.last4 ? `•••• ${card.last4}` : ""].filter(Boolean).join(" · ") }))} onChange={setCardId} required /> : <SearchableSelect id="tx-account" label="Conta" value={accountId} options={accountOptions} onChange={setAccountId} required />}
+                <SearchableSelect id="tx-category" label="Categoria" value={categoryId} options={categoryOptions} onChange={setCategoryId} emptyLabel="Sem categoria" />
               </div>
-              <div className="flex gap-2.5 rounded-field bg-accent-soft p-3.5 text-[12.5px] leading-relaxed text-accent-soft-text"><span className="mt-0.5 shrink-0"><Icon name="transfer" size={16} /></span>A transferência atualiza o saldo das duas contas e não representa uma receita ou despesa.</div>
-            </>
-          ) : (
-            <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
-              <FieldSelect id="tx-account" label="Conta" value={accountId} options={accountOptions} onChange={setAccountId} required />
-              <FieldSelect id="tx-category" label="Categoria" value={categoryId} options={categoryOptions} onChange={setCategoryId} emptyLabel="Sem categoria" />
-            </div>
-          )}
+              {isCard && <p className="rounded-lg bg-surface-2 px-3 py-2.5 text-xs leading-relaxed text-muted">A compra entra na fatura em aberto. O saldo da conta só muda quando a fatura é paga.</p>}
+            </>}
+          </>}
         </fieldset>
-
-        {error && <div className="rounded-field bg-neg-soft px-3.5 py-3 text-[13px] leading-relaxed font-medium text-neg" role="alert">{error}</div>}
-
-        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border pt-4">
-          <button type="button" className={`${btn} disabled:cursor-wait disabled:opacity-60`} onClick={onClose} disabled={pending}>Cancelar</button>
-          <button type="submit" className={`${btnAccent} justify-center disabled:cursor-wait disabled:opacity-65`} disabled={pending}>
-            {pending ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="check" size={15} />}
-            {pending ? "Salvando…" : submitLabel}
-          </button>
+        {error && <div className="rounded-field bg-neg-soft px-3 py-2.5 text-[13px] text-neg" role="alert">{error}</div>}
+        <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
+          <button type="button" className={`${btn} disabled:opacity-60`} onClick={onClose} disabled={pending}>Cancelar</button>
+          {!missing && <button type="submit" className={`${btnAccent} justify-center disabled:cursor-wait disabled:opacity-65`} disabled={pending}>{pending ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="check" size={15} />}{pending ? "Salvando…" : submitLabel}</button>}
         </div>
       </form>
     </Modal>

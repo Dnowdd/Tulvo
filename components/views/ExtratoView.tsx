@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { usePathname, useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/ToastProvider";
+import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
 import { CategoriesModal } from "@/components/categorias/CategoriesModal";
 import { TransactionModal, type EditableEntry } from "@/components/extrato/TransactionModal";
 import { AddBtn } from "@/components/ui/AddBtn";
@@ -43,6 +45,8 @@ interface ExtratoViewProps {
   includeCards: boolean;
   categories: CategoryOption[];
   accounts: AccountOption[];
+  cards?: CardOption[];
+  cofrinhos?: CofrinhoOption[];
   filters: StatementFilters;
 }
 
@@ -58,25 +62,19 @@ function editableEntry(entry: StatementEntryDTO): EditableEntry {
 }
 
 export function ExtratoView(props: ExtratoViewProps) {
-  const [notice, setNotice] = useState<string | null>(null);
   const [catModalOpen, setCatModalOpen] = useState(false);
   const snapshot = JSON.stringify(props);
   return (
     <>
-      {notice && (
-        <div role="status" className="mx-4 mb-4 flex items-center gap-2.5 rounded-field border border-pos/20 bg-pos-soft px-4 py-3 text-sm font-medium text-pos sm:mx-7.5">
-          <Icon name="check" size={16} /><span className="flex-1">{notice}</span>
-          <button className="flex size-8 cursor-pointer items-center justify-center rounded-field hover:bg-pos/10" aria-label="Fechar mensagem" onClick={() => setNotice(null)}><Icon name="close" size={14} /></button>
-        </div>
-      )}
-      <StatementContent key={snapshot} {...props} onSuccess={setNotice} onManageCategories={() => setCatModalOpen(true)} />
+      <StatementContent key={snapshot} {...props} onManageCategories={() => setCatModalOpen(true)} />
       {catModalOpen && <CategoriesModal categories={props.categories} onClose={() => setCatModalOpen(false)} />}
     </>
   );
 }
 
-function StatementContent({ entries, cardEntries, stats, total, includeCards, categories, accounts, filters, onSuccess, onManageCategories }: ExtratoViewProps & { onSuccess: (message: string) => void; onManageCategories: () => void }) {
+function StatementContent({ entries, cardEntries, stats, total, includeCards, categories, accounts, cards, cofrinhos, filters, onManageCategories }: ExtratoViewProps & { onManageCategories: () => void }) {
   const router = useRouter();
+  const toast = useToast();
   const { mode: themeMode } = useTheme();
   const pathname = usePathname();
   const [q, setQ] = useState(filters.q ?? "");
@@ -271,8 +269,8 @@ function StatementContent({ entries, cardEntries, stats, total, includeCards, ca
         </section>
       </div>
 
-      {form && <TransactionModal accounts={accounts} categories={categories} editing={form.mode === "edit" ? form.entry : undefined} duplicating={form.mode === "duplicate" ? form.entry : undefined} initialDate={form.mode === "new" ? form.date : undefined} initialAccountId={filters.accountId} onClose={() => setForm(null)} onSuccess={(message) => { resetPagination(); onSuccess(message); }} />}
-      {deleting && <ConfirmDialog title={deleting.isTransfer ? "Excluir transferência?" : "Excluir lançamento?"} description={<><p className="font-medium text-text">{deleting.description}</p><p className="mt-2">{deleting.isTransfer ? "Os dois registros da transferência serão removidos e os saldos das duas contas serão revertidos." : "O lançamento será removido e seu efeito no saldo da conta será revertido."} </p></>} confirmLabel={deleting.isTransfer ? "Excluir transferência" : "Excluir lançamento"} onClose={() => setDeleting(null)} onConfirm={async () => { await deleteTransaction(deleting.id); resetPagination(); onSuccess(deleting.isTransfer ? "Transferência excluída." : "Lançamento excluído."); router.refresh(); }} />}
+      {form && <TransactionModal accounts={accounts} categories={categories} cards={cards} cofrinhos={cofrinhos} editing={form.mode === "edit" ? form.entry : undefined} duplicating={form.mode === "duplicate" ? form.entry : undefined} initialDate={form.mode === "new" ? form.date : undefined} initialAccountId={filters.accountId} onClose={() => setForm(null)} onSuccess={(_message, source) => { resetPagination(); if (source === "card") applyFilters({ accountId: undefined, type: undefined, q: "", categoryId: undefined, month: undefined }, true); }} />}
+      {deleting && <ConfirmDialog title={deleting.isTransfer ? "Excluir transferência?" : "Excluir lançamento?"} description={<><p className="font-medium text-text">{deleting.description}</p><p className="mt-2">{deleting.isTransfer ? "Os dois registros da transferência serão removidos e os saldos das duas contas serão revertidos." : "O lançamento será removido e seu efeito no saldo da conta será revertido."} </p></>} confirmLabel={deleting.isTransfer ? "Excluir transferência" : "Excluir lançamento"} onClose={() => setDeleting(null)} onConfirm={async () => { await deleteTransaction(deleting.id); resetPagination(); toast(deleting.isTransfer ? "Transferência excluída." : "Lançamento excluído."); router.refresh(); }} />}
     </>
   );
 }

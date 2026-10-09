@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
+import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
 import type { AppNotification } from "@/lib/notifications";
 import type { AccountOption, CategoryOption } from "@/lib/transactions";
 
@@ -15,6 +16,8 @@ export interface ShellData {
   accounts: AccountOption[];
   categories: CategoryOption[];
   notifications: AppNotification[];
+  cards: CardOption[];
+  cofrinhos: CofrinhoOption[];
 }
 
 function buildUser({ name, email }: { name: string; email: string }): SessionUser {

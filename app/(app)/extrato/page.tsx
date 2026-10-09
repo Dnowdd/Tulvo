@@ -3,6 +3,7 @@ import { ExtratoView } from "@/components/views/ExtratoView";
 import { getCategories } from "@/lib/categories";
 import { getBankAccounts } from "@/lib/bank-accounts";
 import { getCardStatementEntries } from "@/lib/cards";
+import { getStatementOptions } from "@/lib/statement-options";
 import { requireUser } from "@/lib/session";
 import { getStatement, type StatementFilters } from "@/lib/transactions";
 
@@ -35,11 +36,12 @@ export default async function ExtratoPage({
   };
   const includeCards = params.cartao === "1";
 
-  const [{ entries, stats, total }, cardEntries, categories, accounts] = await Promise.all([
+  const [{ entries, stats, total }, cardEntries, categories, accounts, options] = await Promise.all([
     getStatement(user.id, filters),
     includeCards ? getCardStatementEntries(user.id, filters) : Promise.resolve([]),
     getCategories(user.id),
     getBankAccounts(user.id),
+    getStatementOptions(user.id),
   ]);
 
   const filterKey = JSON.stringify({ ...filters, includeCards });
@@ -54,6 +56,8 @@ export default async function ExtratoPage({
       includeCards={includeCards}
       categories={categories.map((c) => ({ id: c.id, name: c.name, hue: c.hue, kind: c.kind }))}
       accounts={accounts.map((a) => ({ id: a.id, name: a.name, bank: a.bank }))}
+      cards={options.cards}
+      cofrinhos={options.cofrinhos}
       filters={filters}
     />
   );

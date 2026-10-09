@@ -203,7 +203,7 @@ export function TopBar({ user, dateLabel, data }: { user: SessionUser; dateLabel
         )}
       </div>
 
-      {addOpen && <TransactionModal accounts={data.accounts} categories={data.categories} onClose={() => setAddOpen(false)} />}
+      {addOpen && <TransactionModal accounts={data.accounts} categories={data.categories} cards={data.cards} cofrinhos={data.cofrinhos} onClose={() => setAddOpen(false)} />}
     </header>
   );
 }
