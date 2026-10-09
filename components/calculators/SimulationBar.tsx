@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { deleteSimulation, saveSimulation } from "@/lib/actions/simulations";
 import type { SavedSimulationDTO, SimulationKind } from "@/lib/simulations";
 
@@ -16,6 +17,7 @@ interface SimulationBarProps {
 export function SimulationBar({ kind, params, saved, onLoad }: SimulationBarProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const [simulationToDelete, setSimulationToDelete] = useState<SavedSimulationDTO | null>(null);
 
   const handleSave = async () => {
     const name = window.prompt("Nome da simulação:")?.trim();
@@ -27,11 +29,6 @@ export function SimulationBar({ kind, params, saved, onLoad }: SimulationBarProp
     } finally {
       setPending(false);
     }
-  };
-
-  const handleDelete = async (id: string) => {
-    await deleteSimulation(id);
-    router.refresh();
   };
 
   return (
@@ -56,12 +53,23 @@ export function SimulationBar({ kind, params, saved, onLoad }: SimulationBarProp
               <button className="cursor-pointer hover:text-accent-soft-text" onClick={() => onLoad(sim.params)} title="Carregar simulação">
                 {sim.name}
               </button>
-              <button className="flex size-4.5 cursor-pointer items-center justify-center rounded-full text-faint transition hover:bg-neg-soft hover:text-neg" onClick={() => handleDelete(sim.id)} title="Excluir">
-                <svg width="10" height="10" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M5 5l10 10M15 5L5 15" /></svg>
+              <button className="flex size-4.5 cursor-pointer items-center justify-center rounded-full text-faint transition hover:bg-neg-soft hover:text-neg" onClick={() => setSimulationToDelete(sim)} title="Excluir simulação" aria-label={`Excluir simulação ${sim.name}`}>
+                <Icon name="trash" size={12} />
               </button>
             </span>
           ))}
         </div>
+      )}
+      {simulationToDelete && (
+        <ConfirmDialog
+          title="Excluir simulação?"
+          description={<>A simulação “{simulationToDelete.name}” será excluída.</>}
+          onClose={() => setSimulationToDelete(null)}
+          onConfirm={async () => {
+            await deleteSimulation(simulationToDelete.id);
+            router.refresh();
+          }}
+        />
       )}
     </div>
   );

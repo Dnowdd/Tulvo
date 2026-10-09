@@ -9,6 +9,7 @@ import { PayInvoiceModal } from "@/components/cartoes/PayInvoiceModal";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { Bar } from "@/components/ui/Bar";
 import { Icon } from "@/components/ui/Icon";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Money } from "@/components/ui/Money";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Stat } from "@/components/ui/Stat";
@@ -43,6 +44,7 @@ function nextDueLabel(cards: CreditCardDTO[]) {
 export function CartoesView({ cards, accounts, categories, userName }: CartoesViewProps) {
   const router = useRouter();
   const [modal, setModal] = useState<ModalState>(null);
+  const [expenseToDelete, setExpenseToDelete] = useState<{ id: string; description: string } | null>(null);
 
   const totalOpen = cards.reduce((s, c) => s + c.openAmount, 0);
   const totalLimit = cards.reduce((s, c) => s + c.creditLimit, 0);
@@ -52,12 +54,6 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
     cards.length === 0
       ? "Nenhum cartão ainda — adicione o primeiro"
       : `${cards.length} ${cards.length === 1 ? "cartão" : "cartões"}${nextDue ? ` · próximo vencimento dia ${nextDue}` : ""}`;
-
-  const handleDeleteExpense = async (id: string, description: string) => {
-    if (!window.confirm(`Excluir "${description}" da fatura?`)) return;
-    await deleteCardExpense(id);
-    router.refresh();
-  };
 
   return (
     <>
@@ -169,7 +165,7 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
                       </span>
                       <button
                         className={`${iconBtn} size-7 opacity-0 transition-opacity group-hover:opacity-100 hover:text-neg`}
-                        onClick={() => handleDeleteExpense(expense.id, expense.description)}
+                        onClick={() => setExpenseToDelete({ id: expense.id, description: expense.description })}
                         title="Excluir gasto"
                       >
                         <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
@@ -199,6 +195,17 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
       </button>
 
     </div>
+      {expenseToDelete && (
+        <ConfirmDialog
+          title="Excluir gasto?"
+          description={<>O gasto “{expenseToDelete.description}” será excluído da fatura.</>}
+          onClose={() => setExpenseToDelete(null)}
+          onConfirm={async () => {
+            await deleteCardExpense(expenseToDelete.id);
+            router.refresh();
+          }}
+        />
+      )}
       {modal?.type === "card" && <CardModal card={modal.card} onClose={() => setModal(null)} />}
       {modal?.type === "expense" && (
         <CardExpenseModal cardId={modal.card.id} cardName={modal.card.name} categories={categories} onClose={() => setModal(null)} />

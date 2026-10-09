@@ -16,6 +16,7 @@ export function Segmented<T extends string>({ value, options, onChange }: Segmen
             value === option.value ? "bg-accent text-accent-text" : "bg-transparent text-muted hover:text-text"
           }`}
           type="button"
+          aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
         >
           {option.label}

@@ -1,41 +1,108 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "@/components/ui/Icon";
 import { card, iconBtn } from "@/lib/ui";
 
 interface ModalProps {
   title: string;
+  description?: string;
+  ariaDescribedBy?: string;
   onClose: () => void;
   children: ReactNode;
+  wide?: boolean;
+  busy?: boolean;
+  role?: "dialog" | "alertdialog";
 }
 
-export function Modal({ title, onClose, children }: ModalProps) {
+const modalStack: HTMLElement[] = [];
+let previousOverflow = "";
+const subscribe = () => () => {};
+
+export function Modal({ title, description, ariaDescribedBy, onClose, children, wide = false, busy = false, role = "dialog" }: ModalProps) {
+  const titleId = useId();
+  const descriptionId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
+  const close = useEffectEvent(() => { if (!busy) onClose(); });
+
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    const panel = panelRef.current;
+    if (!mounted || !panel) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (modalStack.length === 0) {
+      previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+    modalStack.push(panel);
+    const focusable = () => Array.from(panel.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]')).filter((el) => el.getClientRects().length > 0);
+    (panel.querySelector<HTMLElement>("[data-autofocus]") ?? focusable()[0] ?? panel).focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (modalStack.at(-1) !== panel || event.defaultPrevented) return;
+      if (document.querySelector('[data-radix-popper-content-wrapper] [role="listbox"]')) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      }
+      if (event.key === "Tab") {
+        const elements = focusable();
+        const first = elements[0];
+        const last = elements.at(-1);
+        if (!first) {
+          event.preventDefault();
+          panel.focus();
+        } else if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      const wasTop = modalStack.at(-1) === panel;
+      modalStack.splice(modalStack.indexOf(panel), 1);
+      if (modalStack.length === 0) document.body.style.overflow = previousOverflow;
+      if (wasTop && previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [mounted]);
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6 backdrop-blur-xs"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 font-ui text-text backdrop-blur-sm sm:p-6"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !busy) onClose();
       }}
     >
-      <div className={`${card} max-h-[calc(100vh-48px)] w-full max-w-110 gap-0 overflow-y-auto shadow-popover motion-safe:animate-fade`} role="dialog" aria-modal="true">
-        <div className="mb-4.5 flex items-center justify-between">
-          <h2 className="text-[17px] font-bold tracking-[-0.015em] text-text">{title}</h2>
-          <button className={`${iconBtn} size-8.5`} onClick={onClose} title="Fechar">
-            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-              <path d="M5 5l10 10M15 5L5 15" />
-            </svg>
+      <div
+        ref={panelRef}
+        className={`${card} max-h-[calc(100dvh-32px)] w-full ${wide ? "max-w-140" : "max-w-110"} gap-0 overflow-y-auto shadow-popover outline-none motion-safe:animate-fade`}
+        role={role}
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={ariaDescribedBy ?? (description ? descriptionId : undefined)}
+        aria-busy={busy}
+        tabIndex={-1}
+      >
+        <div className="mb-6 flex items-start justify-between gap-4">
+          <div>
+            <h2 id={titleId} className="text-xl font-bold tracking-[-0.025em] text-text">{title}</h2>
+            {description && <p id={descriptionId} className="mt-1.5 text-[13px] leading-relaxed text-muted">{description}</p>}
+          </div>
+          <button type="button" className={`${iconBtn} size-8.5 shrink-0 disabled:cursor-wait disabled:opacity-50`} onClick={onClose} disabled={busy} aria-label="Fechar diálogo">
+            <Icon name="close" size={16} />
           </button>
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

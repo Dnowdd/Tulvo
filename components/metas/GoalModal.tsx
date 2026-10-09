@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { FieldSelect } from "@/components/ui/FieldSelect";
 import { createGoal, deleteGoal, updateGoal } from "@/lib/actions/goals";
@@ -26,6 +27,7 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
   const [cofrinhoId, setCofrinhoId] = useState(goal?.cofrinhoId ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const run = async (action: () => Promise<void>) => {
     setError(null);
@@ -56,11 +58,25 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
 
   const handleDelete = () => {
     if (!goal || pending) return;
-    if (!window.confirm(`Excluir a meta "${goal.name}"? Essa ação não pode ser desfeita.`)) return;
-    run(() => deleteGoal(goal.id));
+    setConfirmDelete(true);
   };
 
   const cofrinhoOptions = cofrinhos.map((c) => ({ value: c.id, label: c.name }));
+
+  if (confirmDelete && goal) {
+    return (
+      <ConfirmDialog
+        title="Excluir meta?"
+        description={<>A meta “{goal.name}” será excluída.</>}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={async () => {
+          await deleteGoal(goal.id);
+          router.refresh();
+          onClose();
+        }}
+      />
+    );
+  }
 
   return (
     <Modal title={goal ? "Editar meta" : "Nova meta"} onClose={onClose}>

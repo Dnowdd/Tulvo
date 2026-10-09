@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { Modal } from "@/components/ui/Modal";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Segmented } from "@/components/ui/Segmented";
 import { createDebt, deleteDebt, updateDebt } from "@/lib/actions/debts";
 import type { DebtDTO } from "@/lib/debts";
@@ -31,6 +32,7 @@ export function DebtModal({ debt, onClose }: DebtModalProps) {
   const [dueDate, setDueDate] = useState(debt?.dueDate ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const run = async (action: () => Promise<void>) => {
     setError(null);
@@ -60,10 +62,23 @@ export function DebtModal({ debt, onClose }: DebtModalProps) {
 
   const handleDelete = () => {
     if (!debt || pending) return;
-    const extra = debt.settled ? " A baixa lançada na conta também será revertida." : "";
-    if (!window.confirm(`Excluir a dívida de ${debt.counterpart}?${extra}`)) return;
-    run(() => deleteDebt(debt.id));
+    setConfirmDelete(true);
   };
+
+  if (confirmDelete && debt) {
+    return (
+      <ConfirmDialog
+        title="Excluir dívida?"
+        description={<>A dívida de {debt.counterpart} será excluída. {debt.settled && "A baixa lançada na conta também será revertida. "}</>}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={async () => {
+          await deleteDebt(debt.id);
+          router.refresh();
+          onClose();
+        }}
+      />
+    );
+  }
 
   return (
     <Modal title={debt ? "Editar dívida" : "Nova dívida"} onClose={onClose}>

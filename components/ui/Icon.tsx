@@ -20,7 +20,16 @@ export type IconName =
   | "debt"
   | "arrow"
   | "calendar"
-  | "close";
+  | "close"
+  | "edit"
+  | "trash"
+  | "copy"
+  | "arrow-down"
+  | "transfer"
+  | "external"
+  | "filter"
+  | "tag"
+  | "check";
 
 interface IconProps {
   name: IconName;
@@ -37,6 +46,15 @@ export function Icon({ name, size = 18, sw = 1.7 }: IconProps) {
     strokeLinejoin: "round",
   };
   const icons: Record<IconName, ReactElement> = {
+    edit: <g {...p}><path d="M12.5 3.5l4 4M3 17l4.5-1L17 6.5a1.4 1.4 0 000-2L15.5 3a1.4 1.4 0 00-2 0L4 12.5 3 17z" /></g>,
+    trash: <g {...p}><path d="M3.5 5.5h13M7 5.5v-2h6v2M5 5.5l1 11h8l1-11M8.5 8.5v5M11.5 8.5v5" /></g>,
+    copy: <g {...p}><rect x="7" y="7" width="10" height="10" rx="2" /><path d="M12.5 4V3.5A1.5 1.5 0 0011 2H3.5A1.5 1.5 0 002 3.5V11A1.5 1.5 0 003.5 12.5H4" /></g>,
+    "arrow-down": <g {...p}><path d="M10 4.5v11M5.5 11l4.5 4.5 4.5-4.5" /></g>,
+    transfer: <g {...p}><path d="M3 6h14l-3-3M17 14H3l3 3" /></g>,
+    external: <g {...p}><path d="M11 3h6v6M17 3l-8 8M8 4H4a1 1 0 00-1 1v11a1 1 0 001 1h11a1 1 0 001-1v-4" /></g>,
+    filter: <g {...p}><path d="M3 5h14M5 10h10M8 15h4" /></g>,
+    tag: <g {...p}><path d="M3 3h6l8 8-6 6-8-8V3z" /><circle cx="6.5" cy="6.5" r=".8" /></g>,
+    check: <g {...p}><path d="M4 10l4 4 8-8" /></g>,
     grid: <g {...p}><rect x="2.5" y="2.5" width="6" height="6" rx="1.6" /><rect x="11.5" y="2.5" width="6" height="6" rx="1.6" /><rect x="2.5" y="11.5" width="6" height="6" rx="1.6" /><rect x="11.5" y="11.5" width="6" height="6" rx="1.6" /></g>,
     wallet: <g {...p}><rect x="2.5" y="4.5" width="15" height="11" rx="2.4" /><path d="M2.5 8h15" /><circle cx="13.5" cy="11.7" r="0.9" fill="currentColor" stroke="none" /></g>,
     card: <g {...p}><rect x="2.5" y="4" width="15" height="12" rx="2.2" /><path d="M2.5 8.2h15M5.5 12.5h3" /></g>,
@@ -59,7 +77,7 @@ export function Icon({ name, size = 18, sw = 1.7 }: IconProps) {
     close: <g {...p}><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" /></g>,
   };
   return (
-    <svg width={size} height={size} viewBox="0 0 20 20" style={{ display: "block", flexShrink: 0 }}>
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 20 20" style={{ display: "block", flexShrink: 0 }}>
       {icons[name]}
     </svg>
   );

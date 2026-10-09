@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { deleteCofrinhoMovement, updateCofrinhoMovement } from "@/lib/actions/cofrinhos";
 import type { CofrinhoMovementDTO } from "@/lib/cofrinho-types";
@@ -22,6 +23,7 @@ export function CofrinhoMovementEditModal({ movement, cofrinhoName, onClose }: C
   const [date, setDate] = useState(movement.date);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const run = async (action: () => Promise<void>) => {
     setError(null);
@@ -44,11 +46,25 @@ export function CofrinhoMovementEditModal({ movement, cofrinhoName, onClose }: C
 
   const handleDelete = () => {
     if (pending) return;
-    if (!window.confirm("Excluir este movimento? O saldo do cofrinho será ajustado.")) return;
-    run(() => deleteCofrinhoMovement(movement.id));
+    setConfirmDelete(true);
   };
 
   const title = movement.kind === "GUARDAR" ? "Editar guardado" : "Editar resgate";
+
+  if (confirmDelete) {
+    return (
+      <ConfirmDialog
+        title="Excluir movimento?"
+        description={<>Este movimento de {cofrinhoName} será excluído e o saldo do cofrinho será ajustado.</>}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={async () => {
+          await deleteCofrinhoMovement(movement.id);
+          router.refresh();
+          onClose();
+        }}
+      />
+    );
+  }
 
   return (
     <Modal title={title} onClose={onClose}>
