@@ -26,7 +26,9 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className={`${hanken.variable} h-full`}>
       <body className="h-full">
-        <ThemeProvider><ToastProvider>{children}</ToastProvider></ThemeProvider>
+        <ThemeProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

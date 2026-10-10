@@ -59,7 +59,10 @@ export async function updateHoldingValue(id: string, currentValue: number) {
   const user = await requireUser();
   const value = parseAmount(currentValue, "Valor atual");
   await prisma.$transaction(async (tx) => {
-    const holding = await tx.holding.findFirst({ where: { id, userId: user.id, archivedAt: null }, select: { id: true } });
+    const holding = await tx.holding.findFirst({
+      where: { id, userId: user.id, archivedAt: null },
+      select: { id: true },
+    });
     if (!holding) throw new Error("Ativo não encontrado.");
     await tx.holding.update({ where: { id: holding.id }, data: { currentValue: value } });
     await recordValuation(tx, holding.id, value);
@@ -83,10 +86,20 @@ export async function contributeHolding(id: string, amount: number, accountId: s
     await recordValuation(tx, holding.id, newValue);
 
     if (accountId) {
-      const account = await tx.bankAccount.findFirst({ where: { id: accountId, userId: user.id, archivedAt: null }, select: { id: true } });
+      const account = await tx.bankAccount.findFirst({
+        where: { id: accountId, userId: user.id, archivedAt: null },
+        select: { id: true },
+      });
       if (!account) throw new Error("Conta não encontrada.");
       await tx.transaction.create({
-        data: { userId: user.id, accountId: account.id, description: `Aporte: ${holding.name}`, amount: -value, date: todayUtc(), kind: "MOVIMENTACAO" },
+        data: {
+          userId: user.id,
+          accountId: account.id,
+          description: `Aporte: ${holding.name}`,
+          amount: -value,
+          date: todayUtc(),
+          kind: "MOVIMENTACAO",
+        },
       });
       await tx.bankAccount.update({ where: { id: account.id }, data: { balance: { decrement: value } } });
     }
@@ -113,10 +126,20 @@ export async function redeemHolding(id: string, amount: number, accountId: strin
     await recordValuation(tx, holding.id, newValue);
 
     if (accountId) {
-      const account = await tx.bankAccount.findFirst({ where: { id: accountId, userId: user.id, archivedAt: null }, select: { id: true } });
+      const account = await tx.bankAccount.findFirst({
+        where: { id: accountId, userId: user.id, archivedAt: null },
+        select: { id: true },
+      });
       if (!account) throw new Error("Conta não encontrada.");
       await tx.transaction.create({
-        data: { userId: user.id, accountId: account.id, description: `Resgate: ${holding.name}`, amount: value, date: todayUtc(), kind: "MOVIMENTACAO" },
+        data: {
+          userId: user.id,
+          accountId: account.id,
+          description: `Resgate: ${holding.name}`,
+          amount: value,
+          date: todayUtc(),
+          kind: "MOVIMENTACAO",
+        },
       });
       await tx.bankAccount.update({ where: { id: account.id }, data: { balance: { increment: value } } });
     }

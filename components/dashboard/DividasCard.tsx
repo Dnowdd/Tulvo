@@ -13,7 +13,9 @@ export function DividasCard({ debts }: DividasCardProps) {
   if (debts.count === 0) {
     return (
       <section className={`${card} col-span-12`}>
-        <CardLabel action="Registrar" href="/dividas">Dívidas</CardLabel>
+        <CardLabel action="Registrar" href="/dividas">
+          Dívidas
+        </CardLabel>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-6 text-center">
           <div className={emptyIc}>
             <Icon name="debt" size={24} sw={1.8} />
@@ -29,7 +31,9 @@ export function DividasCard({ debts }: DividasCardProps) {
 
   return (
     <section className={`${card} col-span-12`}>
-      <CardLabel action="Ver dívidas" href="/dividas">Dívidas</CardLabel>
+      <CardLabel action="Ver dívidas" href="/dividas">
+        Dívidas
+      </CardLabel>
       <div className="flex flex-wrap items-center gap-x-10 gap-y-5">
         <div className="flex gap-9">
           <div>
@@ -42,7 +46,14 @@ export function DividasCard({ debts }: DividasCardProps) {
           </div>
           <div>
             <div className="mb-1 text-[11.5px] font-semibold tracking-[0.03em] text-faint uppercase">Saldo líquido</div>
-            <Money value={debts.net} size={21} weight={700} display dimOpacity={0.45} color={debts.net >= 0 ? "var(--pos)" : "var(--neg)"} />
+            <Money
+              value={debts.net}
+              size={21}
+              weight={700}
+              display
+              dimOpacity={0.45}
+              color={debts.net >= 0 ? "var(--pos)" : "var(--neg)"}
+            />
           </div>
         </div>
 
@@ -52,10 +63,21 @@ export function DividasCard({ debts }: DividasCardProps) {
           {debts.items.map((debt) => {
             const receiving = debt.kind === "A_RECEBER";
             return (
-              <Link className="-mx-1 flex items-center gap-3 rounded-field px-1 py-0.5 transition-colors hover:bg-surface-hover" key={debt.id} href="/dividas">
-                <span className="size-2 shrink-0 rounded-full" style={{ background: receiving ? "var(--pos)" : "var(--neg)" }} />
+              <Link
+                className="-mx-1 flex items-center gap-3 rounded-field px-1 py-0.5 transition-colors hover:bg-surface-hover"
+                key={debt.id}
+                href="/dividas"
+              >
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ background: receiving ? "var(--pos)" : "var(--neg)" }}
+                />
                 <span className="min-w-0 flex-1 truncate text-[13px] text-text">{debt.counterpart}</span>
-                {debt.overdue && <span className="rounded-md bg-neg-soft px-1.5 py-0.5 text-[10px] font-bold tracking-[0.03em] text-neg uppercase">Vencida</span>}
+                {debt.overdue && (
+                  <span className="rounded-md bg-neg-soft px-1.5 py-0.5 text-[10px] font-bold tracking-[0.03em] text-neg uppercase">
+                    Vencida
+                  </span>
+                )}
                 <Money value={debt.amount} size={13} weight={650} color={receiving ? "var(--pos)" : "var(--muted)"} />
               </Link>
             );

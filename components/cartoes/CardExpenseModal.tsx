@@ -49,18 +49,37 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
     <Modal title={`Lançar gasto · ${cardName}`} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <div className={field}>
-          <label className={fieldLabel} htmlFor="exp-desc"><span>Descrição</span></label>
+          <label className={fieldLabel} htmlFor="exp-desc">
+            <span>Descrição</span>
+          </label>
           <div className={inputWrap}>
-            <input className={input} id="exp-desc" placeholder="Restaurante, assinatura…" value={description} onChange={(e) => setDescription(e.target.value)} required maxLength={80} />
+            <input
+              className={input}
+              id="exp-desc"
+              placeholder="Restaurante, assinatura…"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              required
+              maxLength={80}
+            />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <CurrencyInput id="exp-amount" label="Valor" value={amount} onValueChange={setAmount} min={0.01} required />
           <div className={field}>
-            <label className={fieldLabel} htmlFor="exp-date"><span>Data</span></label>
+            <label className={fieldLabel} htmlFor="exp-date">
+              <span>Data</span>
+            </label>
             <div className={inputWrap}>
-              <input className={input} id="exp-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+              <input
+                className={input}
+                id="exp-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
             </div>
           </div>
         </div>
@@ -75,7 +94,10 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
         />
 
         {error && (
-          <div className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg" role="alert">
+          <div
+            className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg"
+            role="alert"
+          >
             {error}
           </div>
         )}
@@ -89,7 +111,9 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
             className="flex h-10 cursor-pointer items-center gap-2 rounded-[22px] bg-accent px-4.5 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:brightness-[1.07] active:scale-[0.97] disabled:cursor-default disabled:opacity-65"
             disabled={pending}
           >
-            {pending && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+            {pending && (
+              <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            )}
             Lançar
           </button>
         </div>

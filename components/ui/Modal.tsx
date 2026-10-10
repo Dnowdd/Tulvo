@@ -20,12 +20,27 @@ const modalStack: HTMLElement[] = [];
 let previousOverflow = "";
 const subscribe = () => () => {};
 
-export function Modal({ title, description, ariaDescribedBy, onClose, children, wide = false, busy = false, role = "dialog" }: ModalProps) {
+export function Modal({
+  title,
+  description,
+  ariaDescribedBy,
+  onClose,
+  children,
+  wide = false,
+  busy = false,
+  role = "dialog",
+}: ModalProps) {
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
-  const close = useEffectEvent(() => { if (!busy) onClose(); });
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+  const close = useEffectEvent(() => {
+    if (!busy) onClose();
+  });
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -36,12 +51,20 @@ export function Modal({ title, description, ariaDescribedBy, onClose, children, 
       document.body.style.overflow = "hidden";
     }
     modalStack.push(panel);
-    const focusable = () => Array.from(panel.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]')).filter((el) => el.getClientRects().length > 0);
+    const focusable = () =>
+      Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]',
+        ),
+      ).filter((el) => el.getClientRects().length > 0);
     (panel.querySelector<HTMLElement>("[data-autofocus]") ?? focusable()[0] ?? panel).focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (modalStack.at(-1) !== panel || event.defaultPrevented) return;
-      if (document.querySelector('[data-radix-popper-content-wrapper] [role="listbox"], [data-searchable-select-popover]')) return;
+      if (
+        document.querySelector('[data-radix-popper-content-wrapper] [role="listbox"], [data-searchable-select-popover]')
+      )
+        return;
       if (event.key === "Escape") {
         event.preventDefault();
         close();
@@ -93,10 +116,22 @@ export function Modal({ title, description, ariaDescribedBy, onClose, children, 
       >
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
-            <h2 id={titleId} className="text-xl font-bold tracking-[-0.025em] text-text">{title}</h2>
-            {description && <p id={descriptionId} className="mt-1.5 text-[13px] leading-relaxed text-muted">{description}</p>}
+            <h2 id={titleId} className="text-xl font-bold tracking-[-0.025em] text-text">
+              {title}
+            </h2>
+            {description && (
+              <p id={descriptionId} className="mt-1.5 text-[13px] leading-relaxed text-muted">
+                {description}
+              </p>
+            )}
           </div>
-          <button type="button" className={`${iconBtn} size-8.5 shrink-0 disabled:cursor-wait disabled:opacity-50`} onClick={onClose} disabled={busy} aria-label="Fechar diálogo">
+          <button
+            type="button"
+            className={`${iconBtn} size-8.5 shrink-0 disabled:cursor-wait disabled:opacity-50`}
+            onClick={onClose}
+            disabled={busy}
+            aria-label="Fechar diálogo"
+          >
             <Icon name="close" size={16} />
           </button>
         </div>

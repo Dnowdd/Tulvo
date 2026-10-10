@@ -47,11 +47,24 @@ export function InvoiceHistoryModal({ cardId, cardName, onClose }: InvoiceHistor
                 >
                   <div className="min-w-0 flex-1">
                     <div className="text-[13.5px] font-semibold text-text">Paga em {invoice.paidLabel}</div>
-                    <div className="text-[11.5px] text-faint">{invoice.count} {invoice.count === 1 ? "lançamento" : "lançamentos"}</div>
+                    <div className="text-[11.5px] text-faint">
+                      {invoice.count} {invoice.count === 1 ? "lançamento" : "lançamentos"}
+                    </div>
                   </div>
                   <Money value={invoice.total} size={15} weight={700} />
                   <span className={`text-faint transition-transform ${isOpen ? "rotate-90" : ""}`}>
-                    <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4l6 6-6 6" /></svg>
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M7 4l6 6-6 6" />
+                    </svg>
                   </span>
                 </button>
                 {isOpen && (

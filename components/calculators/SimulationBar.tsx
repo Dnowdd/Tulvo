@@ -49,11 +49,23 @@ export function SimulationBar({ kind, params, saved, onLoad }: SimulationBarProp
       ) : (
         <div className="flex flex-wrap gap-2">
           {saved.map((sim) => (
-            <span key={sim.id} className="group inline-flex items-center gap-1.5 rounded-[16px] border border-border bg-surface-2 py-1.5 pr-1.5 pl-3 text-[12.5px] font-medium text-text">
-              <button className="cursor-pointer hover:text-accent-soft-text" onClick={() => onLoad(sim.params)} title="Carregar simulação">
+            <span
+              key={sim.id}
+              className="group inline-flex items-center gap-1.5 rounded-[16px] border border-border bg-surface-2 py-1.5 pr-1.5 pl-3 text-[12.5px] font-medium text-text"
+            >
+              <button
+                className="cursor-pointer hover:text-accent-soft-text"
+                onClick={() => onLoad(sim.params)}
+                title="Carregar simulação"
+              >
                 {sim.name}
               </button>
-              <button className="flex size-4.5 cursor-pointer items-center justify-center rounded-full text-faint transition hover:bg-neg-soft hover:text-neg" onClick={() => setSimulationToDelete(sim)} title="Excluir simulação" aria-label={`Excluir simulação ${sim.name}`}>
+              <button
+                className="flex size-4.5 cursor-pointer items-center justify-center rounded-full text-faint transition hover:bg-neg-soft hover:text-neg"
+                onClick={() => setSimulationToDelete(sim)}
+                title="Excluir simulação"
+                aria-label={`Excluir simulação ${sim.name}`}
+              >
                 <Icon name="trash" size={12} />
               </button>
             </span>

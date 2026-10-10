@@ -25,7 +25,12 @@ function daysUntilDue(dueDay: number): number {
 }
 
 export async function getNotifications(userId: string): Promise<AppNotification[]> {
-  const [cards, goals, savings, debts] = await Promise.all([getCreditCards(userId), getGoals(userId), getCofrinhos(userId), getDebts(userId)]);
+  const [cards, goals, savings, debts] = await Promise.all([
+    getCreditCards(userId),
+    getGoals(userId),
+    getCofrinhos(userId),
+    getDebts(userId),
+  ]);
   const items: AppNotification[] = [];
 
   for (const card of cards) {
@@ -33,16 +38,38 @@ export async function getNotifications(userId: string): Promise<AppNotification[
     const days = daysUntilDue(card.dueDay);
     if (days > 7) continue;
     const when = days <= 0 ? "vence hoje" : days === 1 ? "vence amanhã" : `vence em ${days} dias`;
-    items.push({ id: `card-${card.id}`, icon: "card", title: `Fatura ${card.name} ${when}`, sub: `${fmt0(card.openAmount)} em aberto`, href: "/cartoes", tone: "warn" });
+    items.push({
+      id: `card-${card.id}`,
+      icon: "card",
+      title: `Fatura ${card.name} ${when}`,
+      sub: `${fmt0(card.openAmount)} em aberto`,
+      href: "/cartoes",
+      tone: "warn",
+    });
   }
 
   for (const goal of goals.goals) {
-    if (goal.done) items.push({ id: `goal-${goal.id}`, icon: "target", title: `Meta atingida: ${goal.name}`, sub: `Você alcançou ${fmt0(goal.target)}`, href: "/metas", tone: "pos" });
+    if (goal.done)
+      items.push({
+        id: `goal-${goal.id}`,
+        icon: "target",
+        title: `Meta atingida: ${goal.name}`,
+        sub: `Você alcançou ${fmt0(goal.target)}`,
+        href: "/metas",
+        tone: "pos",
+      });
   }
 
   for (const cofrinho of savings.cofrinhos) {
     if (cofrinho.target != null && cofrinho.balance >= cofrinho.target) {
-      items.push({ id: `cofrinho-${cofrinho.id}`, icon: "coin", title: `Cofrinho completo: ${cofrinho.name}`, sub: `Meta de ${fmt0(cofrinho.target)} atingida`, href: "/cofrinhos", tone: "pos" });
+      items.push({
+        id: `cofrinho-${cofrinho.id}`,
+        icon: "coin",
+        title: `Cofrinho completo: ${cofrinho.name}`,
+        sub: `Meta de ${fmt0(cofrinho.target)} atingida`,
+        href: "/cofrinhos",
+        tone: "pos",
+      });
     }
   }
 
@@ -52,7 +79,8 @@ export async function getNotifications(userId: string): Promise<AppNotification[
     const days = Math.round((new Date(`${debt.dueDate}T00:00:00.000Z`).getTime() - todayMs) / 86_400_000);
     if (days > 7) continue;
     const receiving = debt.kind === "A_RECEBER";
-    const when = days < 0 ? "venceu" : days === 0 ? "vence hoje" : days === 1 ? "vence amanhã" : `vence em ${days} dias`;
+    const when =
+      days < 0 ? "venceu" : days === 0 ? "vence hoje" : days === 1 ? "vence amanhã" : `vence em ${days} dias`;
     items.push({
       id: `debt-${debt.id}`,
       icon: "debt",

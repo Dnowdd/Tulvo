@@ -3,7 +3,8 @@
 import { NumericFormat } from "react-number-format";
 import { field, fieldLabel, inputWrap } from "@/lib/ui";
 
-const inputCls = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium tabular-nums text-text outline-none placeholder:text-faint";
+const inputCls =
+  "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium tabular-nums text-text outline-none placeholder:text-faint";
 
 interface CurrencyInputProps {
   id: string;
@@ -17,7 +18,17 @@ interface CurrencyInputProps {
   labelAside?: React.ReactNode;
 }
 
-export function CurrencyInput({ id, label, value, onValueChange, placeholder = "0,00", required, min = 0, hint, labelAside }: CurrencyInputProps) {
+export function CurrencyInput({
+  id,
+  label,
+  value,
+  onValueChange,
+  placeholder = "0,00",
+  required,
+  min = 0,
+  hint,
+  labelAside,
+}: CurrencyInputProps) {
   return (
     <div className={field}>
       {labelAside ? (

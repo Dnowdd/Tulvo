@@ -15,7 +15,9 @@ export function InvestimentosCard({ portfolio }: InvestimentosCardProps) {
   if (portfolio.holdings.length === 0) {
     return (
       <section className={`${card} col-span-5`}>
-        <CardLabel action="Carteira" href="/investimentos">Investimentos</CardLabel>
+        <CardLabel action="Carteira" href="/investimentos">
+          Investimentos
+        </CardLabel>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-6 text-center">
           <div className={emptyIc}>
             <Icon name="trend" size={26} sw={1.8} />
@@ -33,7 +35,9 @@ export function InvestimentosCard({ portfolio }: InvestimentosCardProps) {
 
   return (
     <section className={`${card} col-span-5`}>
-      <CardLabel action="Carteira" href="/investimentos">Investimentos</CardLabel>
+      <CardLabel action="Carteira" href="/investimentos">
+        Investimentos
+      </CardLabel>
       <div className="mb-3.5 flex items-end gap-3">
         <Money value={portfolio.total} size={28} weight={700} display dimOpacity={0.45} />
         <span className="pb-1">
@@ -42,7 +46,10 @@ export function InvestimentosCard({ portfolio }: InvestimentosCardProps) {
       </div>
       <div className="mb-4 flex h-2 gap-0.5 overflow-hidden rounded-[5px]">
         {top.map((h) => (
-          <div key={h.id} style={{ width: `${(h.value / portfolio.total) * 100}%`, background: `var(--donut-${h.donut})` }} />
+          <div
+            key={h.id}
+            style={{ width: `${(h.value / portfolio.total) * 100}%`, background: `var(--donut-${h.donut})` }}
+          />
         ))}
       </div>
       <div className="flex flex-col gap-px">
@@ -54,7 +61,9 @@ export function InvestimentosCard({ portfolio }: InvestimentosCardProps) {
               <div className="text-[11.5px] text-faint">{h.assetClassLabel}</div>
             </div>
             <Money value={h.value} size={13.5} weight={600} />
-            <span className={`${num} w-14.5 text-right text-[12.5px] font-semibold ${h.rentPct >= 0 ? "text-pos" : "text-neg"}`}>
+            <span
+              className={`${num} w-14.5 text-right text-[12.5px] font-semibold ${h.rentPct >= 0 ? "text-pos" : "text-neg"}`}
+            >
               {pct(h.rentPct)}
             </span>
           </Link>

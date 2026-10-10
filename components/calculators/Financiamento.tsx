@@ -25,9 +25,33 @@ export function Financiamento({ saved }: { saved: SavedSimulationDTO[] }) {
       <section className={`${card} col-span-5`}>
         <CardLabel>Parâmetros</CardLabel>
         <div className="flex flex-col gap-5">
-          <NumberField label="Valor do imóvel" value={valor} onChange={setValor} min={50000} max={2000000} step={10000} prefix="R$ " />
-          <NumberField label="Entrada" value={entrada} onChange={setEntrada} min={0} max={valor} step={5000} prefix="R$ " />
-          <NumberField label="Taxa de juros (a.m.)" value={taxa} onChange={setTaxa} min={0.4} max={2} step={0.05} suffix=" %" />
+          <NumberField
+            label="Valor do imóvel"
+            value={valor}
+            onChange={setValor}
+            min={50000}
+            max={2000000}
+            step={10000}
+            prefix="R$ "
+          />
+          <NumberField
+            label="Entrada"
+            value={entrada}
+            onChange={setEntrada}
+            min={0}
+            max={valor}
+            step={5000}
+            prefix="R$ "
+          />
+          <NumberField
+            label="Taxa de juros (a.m.)"
+            value={taxa}
+            onChange={setTaxa}
+            min={0.4}
+            max={2}
+            step={0.05}
+            suffix=" %"
+          />
           <NumberField label="Prazo" value={meses} onChange={setMeses} min={12} max={420} step={12} suffix=" meses" />
         </div>
         <SimulationBar

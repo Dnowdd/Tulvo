@@ -17,7 +17,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   PASSWORD_TOO_LONG: "A senha é longa demais.",
 };
 
-const authInput = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
+const authInput =
+  "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
 
 function translateError(code?: string, fallback?: string) {
   if (code && ERROR_MESSAGES[code]) return ERROR_MESSAGES[code];
@@ -26,7 +27,16 @@ function translateError(code?: string, fallback?: string) {
 
 function EyeIcon({ off }: { off: boolean }) {
   return (
-    <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M2.5 10S5.5 4.8 10 4.8 17.5 10 17.5 10 14.5 15.2 10 15.2 2.5 10 2.5 10z" />
       <circle cx="10" cy="10" r="2.4" />
       {off && <path d="M4 16L16 4" />}
@@ -133,7 +143,14 @@ export function AuthView({ next }: { next: string }) {
         <div className="relative z-1 flex items-center gap-2.75">
           <div className={logo}>
             <svg width="18" height="18" viewBox="0 0 20 20">
-              <path d="M4 13.5l4-5 3.5 3L16 5.5" fill="none" stroke="var(--accent-text)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <path
+                d="M4 13.5l4-5 3.5 3L16 5.5"
+                fill="none"
+                stroke="var(--accent-text)"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </div>
           <div className="leading-[1.15]">
@@ -144,17 +161,16 @@ export function AuthView({ next }: { next: string }) {
 
         <div className="relative z-1 my-auto flex max-w-[480px] flex-col gap-4.5">
           <h1 className="text-4xl leading-[1.12] font-extrabold tracking-[-0.035em] text-text">
-            Seu dinheiro inteiro, <em className="not-italic text-accent-soft-text">num lugar só.</em>
+            Seu dinheiro inteiro, <em className="text-accent-soft-text not-italic">num lugar só.</em>
           </h1>
           <p className="max-w-[400px] text-[15px] leading-relaxed text-muted">
-            Contas, cartões, investimentos, metas e cofrinhos — acompanhe seu patrimônio crescer com um panorama claro e bonito.
+            Contas, cartões, investimentos, metas e cofrinhos — acompanhe seu patrimônio crescer com um panorama claro e
+            bonito.
           </p>
           <HeroPreview />
         </div>
 
-        <div className="relative z-1 text-xs text-faint">
-          © {new Date().getFullYear()} Minhas Finanças
-        </div>
+        <div className="relative z-1 text-xs text-faint">© {new Date().getFullYear()} Minhas Finanças</div>
       </aside>
 
       <main className="relative flex items-center justify-center bg-bg px-7 py-10 transition-colors duration-400">
@@ -263,8 +279,20 @@ export function AuthView({ next }: { next: string }) {
             </div>
 
             {error && (
-              <div className="flex items-start gap-2.25 rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg" role="alert">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="mt-px shrink-0">
+              <div
+                className="flex items-start gap-2.25 rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg"
+                role="alert"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  className="mt-px shrink-0"
+                >
                   <circle cx="10" cy="10" r="7.5" />
                   <path d="M10 6.5v4M10 13.6h0" />
                 </svg>
@@ -277,10 +305,16 @@ export function AuthView({ next }: { next: string }) {
               type="submit"
               disabled={pending}
             >
-              {pending && <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+              {pending && (
+                <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              )}
               {pending
-                ? mode === "login" ? "Entrando…" : "Criando conta…"
-                : mode === "login" ? "Entrar" : "Criar conta grátis"}
+                ? mode === "login"
+                  ? "Entrando…"
+                  : "Criando conta…"
+                : mode === "login"
+                  ? "Entrar"
+                  : "Criar conta grátis"}
             </button>
           </form>
 
@@ -288,14 +322,22 @@ export function AuthView({ next }: { next: string }) {
             {mode === "login" ? (
               <>
                 Ainda não tem conta?{" "}
-                <button type="button" className="cursor-pointer bg-transparent p-0 font-bold text-accent-soft-text hover:underline" onClick={() => switchMode("signup")}>
+                <button
+                  type="button"
+                  className="cursor-pointer bg-transparent p-0 font-bold text-accent-soft-text hover:underline"
+                  onClick={() => switchMode("signup")}
+                >
                   Crie uma grátis
                 </button>
               </>
             ) : (
               <>
                 Já tem conta?{" "}
-                <button type="button" className="cursor-pointer bg-transparent p-0 font-bold text-accent-soft-text hover:underline" onClick={() => switchMode("login")}>
+                <button
+                  type="button"
+                  className="cursor-pointer bg-transparent p-0 font-bold text-accent-soft-text hover:underline"
+                  onClick={() => switchMode("login")}
+                >
                   Entre por aqui
                 </button>
               </>

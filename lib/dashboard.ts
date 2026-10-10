@@ -57,10 +57,22 @@ export interface DashboardData {
 
 async function getMonthSummary(userId: string, range: ReturnType<typeof monthRange>): Promise<MonthSummary> {
   const [income, expense, prevIncome, prevExpense] = await Promise.all([
-    prisma.transaction.aggregate({ where: { userId, kind: "ENTRADA", date: { gte: range.start, lt: range.end } }, _sum: { amount: true } }),
-    prisma.transaction.aggregate({ where: { userId, kind: "SAIDA", date: { gte: range.start, lt: range.end } }, _sum: { amount: true } }),
-    prisma.transaction.aggregate({ where: { userId, kind: "ENTRADA", date: { gte: range.prevStart, lt: range.prevEnd } }, _sum: { amount: true } }),
-    prisma.transaction.aggregate({ where: { userId, kind: "SAIDA", date: { gte: range.prevStart, lt: range.prevEnd } }, _sum: { amount: true } }),
+    prisma.transaction.aggregate({
+      where: { userId, kind: "ENTRADA", date: { gte: range.start, lt: range.end } },
+      _sum: { amount: true },
+    }),
+    prisma.transaction.aggregate({
+      where: { userId, kind: "SAIDA", date: { gte: range.start, lt: range.end } },
+      _sum: { amount: true },
+    }),
+    prisma.transaction.aggregate({
+      where: { userId, kind: "ENTRADA", date: { gte: range.prevStart, lt: range.prevEnd } },
+      _sum: { amount: true },
+    }),
+    prisma.transaction.aggregate({
+      where: { userId, kind: "SAIDA", date: { gte: range.prevStart, lt: range.prevEnd } },
+      _sum: { amount: true },
+    }),
   ]);
 
   const incomeVal = income._sum.amount?.toNumber() ?? 0;
@@ -84,17 +96,23 @@ async function getCategoryBreakdown(userId: string, range: ReturnType<typeof mon
     _sum: { amount: true },
   });
 
-  const slices = grouped.map((row) => ({ categoryId: row.categoryId, value: Math.abs(row._sum.amount?.toNumber() ?? 0) }));
+  const slices = grouped.map((row) => ({
+    categoryId: row.categoryId,
+    value: Math.abs(row._sum.amount?.toNumber() ?? 0),
+  }));
   const total = slices.reduce((s, c) => s + c.value, 0);
   if (total === 0) return [];
 
   const categoryIds = slices.map((s) => s.categoryId).filter((id): id is string => id != null);
-  const categories = await prisma.category.findMany({ where: { id: { in: categoryIds } }, select: { id: true, name: true } });
+  const categories = await prisma.category.findMany({
+    where: { id: { in: categoryIds } },
+    select: { id: true, name: true },
+  });
   const nameById = new Map(categories.map((c) => [c.id, c.name]));
 
   return slices
     .map((slice) => ({
-      name: slice.categoryId ? nameById.get(slice.categoryId) ?? "Sem categoria" : "Sem categoria",
+      name: slice.categoryId ? (nameById.get(slice.categoryId) ?? "Sem categoria") : "Sem categoria",
       value: slice.value,
       pct: (slice.value / total) * 100,
     }))
@@ -137,5 +155,18 @@ export async function getDashboard(userId: string): Promise<DashboardData> {
     getDebtsSummary(userId),
   ]);
 
-  return { netWorth, history, month, monthLabel: range.label, categories, accounts, cards, recent, portfolio, goals, cofrinhos, debts };
+  return {
+    netWorth,
+    history,
+    month,
+    monthLabel: range.label,
+    categories,
+    accounts,
+    cards,
+    recent,
+    portfolio,
+    goals,
+    cofrinhos,
+    debts,
+  };
 }

@@ -12,7 +12,14 @@ interface SparklineProps {
   fill?: boolean;
 }
 
-export function Sparkline({ data, width = 120, height = 36, color = "var(--accent)", strokeWidth = 2, fill = false }: SparklineProps) {
+export function Sparkline({
+  data,
+  width = 120,
+  height = 36,
+  color = "var(--accent)",
+  strokeWidth = 2,
+  fill = false,
+}: SparklineProps) {
   const min = Math.min(...data);
   const max = Math.max(...data);
   const range = max - min || 1;

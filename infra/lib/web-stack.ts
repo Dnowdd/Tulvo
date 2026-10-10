@@ -1,7 +1,13 @@
 import path from "node:path";
 import { CfnOutput, CfnParameter, Duration, RemovalPolicy, Stack, type StackProps } from "aws-cdk-lib";
 import { Platform } from "aws-cdk-lib/aws-ecr-assets";
-import { Architecture, DockerImageCode, DockerImageFunction, FunctionUrlAuthType, InvokeMode } from "aws-cdk-lib/aws-lambda";
+import {
+  Architecture,
+  DockerImageCode,
+  DockerImageFunction,
+  FunctionUrlAuthType,
+  InvokeMode,
+} from "aws-cdk-lib/aws-lambda";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import type { Construct } from "constructs";
 
@@ -23,7 +29,8 @@ export class WebStack extends Stack {
     const authUrl = new CfnParameter(this, "BetterAuthUrl", {
       type: "String",
       default: "",
-      description: "Public app URL without trailing slash. Leave empty on the first deploy, then set it to the Function URL.",
+      description:
+        "Public app URL without trailing slash. Leave empty on the first deploy, then set it to the Function URL.",
     });
 
     const logGroup = new LogGroup(this, "WebLogs", {

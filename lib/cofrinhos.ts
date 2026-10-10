@@ -1,24 +1,32 @@
 import type { BoxIconName } from "@/components/ui/BoxIcon";
-import { cofrinhoMovementDelta, type CofrinhoDTO, type CofrinhoMovementDTO, type CofrinhosData } from "@/lib/cofrinho-types";
+import {
+  cofrinhoMovementDelta,
+  type CofrinhoDTO,
+  type CofrinhoMovementDTO,
+  type CofrinhosData,
+} from "@/lib/cofrinho-types";
 import { isoDay, dayLabel } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
 export async function getCofrinhos(userId: string): Promise<CofrinhosData> {
-  const [rows, summaries] = await prisma.$transaction(async (tx) => {
-    const rows = await tx.cofrinho.findMany({
-      where: { userId, archivedAt: null },
-      orderBy: { createdAt: "asc" },
-      include: { goal: { select: { name: true } } },
-    });
+  const [rows, summaries] = await prisma.$transaction(
+    async (tx) => {
+      const rows = await tx.cofrinho.findMany({
+        where: { userId, archivedAt: null },
+        orderBy: { createdAt: "asc" },
+        include: { goal: { select: { name: true } } },
+      });
 
-    const summaries = await tx.cofrinhoMovement.groupBy({
-      by: ["cofrinhoId", "kind"],
-      where: { cofrinho: { userId, archivedAt: null } },
-      _sum: { amount: true },
-      _count: { _all: true },
-    });
-    return [rows, summaries] as const;
-  }, { isolationLevel: "RepeatableRead" });
+      const summaries = await tx.cofrinhoMovement.groupBy({
+        by: ["cofrinhoId", "kind"],
+        where: { cofrinho: { userId, archivedAt: null } },
+        _sum: { amount: true },
+        _count: { _all: true },
+      });
+      return [rows, summaries] as const;
+    },
+    { isolationLevel: "RepeatableRead" },
+  );
   const totals = new Map<string, { recordedYield: number; movementCount: number }>();
   for (const summary of summaries) {
     const total = totals.get(summary.cofrinhoId) ?? { recordedYield: 0, movementCount: 0 };
@@ -53,7 +61,14 @@ export async function getCofrinhos(userId: string): Promise<CofrinhosData> {
 
 export async function getEmergencyReserve(userId: string): Promise<number> {
   const matches = await prisma.cofrinho.findMany({
-    where: { userId, archivedAt: null, OR: [{ name: { contains: "emerg", mode: "insensitive" } }, { name: { contains: "reserva", mode: "insensitive" } }] },
+    where: {
+      userId,
+      archivedAt: null,
+      OR: [
+        { name: { contains: "emerg", mode: "insensitive" } },
+        { name: { contains: "reserva", mode: "insensitive" } },
+      ],
+    },
     select: { balance: true },
     orderBy: { balance: "desc" },
     take: 1,
@@ -62,16 +77,20 @@ export async function getEmergencyReserve(userId: string): Promise<number> {
 }
 
 export async function getCofrinhoMovements(cofrinhoId: string, userId: string): Promise<CofrinhoMovementDTO[]> {
-  const cofrinho = await prisma.$transaction((tx) => tx.cofrinho.findFirst({
-    where: { id: cofrinhoId, userId },
-    select: {
-      balance: true,
-      movements: {
-        orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-        include: { transaction: { select: { account: { select: { name: true } } } } },
-      },
-    },
-  }), { isolationLevel: "RepeatableRead" });
+  const cofrinho = await prisma.$transaction(
+    (tx) =>
+      tx.cofrinho.findFirst({
+        where: { id: cofrinhoId, userId },
+        select: {
+          balance: true,
+          movements: {
+            orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+            include: { transaction: { select: { account: { select: { name: true } } } } },
+          },
+        },
+      }),
+    { isolationLevel: "RepeatableRead" },
+  );
   if (!cofrinho) throw new Error("Cofrinho não encontrado.");
   let balanceCents = Math.round(cofrinho.balance.toNumber() * 100);
   return cofrinho.movements.map((row) => {

@@ -24,7 +24,9 @@ export function DistribuicaoCard({ categories }: DistribuicaoCardProps) {
 
   return (
     <section className={`${card} col-span-4`}>
-      <CardLabel action="Categorias" href="/relatorios">Gastos por categoria</CardLabel>
+      <CardLabel action="Categorias" href="/relatorios">
+        Gastos por categoria
+      </CardLabel>
       {categories.length === 0 ? (
         <div className="flex flex-1 items-center justify-center text-center text-[13px] text-faint">
           Nenhum gasto categorizado neste mês ainda

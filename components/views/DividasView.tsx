@@ -27,7 +27,8 @@ export function DividasView({ data, accounts }: DividasViewProps) {
   const { pending, settled, toReceive, toPay, net } = data;
 
   const handleReopen = async (debt: DebtDTO) => {
-    if (!window.confirm(`Reabrir a dívida de ${debt.counterpart}? Se houve baixa em conta, ela será revertida.`)) return;
+    if (!window.confirm(`Reabrir a dívida de ${debt.counterpart}? Se houve baixa em conta, ela será revertida.`))
+      return;
     await reopenDebt(debt.id);
     router.refresh();
   };
@@ -69,7 +70,14 @@ export function DividasView({ data, accounts }: DividasViewProps) {
               <Money value={toPay} size={25} weight={700} display dimOpacity={0.45} color="var(--neg)" />
             </Stat>
             <Stat label="Saldo líquido" span={4} foot="A receber − a pagar">
-              <Money value={net} size={25} weight={700} display dimOpacity={0.45} color={net >= 0 ? "var(--pos)" : "var(--neg)"} />
+              <Money
+                value={net}
+                size={25}
+                weight={700}
+                display
+                dimOpacity={0.45}
+                color={net >= 0 ? "var(--pos)" : "var(--neg)"}
+              />
             </Stat>
           </div>
 
@@ -84,16 +92,32 @@ export function DividasView({ data, accounts }: DividasViewProps) {
                         <span className={`${tag} ${receiving ? "bg-pos-soft text-pos" : "bg-neg-soft text-neg"}`}>
                           {receiving ? "A receber" : "A pagar"}
                         </span>
-                        <div className="mt-2 truncate text-base leading-tight font-bold text-text">{debt.counterpart}</div>
-                        {debt.description && <div className="mt-0.5 truncate text-[12.5px] text-muted">{debt.description}</div>}
+                        <div className="mt-2 truncate text-base leading-tight font-bold text-text">
+                          {debt.counterpart}
+                        </div>
+                        {debt.description && (
+                          <div className="mt-0.5 truncate text-[12.5px] text-muted">{debt.description}</div>
+                        )}
                       </div>
-                      <button className={`${iconBtn} size-8`} onClick={() => setModal({ type: "edit", debt })} title="Editar dívida" aria-label={`Editar dívida de ${debt.counterpart}`}>
+                      <button
+                        className={`${iconBtn} size-8`}
+                        onClick={() => setModal({ type: "edit", debt })}
+                        title="Editar dívida"
+                        aria-label={`Editar dívida de ${debt.counterpart}`}
+                      >
                         <Icon name="edit" size={15} />
                       </button>
                     </div>
 
                     <div className="mt-3.5 mb-1">
-                      <Money value={debt.amount} size={23} weight={700} display dimOpacity={0.45} color={receiving ? "var(--pos)" : "var(--neg)"} />
+                      <Money
+                        value={debt.amount}
+                        size={23}
+                        weight={700}
+                        display
+                        dimOpacity={0.45}
+                        color={receiving ? "var(--pos)" : "var(--neg)"}
+                      />
                     </div>
                     <div className="text-[12.5px]">
                       {debt.dueLabel ? (
@@ -127,15 +151,22 @@ export function DividasView({ data, accounts }: DividasViewProps) {
                 const receiving = debt.kind === "A_RECEBER";
                 return (
                   <div className="group -mx-2 flex items-center gap-3 rounded-field px-2 py-2.5" key={debt.id}>
-                    <span className={`flex size-8 flex-none items-center justify-center rounded-[9px] ${receiving ? "bg-pos-soft text-pos" : "bg-neg-soft text-neg"}`}>
+                    <span
+                      className={`flex size-8 flex-none items-center justify-center rounded-[9px] ${receiving ? "bg-pos-soft text-pos" : "bg-neg-soft text-neg"}`}
+                    >
                       <Icon name="debt" size={15} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[13.5px] font-semibold text-text">{debt.counterpart}</div>
-                      <div className="text-[11.5px] text-faint">{receiving ? "Recebido" : "Pago"} · liquidada em {debt.settledLabel}</div>
+                      <div className="text-[11.5px] text-faint">
+                        {receiving ? "Recebido" : "Pago"} · liquidada em {debt.settledLabel}
+                      </div>
                     </div>
                     <Money value={debt.amount} size={13.5} weight={650} color="var(--muted)" />
-                    <button className={`${num} ml-1 cursor-pointer rounded-full px-2.5 py-1 text-[12px] font-semibold text-faint opacity-0 transition group-hover:opacity-100 hover:bg-surface-hover hover:text-text`} onClick={() => handleReopen(debt)}>
+                    <button
+                      className={`${num} ml-1 cursor-pointer rounded-full px-2.5 py-1 text-[12px] font-semibold text-faint opacity-0 transition group-hover:opacity-100 hover:bg-surface-hover hover:text-text`}
+                      onClick={() => handleReopen(debt)}
+                    >
                       Reabrir
                     </button>
                   </div>
@@ -148,7 +179,9 @@ export function DividasView({ data, accounts }: DividasViewProps) {
 
       {modal?.type === "new" && <DebtModal debt={null} onClose={() => setModal(null)} />}
       {modal?.type === "edit" && <DebtModal debt={modal.debt} onClose={() => setModal(null)} />}
-      {modal?.type === "settle" && <SettleDebtModal debt={modal.debt} accounts={accounts} onClose={() => setModal(null)} />}
+      {modal?.type === "settle" && (
+        <SettleDebtModal debt={modal.debt} accounts={accounts} onClose={() => setModal(null)} />
+      )}
     </div>
   );
 }

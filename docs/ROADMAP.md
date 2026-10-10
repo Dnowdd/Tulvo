@@ -25,6 +25,7 @@ os mocks por dados reais — mantendo a UI que já existe.
 schema, route handler `app/api/auth/[...all]`, tela `/login`, route group `(app)`.
 
 **Falta:**
+
 - [x] Proteger as rotas do grupo `(app)` (redirect para `/login` sem sessão) — `requireUser()` em `lib/session.ts`, usado no layout do grupo.
 - [x] Tela de cadastro (aba registro no `/login`).
 - [x] Sessão real no shell: nome/iniciais do usuário na Sidebar e TopBar + logout.

@@ -15,7 +15,10 @@ export interface GoalInput {
 
 async function linkCofrinhos(tx: Prisma.TransactionClient, userId: string, goalId: string, cofrinhoIds: string[]) {
   const ids = [...new Set(cofrinhoIds)];
-  const found = await tx.cofrinho.findMany({ where: { id: { in: ids }, userId, archivedAt: null }, select: { id: true, name: true, goalId: true } });
+  const found = await tx.cofrinho.findMany({
+    where: { id: { in: ids }, userId, archivedAt: null },
+    select: { id: true, name: true, goalId: true },
+  });
   if (found.length !== ids.length) throw new Error("Cofrinho não encontrado.");
   const taken = found.find((cofrinho) => cofrinho.goalId && cofrinho.goalId !== goalId);
   if (taken) throw new Error(`O cofrinho “${taken.name}” já está vinculado a outra meta.`);
@@ -60,7 +63,10 @@ export async function updateGoal(id: string, input: Omit<GoalInput, "current">) 
 export async function depositGoal(id: string, amount: number) {
   const user = await requireUser();
   const value = parseAmount(amount, "Aporte", 0.01);
-  const goal = await prisma.goal.findFirst({ where: { id, userId: user.id }, select: { _count: { select: { cofrinhos: true } } } });
+  const goal = await prisma.goal.findFirst({
+    where: { id, userId: user.id },
+    select: { _count: { select: { cofrinhos: true } } },
+  });
   if (!goal) throw new Error("Meta não encontrada.");
   if (goal._count.cofrinhos) throw new Error("Esta meta é gerida pelos cofrinhos vinculados.");
   await prisma.goal.update({ where: { id }, data: { current: { increment: value } } });
@@ -71,7 +77,10 @@ export async function withdrawGoal(id: string, amount: number) {
   const user = await requireUser();
   const value = parseAmount(amount, "Resgate", 0.01);
   await prisma.$transaction(async (tx) => {
-    const goal = await tx.goal.findFirst({ where: { id, userId: user.id }, select: { current: true, _count: { select: { cofrinhos: true } } } });
+    const goal = await tx.goal.findFirst({
+      where: { id, userId: user.id },
+      select: { current: true, _count: { select: { cofrinhos: true } } },
+    });
     if (!goal) throw new Error("Meta não encontrada.");
     if (goal._count.cofrinhos) throw new Error("Esta meta é gerida pelos cofrinhos vinculados.");
     if (value > goal.current.toNumber()) throw new Error("Resgate maior que o valor guardado.");

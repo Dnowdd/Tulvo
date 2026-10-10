@@ -58,12 +58,18 @@ export function HelpTip({ label, children }: HelpTipProps) {
       >
         <Icon name="help" size={14} />
       </button>
-      {position && createPortal(
-        <div id={tipId} role="tooltip" style={{ top: position.top, left: position.left, width: WIDTH }} className="pointer-events-none fixed z-[360] rounded-lg border border-border bg-surface px-3 py-2.5 font-ui text-xs leading-relaxed font-normal text-muted shadow-popover motion-safe:animate-fade">
-          {children}
-        </div>,
-        document.body,
-      )}
+      {position &&
+        createPortal(
+          <div
+            id={tipId}
+            role="tooltip"
+            style={{ top: position.top, left: position.left, width: WIDTH }}
+            className="pointer-events-none fixed z-[360] rounded-lg border border-border bg-surface px-3 py-2.5 font-ui text-xs leading-relaxed font-normal text-muted shadow-popover motion-safe:animate-fade"
+          >
+            {children}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

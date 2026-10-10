@@ -125,7 +125,12 @@ export async function exportReportPdf(data: ReportData, period: ReportPeriodKey)
     const catCols: Column[] = [
       { label: "Categoria", width: innerW * 0.5 },
       { label: "Gasto", width: innerW * 0.25, align: "right" },
-      { label: "vs mês anterior", width: innerW * 0.25, align: "right", color: (row) => (row[3] === "up" ? NEG : row[3] === "down" ? POS : FAINT) },
+      {
+        label: "vs mês anterior",
+        width: innerW * 0.25,
+        align: "right",
+        color: (row) => (row[3] === "up" ? NEG : row[3] === "down" ? POS : FAINT),
+      },
     ];
     const catRows = data.categories.map((c) => {
       const delta = c.prev > 0 ? ((c.value - c.prev) / c.prev) * 100 : null;

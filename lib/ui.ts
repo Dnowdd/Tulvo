@@ -22,14 +22,16 @@ export const label = "whitespace-nowrap text-xs font-semibold uppercase tracking
 export const link =
   "inline-flex cursor-pointer items-center gap-1 rounded-[7px] px-1.5 py-0.75 text-[13px] font-semibold text-accent-soft-text transition-colors hover:bg-accent-soft";
 
-export const row = "-mx-2 flex cursor-pointer items-center gap-3 rounded-field p-2 transition-colors hover:bg-surface-hover";
+export const row =
+  "-mx-2 flex cursor-pointer items-center gap-3 rounded-field p-2 transition-colors hover:bg-surface-hover";
 
 export const cardlet =
   "block cursor-pointer rounded-field border border-border bg-surface-2 p-3.5 transition hover:-translate-y-0.5 hover:bg-surface-hover hover:shadow-card";
 
 export const txRow = "-mx-2 cursor-pointer rounded-field px-2 py-2.75 transition-colors hover:bg-surface-hover";
 
-export const txIco = "flex size-8 flex-none items-center justify-center rounded-[9px] border border-border bg-surface-2";
+export const txIco =
+  "flex size-8 flex-none items-center justify-center rounded-[9px] border border-border bg-surface-2";
 
 export const tag = "whitespace-nowrap rounded-md px-2 py-0.75 text-[10.5px] font-bold uppercase tracking-[0.04em]";
 

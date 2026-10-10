@@ -23,7 +23,9 @@ export function NumberField({ label, value, onChange, min, max, step, prefix, su
       <div className={fieldLabel}>
         <span className="whitespace-nowrap">{label}</span>
         <span className="shrink-0 text-[13.5px] font-bold whitespace-nowrap text-accent-soft-text">
-          {prefix || ""}{value.toLocaleString("pt-BR")}{suffix || ""}
+          {prefix || ""}
+          {value.toLocaleString("pt-BR")}
+          {suffix || ""}
         </span>
       </div>
       <div className={inputWrap}>

@@ -71,7 +71,12 @@ function buildWhere(userId: string, filters: StatementFilters): Prisma.Transacti
 
 export const STATEMENT_PAGE = 50;
 
-export async function fetchStatementEntries(userId: string, filters: StatementFilters, skip: number, take = STATEMENT_PAGE): Promise<StatementEntryDTO[]> {
+export async function fetchStatementEntries(
+  userId: string,
+  filters: StatementFilters,
+  skip: number,
+  take = STATEMENT_PAGE,
+): Promise<StatementEntryDTO[]> {
   const rows = await prisma.transaction.findMany({
     where: buildWhere(userId, filters),
     include: {

@@ -63,9 +63,17 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
 
   const cofrinhoOptions = cofrinhos.map((cofrinho) => {
     const elsewhere = cofrinho.goalId !== null && cofrinho.goalId !== goal?.id;
-    return { value: cofrinho.id, label: cofrinho.name, hue: cofrinho.hue, sublabel: elsewhere ? "Vinculado a outra meta" : fmt(cofrinho.balance), disabled: elsewhere };
+    return {
+      value: cofrinho.id,
+      label: cofrinho.name,
+      hue: cofrinho.hue,
+      sublabel: elsewhere ? "Vinculado a outra meta" : fmt(cofrinho.balance),
+      disabled: elsewhere,
+    };
   });
-  const linkedTotal = cofrinhos.filter((cofrinho) => cofrinhoIds.includes(cofrinho.id)).reduce((sum, cofrinho) => sum + cofrinho.balance, 0);
+  const linkedTotal = cofrinhos
+    .filter((cofrinho) => cofrinhoIds.includes(cofrinho.id))
+    .reduce((sum, cofrinho) => sum + cofrinho.balance, 0);
 
   if (confirmDelete && goal) {
     return (
@@ -86,14 +94,31 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
     <Modal title={goal ? "Editar meta" : "Nova meta"} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <div className={field}>
-          <label className={fieldLabel} htmlFor="goal-name"><span>Nome da meta</span></label>
+          <label className={fieldLabel} htmlFor="goal-name">
+            <span>Nome da meta</span>
+          </label>
           <div className={inputWrap}>
-            <input className={input} id="goal-name" placeholder="Viagem Europa" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} />
+            <input
+              className={input}
+              id="goal-name"
+              placeholder="Viagem Europa"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              maxLength={60}
+            />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <CurrencyInput id="goal-target" label="Objetivo" value={target} onValueChange={setTarget} min={0.01} required />
+          <CurrencyInput
+            id="goal-target"
+            label="Objetivo"
+            value={target}
+            onValueChange={setTarget}
+            min={0.01}
+            required
+          />
           <CurrencyInput id="goal-monthly" label="Aporte mensal" value={monthly} onValueChange={setMonthly} />
         </div>
 
@@ -107,7 +132,13 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
             onChange={setCofrinhoIds}
             placeholder="Acompanhar manualmente"
             disabled={pending}
-            hint={<span className="text-[11.5px] text-faint">{cofrinhoIds.length ? `O guardado vem da soma dos cofrinhos: ${fmt(linkedTotal)}.` : "Sem cofrinho, você registra o guardado manualmente."}</span>}
+            hint={
+              <span className="text-[11.5px] text-faint">
+                {cofrinhoIds.length
+                  ? `O guardado vem da soma dos cofrinhos: ${fmt(linkedTotal)}.`
+                  : "Sem cofrinho, você registra o guardado manualmente."}
+              </span>
+            }
           />
         )}
 
@@ -116,7 +147,10 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
         )}
 
         {error && (
-          <div className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg" role="alert">
+          <div
+            className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg"
+            role="alert"
+          >
             {error}
           </div>
         )}
@@ -136,7 +170,9 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
             className="flex h-10 cursor-pointer items-center gap-2 rounded-[22px] bg-accent px-4.5 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:brightness-[1.07] active:scale-[0.97] disabled:cursor-default disabled:opacity-65"
             disabled={pending}
           >
-            {pending && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+            {pending && (
+              <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            )}
             {goal ? "Salvar" : "Criar meta"}
           </button>
         </div>

@@ -68,23 +68,52 @@ export function CardModal({ card, onClose }: CardModalProps) {
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <div className="grid grid-cols-2 gap-3">
           <div className={field}>
-            <label className={fieldLabel} htmlFor="card-name"><span>Nome</span></label>
+            <label className={fieldLabel} htmlFor="card-name">
+              <span>Nome</span>
+            </label>
             <div className={inputWrap}>
-              <input className={input} id="card-name" placeholder="Platinum" value={name} onChange={(e) => setName(e.target.value)} required maxLength={40} />
+              <input
+                className={input}
+                id="card-name"
+                placeholder="Platinum"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                maxLength={40}
+              />
             </div>
           </div>
           <div className={field}>
-            <label className={fieldLabel} htmlFor="card-brand"><span>Bandeira</span></label>
+            <label className={fieldLabel} htmlFor="card-brand">
+              <span>Bandeira</span>
+            </label>
             <div className={inputWrap}>
-              <input className={input} id="card-brand" placeholder="Visa, Mastercard…" value={brand} onChange={(e) => setBrand(e.target.value)} required maxLength={20} />
+              <input
+                className={input}
+                id="card-brand"
+                placeholder="Visa, Mastercard…"
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+                required
+                maxLength={20}
+              />
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <CurrencyInput id="card-limit" label="Limite" value={creditLimit} onValueChange={setCreditLimit} min={1} required />
+          <CurrencyInput
+            id="card-limit"
+            label="Limite"
+            value={creditLimit}
+            onValueChange={setCreditLimit}
+            min={1}
+            required
+          />
           <div className={field}>
-            <label className={fieldLabel} htmlFor="card-last4"><span>Últimos 4 dígitos</span></label>
+            <label className={fieldLabel} htmlFor="card-last4">
+              <span>Últimos 4 dígitos</span>
+            </label>
             <div className={inputWrap}>
               <input
                 className={input}
@@ -102,21 +131,45 @@ export function CardModal({ card, onClose }: CardModalProps) {
 
         <div className="grid grid-cols-2 gap-3">
           <div className={field}>
-            <label className={fieldLabel} htmlFor="card-closing"><span>Dia de fechamento</span></label>
+            <label className={fieldLabel} htmlFor="card-closing">
+              <span>Dia de fechamento</span>
+            </label>
             <div className={inputWrap}>
-              <input className={`${input} tabular-nums`} id="card-closing" type="number" min="1" max="28" value={closingDay} onChange={(e) => setClosingDay(e.target.value)} required />
+              <input
+                className={`${input} tabular-nums`}
+                id="card-closing"
+                type="number"
+                min="1"
+                max="28"
+                value={closingDay}
+                onChange={(e) => setClosingDay(e.target.value)}
+                required
+              />
             </div>
           </div>
           <div className={field}>
-            <label className={fieldLabel} htmlFor="card-due"><span>Dia de vencimento</span></label>
+            <label className={fieldLabel} htmlFor="card-due">
+              <span>Dia de vencimento</span>
+            </label>
             <div className={inputWrap}>
-              <input className={`${input} tabular-nums`} id="card-due" type="number" min="1" max="28" value={dueDay} onChange={(e) => setDueDay(e.target.value)} required />
+              <input
+                className={`${input} tabular-nums`}
+                id="card-due"
+                type="number"
+                min="1"
+                max="28"
+                value={dueDay}
+                onChange={(e) => setDueDay(e.target.value)}
+                required
+              />
             </div>
           </div>
         </div>
 
         <div className={field}>
-          <span className={fieldLabel}><span>Cor</span></span>
+          <span className={fieldLabel}>
+            <span>Cor</span>
+          </span>
           <div className="flex gap-2.5">
             {ACCOUNT_HUES.map((option) => (
               <button
@@ -132,7 +185,10 @@ export function CardModal({ card, onClose }: CardModalProps) {
         </div>
 
         {error && (
-          <div className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg" role="alert">
+          <div
+            className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg"
+            role="alert"
+          >
             {error}
           </div>
         )}
@@ -152,7 +208,9 @@ export function CardModal({ card, onClose }: CardModalProps) {
             className="flex h-10 cursor-pointer items-center gap-2 rounded-[22px] bg-accent px-4.5 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:brightness-[1.07] active:scale-[0.97] disabled:cursor-default disabled:opacity-65"
             disabled={pending}
           >
-            {pending && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+            {pending && (
+              <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            )}
             {card ? "Salvar" : "Adicionar"}
           </button>
         </div>

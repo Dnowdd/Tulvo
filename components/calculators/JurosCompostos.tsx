@@ -43,9 +43,33 @@ export function JurosCompostos({ saved }: { saved: SavedSimulationDTO[] }) {
       <section className={`${card} col-span-5`}>
         <CardLabel>Parâmetros</CardLabel>
         <div className="flex flex-col gap-5">
-          <NumberField label="Valor inicial" value={inicial} onChange={setInicial} min={0} max={200000} step={500} prefix="R$ " />
-          <NumberField label="Aporte mensal" value={mensal} onChange={setMensal} min={0} max={10000} step={50} prefix="R$ " />
-          <NumberField label="Taxa de juros (a.a.)" value={taxa} onChange={setTaxa} min={0} max={30} step={0.25} suffix=" %" />
+          <NumberField
+            label="Valor inicial"
+            value={inicial}
+            onChange={setInicial}
+            min={0}
+            max={200000}
+            step={500}
+            prefix="R$ "
+          />
+          <NumberField
+            label="Aporte mensal"
+            value={mensal}
+            onChange={setMensal}
+            min={0}
+            max={10000}
+            step={50}
+            prefix="R$ "
+          />
+          <NumberField
+            label="Taxa de juros (a.a.)"
+            value={taxa}
+            onChange={setTaxa}
+            min={0}
+            max={30}
+            step={0.25}
+            suffix=" %"
+          />
           <NumberField label="Período" value={anos} onChange={setAnos} min={1} max={40} step={1} suffix=" anos" />
         </div>
         <SimulationBar
@@ -67,7 +91,13 @@ export function JurosCompostos({ saved }: { saved: SavedSimulationDTO[] }) {
           <ResultStat label={`Valor acumulado em ${anos} anos`} value={total} big color="var(--accent-soft-text)" />
         </div>
         <div className="relative mb-4">
-          <svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block overflow-visible">
+          <svg
+            width="100%"
+            height={H}
+            viewBox={`0 0 ${W} ${H}`}
+            preserveAspectRatio="none"
+            className="block overflow-visible"
+          >
             <defs>
               <linearGradient id="jc-grad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.2" />
@@ -75,8 +105,23 @@ export function JurosCompostos({ saved }: { saved: SavedSimulationDTO[] }) {
               </linearGradient>
             </defs>
             <path d={area} fill="url(#jc-grad)" />
-            <path d={inv} fill="none" stroke="var(--faint)" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
-            <path d={tot} fill="none" stroke="var(--accent)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              d={inv}
+              fill="none"
+              stroke="var(--faint)"
+              strokeWidth="2"
+              strokeDasharray="5 5"
+              vectorEffect="non-scaling-stroke"
+            />
+            <path
+              d={tot}
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth="2.5"
+              vectorEffect="non-scaling-stroke"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
           <div className="mt-3 flex gap-4.5">
             <span className="inline-flex items-center gap-1.75 text-[12.5px] text-muted">

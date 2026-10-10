@@ -65,9 +65,10 @@ export async function getPortfolio(userId: string): Promise<PortfolioData> {
     return sum;
   });
 
-  const dayPct = history.length >= 2 && history[history.length - 2] > 0
-    ? ((total - history[history.length - 2]) / history[history.length - 2]) * 100
-    : 0;
+  const dayPct =
+    history.length >= 2 && history[history.length - 2] > 0
+      ? ((total - history[history.length - 2]) / history[history.length - 2]) * 100
+      : 0;
 
   const { start } = monthRange();
   const monthStartIso = isoDay(start);
@@ -83,7 +84,11 @@ export async function getPortfolio(userId: string): Promise<PortfolioData> {
     byClass.set(h.assetClass, (byClass.get(h.assetClass) ?? 0) + h.currentValue.toNumber());
   }
   const classes: AllocationSlice[] = [...byClass.entries()]
-    .map(([assetClass, value]) => ({ name: ASSET_CLASS_LABELS[assetClass], value, donut: ASSET_CLASS_DONUT[assetClass] }))
+    .map(([assetClass, value]) => ({
+      name: ASSET_CLASS_LABELS[assetClass],
+      value,
+      donut: ASSET_CLASS_DONUT[assetClass],
+    }))
     .sort((a, b) => b.value - a.value);
 
   const holdingDTOs: HoldingDTO[] = holdings.map((h) => {

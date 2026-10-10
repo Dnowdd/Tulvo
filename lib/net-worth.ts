@@ -65,13 +65,23 @@ function dayTs(date: Date) {
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 }
 
-export async function reconstructNetWorthHistory(userId: string, current?: NetWorthBreakdown): Promise<NetWorthPoint[]> {
+export async function reconstructNetWorthHistory(
+  userId: string,
+  current?: NetWorthBreakdown,
+): Promise<NetWorthPoint[]> {
   const breakdown = current ?? (await computeNetWorth(userId));
 
   const [txs, valuations, movements, expenses] = await Promise.all([
     prisma.transaction.findMany({ where: { userId }, select: { date: true, amount: true } }),
-    prisma.holdingValuation.findMany({ where: { holding: { is: { userId } } }, select: { holdingId: true, date: true, value: true }, orderBy: { date: "asc" } }),
-    prisma.cofrinhoMovement.findMany({ where: { cofrinho: { is: { userId } } }, select: { date: true, amount: true, kind: true } }),
+    prisma.holdingValuation.findMany({
+      where: { holding: { is: { userId } } },
+      select: { holdingId: true, date: true, value: true },
+      orderBy: { date: "asc" },
+    }),
+    prisma.cofrinhoMovement.findMany({
+      where: { cofrinho: { is: { userId } } },
+      select: { date: true, amount: true, kind: true },
+    }),
     prisma.cardExpense.findMany({ where: { userId }, select: { date: true, amount: true, paidAt: true } }),
   ]);
 
@@ -101,11 +111,16 @@ export async function reconstructNetWorthHistory(userId: string, current?: NetWo
     valByHolding.set(v.holdingId, arr);
   }
 
-  const expenseRows = expenses.map((e) => ({ ts: dayTs(e.date), amount: e.amount.toNumber(), paidTs: e.paidAt ? dayTs(e.paidAt) : null }));
+  const expenseRows = expenses.map((e) => ({
+    ts: dayTs(e.date),
+    amount: e.amount.toNumber(),
+    paidTs: e.paidAt ? dayTs(e.paidAt) : null,
+  }));
 
   let cumTx = 0;
   let cumMov = 0;
-  const points: { date: Date; total: number; accountsTotal: number; investmentsTotal: number; cardsDebt: number }[] = [];
+  const points: { date: Date; total: number; accountsTotal: number; investmentsTotal: number; cardsDebt: number }[] =
+    [];
 
   for (const d of dates) {
     cumTx += txByDate.get(d) ?? 0;

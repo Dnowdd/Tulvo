@@ -107,7 +107,9 @@ export function TopBar({ user, dateLabel, data }: { user: SessionUser; dateLabel
             {searching && results.length === 0 ? (
               <div className="px-3 py-6 text-center text-[13px] text-faint">Buscando…</div>
             ) : results.length === 0 ? (
-              <div className="px-3 py-6 text-center text-[13px] text-faint">Nada encontrado para &ldquo;{query.trim()}&rdquo;</div>
+              <div className="px-3 py-6 text-center text-[13px] text-faint">
+                Nada encontrado para &ldquo;{query.trim()}&rdquo;
+              </div>
             ) : (
               results.map((r) => (
                 <button
@@ -130,7 +132,7 @@ export function TopBar({ user, dateLabel, data }: { user: SessionUser; dateLabel
       </div>
 
       <button
-        className="inline-flex h-10 cursor-pointer items-center gap-1.75 whitespace-nowrap rounded-[22px] bg-accent pr-4 pl-3.25 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:shadow-[0_4px_14px_-4px_var(--accent)] hover:brightness-[1.07] active:scale-[0.96]"
+        className="inline-flex h-10 cursor-pointer items-center gap-1.75 rounded-[22px] bg-accent pr-4 pl-3.25 text-[13.5px] font-semibold whitespace-nowrap text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:shadow-[0_4px_14px_-4px_var(--accent)] hover:brightness-[1.07] active:scale-[0.96]"
         onClick={() => setAddOpen(true)}
       >
         <Icon name="plus" size={17} sw={2.1} />
@@ -144,7 +146,9 @@ export function TopBar({ user, dateLabel, data }: { user: SessionUser; dateLabel
       <div ref={bellRef} className="relative">
         <button className={iconBtn} onClick={() => setBellOpen((v) => !v)} title="Notificações">
           <Icon name="bell" size={18} />
-          {notifications.length > 0 && <span className="absolute top-2.25 right-2.25 size-1.75 rounded-full border-2 border-surface bg-accent" />}
+          {notifications.length > 0 && (
+            <span className="absolute top-2.25 right-2.25 size-1.75 rounded-full border-2 border-surface bg-accent" />
+          )}
         </button>
         {bellOpen && (
           <div className="absolute top-[calc(100%+8px)] right-0 z-30 w-82 rounded-field border border-border bg-surface p-1.5 shadow-popover motion-safe:animate-fade">
@@ -158,7 +162,9 @@ export function TopBar({ user, dateLabel, data }: { user: SessionUser; dateLabel
                   className="flex w-full cursor-pointer items-center gap-2.75 rounded-lg px-2.5 py-2.25 text-left transition-colors hover:bg-surface-hover"
                   onClick={() => openNotification(n.href)}
                 >
-                  <span className={`flex size-8 flex-none items-center justify-center rounded-[9px] ${n.tone === "pos" ? "bg-pos-soft text-pos" : "bg-accent-soft text-accent-soft-text"}`}>
+                  <span
+                    className={`flex size-8 flex-none items-center justify-center rounded-[9px] ${n.tone === "pos" ? "bg-pos-soft text-pos" : "bg-accent-soft text-accent-soft-text"}`}
+                  >
                     <Icon name={n.icon} size={15} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -203,7 +209,15 @@ export function TopBar({ user, dateLabel, data }: { user: SessionUser; dateLabel
         )}
       </div>
 
-      {addOpen && <TransactionModal accounts={data.accounts} categories={data.categories} cards={data.cards} cofrinhos={data.cofrinhos} onClose={() => setAddOpen(false)} />}
+      {addOpen && (
+        <TransactionModal
+          accounts={data.accounts}
+          categories={data.categories}
+          cards={data.cards}
+          cofrinhos={data.cofrinhos}
+          onClose={() => setAddOpen(false)}
+        />
+      )}
     </header>
   );
 }

@@ -88,11 +88,18 @@ export async function getReport(userId: string, period: ReportPeriodKey): Promis
 
   const [refSpend, prevSpend] = await Promise.all([categorySpend(userId, last), categorySpend(userId, prevMonth)]);
   const categoryIds = [...new Set([...refSpend.keys(), ...prevSpend.keys()])].filter((id) => id !== "—");
-  const names = await prisma.category.findMany({ where: { id: { in: categoryIds } }, select: { id: true, name: true } });
+  const names = await prisma.category.findMany({
+    where: { id: { in: categoryIds } },
+    select: { id: true, name: true },
+  });
   const nameById = new Map(names.map((c) => [c.id, c.name]));
 
   const categories: CategoryTrend[] = [...refSpend.entries()]
-    .map(([id, value]) => ({ name: id === "—" ? "Sem categoria" : nameById.get(id) ?? "Sem categoria", value, prev: prevSpend.get(id) ?? 0 }))
+    .map(([id, value]) => ({
+      name: id === "—" ? "Sem categoria" : (nameById.get(id) ?? "Sem categoria"),
+      value,
+      prev: prevSpend.get(id) ?? 0,
+    }))
     .filter((c) => c.value > 0)
     .sort((a, b) => b.value - a.value)
     .slice(0, 6);

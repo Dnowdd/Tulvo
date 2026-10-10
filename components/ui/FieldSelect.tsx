@@ -29,9 +29,7 @@ interface FieldSelectProps {
 }
 
 export function FieldSelect({ id, label, value, options, onChange, emptyLabel, required, hint }: FieldSelectProps) {
-  const allOptions: SelectOption[] = emptyLabel
-    ? [{ value: EMPTY, label: emptyLabel }, ...options]
-    : options;
+  const allOptions: SelectOption[] = emptyLabel ? [{ value: EMPTY, label: emptyLabel }, ...options] : options;
 
   const internalValue = value === "" && emptyLabel ? EMPTY : value;
   const selected = allOptions.find((o) => o.value === internalValue);
@@ -47,9 +45,7 @@ export function FieldSelect({ id, label, value, options, onChange, emptyLabel, r
         <Select.Trigger id={id} className={triggerCls}>
           <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left [&>span]:max-w-full [&>span]:truncate">
             <Select.Value />
-            {selected?.sublabel && (
-              <span className="text-[11.5px] font-normal text-faint">{selected.sublabel}</span>
-            )}
+            {selected?.sublabel && <span className="text-[11.5px] font-normal text-faint">{selected.sublabel}</span>}
           </div>
           <Select.Icon className="ml-auto shrink-0 rotate-90 text-faint">
             <Icon name="chevron" size={13} sw={2} />
@@ -60,12 +56,10 @@ export function FieldSelect({ id, label, value, options, onChange, emptyLabel, r
             <Select.Viewport className="max-h-72 py-1">
               {allOptions.map((option) => (
                 <Select.Item key={option.value} value={option.value} className={itemCls}>
-                  <span className="text-[14px] font-medium leading-snug">
+                  <span className="text-[14px] leading-snug font-medium">
                     <Select.ItemText>{option.label}</Select.ItemText>
                   </span>
-                  {option.sublabel && (
-                    <span className="text-[11.5px] text-faint">{option.sublabel}</span>
-                  )}
+                  {option.sublabel && <span className="text-[11.5px] text-faint">{option.sublabel}</span>}
                 </Select.Item>
               ))}
             </Select.Viewport>

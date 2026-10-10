@@ -13,7 +13,13 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
 }
 
-export function ConfirmDialog({ title, description, onConfirm, onClose, confirmLabel = "Excluir" }: ConfirmDialogProps) {
+export function ConfirmDialog({
+  title,
+  description,
+  onConfirm,
+  onClose,
+  confirmLabel = "Excluir",
+}: ConfirmDialogProps) {
   const descriptionId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,11 +50,32 @@ export function ConfirmDialog({ title, description, onConfirm, onClose, confirmL
         <div className="text-sm leading-relaxed text-muted">{description}</div>
         <p className="mt-3 text-xs text-faint">Esta ação não pode ser desfeita.</p>
       </div>
-      {error && <p className="mt-4 rounded-field bg-neg-soft p-3 text-sm text-neg" role="alert">{error}</p>}
+      {error && (
+        <p className="mt-4 rounded-field bg-neg-soft p-3 text-sm text-neg" role="alert">
+          {error}
+        </p>
+      )}
       <div className="mt-6 flex justify-end gap-2 border-t border-border pt-4">
-        <button data-autofocus type="button" className={`${btn} disabled:opacity-50`} disabled={pending} onClick={onClose}>Cancelar</button>
-        <button type="button" className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-neg px-4 text-[13.5px] font-semibold text-white transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60" disabled={pending} onClick={confirm}>
-          {pending ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="trash" size={15} />}
+        <button
+          data-autofocus
+          type="button"
+          className={`${btn} disabled:opacity-50`}
+          disabled={pending}
+          onClick={onClose}
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-neg px-4 text-[13.5px] font-semibold text-white transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+          disabled={pending}
+          onClick={confirm}
+        >
+          {pending ? (
+            <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          ) : (
+            <Icon name="trash" size={15} />
+          )}
           {pending ? "Excluindo…" : confirmLabel}
         </button>
       </div>

@@ -97,7 +97,10 @@ export function HoldingActionsModal({ holding, accounts, onClose }: HoldingActio
         )}
 
         {error && (
-          <div className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg" role="alert">
+          <div
+            className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg"
+            role="alert"
+          >
             {error}
           </div>
         )}
@@ -111,7 +114,9 @@ export function HoldingActionsModal({ holding, accounts, onClose }: HoldingActio
             className="flex h-10 cursor-pointer items-center gap-2 rounded-[22px] bg-accent px-4.5 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:brightness-[1.07] active:scale-[0.97] disabled:cursor-default disabled:opacity-65"
             disabled={pending}
           >
-            {pending && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+            {pending && (
+              <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            )}
             {action === "aportar" ? "Aportar" : action === "resgatar" ? "Resgatar" : "Atualizar"}
           </button>
         </div>

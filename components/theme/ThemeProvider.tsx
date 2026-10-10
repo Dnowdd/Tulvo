@@ -1,6 +1,15 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { defaultTheme, themeVars, type ThemeMode } from "@/lib/theme";
 
 interface ThemeContextValue {
@@ -19,7 +28,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const storedMode = useSyncExternalStore(
     subscribe,
     () => localStorage.getItem("mf-theme"),
-    () => null
+    () => null,
   );
   const [override, setOverride] = useState<ThemeMode | null>(null);
   const mode: ThemeMode = override ?? (storedMode === "dark" ? "dark" : defaultTheme.mode);

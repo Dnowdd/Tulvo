@@ -49,22 +49,36 @@ export function SettleDebtModal({ debt, accounts, onClose }: SettleDebtModalProp
         </div>
 
         <div className={field}>
-          <label className={fieldLabel} htmlFor="settle-account"><span>{receiving ? "Creditar na conta (opcional)" : "Debitar da conta (opcional)"}</span></label>
+          <label className={fieldLabel} htmlFor="settle-account">
+            <span>{receiving ? "Creditar na conta (opcional)" : "Debitar da conta (opcional)"}</span>
+          </label>
           <div className={inputWrap}>
-            <select className={`${input} cursor-pointer appearance-none`} id="settle-account" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+            <select
+              className={`${input} cursor-pointer appearance-none`}
+              id="settle-account"
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
+            >
               <option value="">Só marcar como {receiving ? "recebido" : "pago"}</option>
               {accounts.map((account) => (
-                <option key={account.id} value={account.id}>{account.name}</option>
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                </option>
               ))}
             </select>
           </div>
           <span className="text-[11.5px] text-faint">
-            {accountId ? `Lança uma movimentação ${receiving ? "de entrada" : "de saída"} na conta.` : "Não movimenta nenhuma conta."}
+            {accountId
+              ? `Lança uma movimentação ${receiving ? "de entrada" : "de saída"} na conta.`
+              : "Não movimenta nenhuma conta."}
           </span>
         </div>
 
         {error && (
-          <div className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg" role="alert">
+          <div
+            className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg"
+            role="alert"
+          >
             {error}
           </div>
         )}
@@ -78,7 +92,9 @@ export function SettleDebtModal({ debt, accounts, onClose }: SettleDebtModalProp
             className="flex h-10 cursor-pointer items-center gap-2 rounded-[22px] bg-accent px-4.5 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:brightness-[1.07] active:scale-[0.97] disabled:cursor-default disabled:opacity-65"
             disabled={pending}
           >
-            {pending && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+            {pending && (
+              <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            )}
             Confirmar
           </button>
         </div>

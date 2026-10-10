@@ -20,11 +20,7 @@ interface ExtratoSearchParams {
   mes?: string;
 }
 
-export default async function ExtratoPage({
-  searchParams,
-}: {
-  searchParams: Promise<ExtratoSearchParams>;
-}) {
+export default async function ExtratoPage({ searchParams }: { searchParams: Promise<ExtratoSearchParams> }) {
   const user = await requireUser();
   const params = await searchParams;
   const filters: StatementFilters = {

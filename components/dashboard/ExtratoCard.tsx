@@ -15,7 +15,9 @@ interface ExtratoCardProps {
 export function ExtratoCard({ recent }: ExtratoCardProps) {
   return (
     <section className={`${card} col-span-12`}>
-      <CardLabel action="Ver extrato completo" href="/extrato">Extrato recente</CardLabel>
+      <CardLabel action="Ver extrato completo" href="/extrato">
+        Extrato recente
+      </CardLabel>
       {recent.length === 0 ? (
         <div className="py-10 text-center text-[13px] text-faint">
           Nenhum lançamento ainda — registre o primeiro no Extrato
@@ -38,9 +40,19 @@ export function ExtratoCard({ recent }: ExtratoCardProps) {
                 <div className="flex min-w-0 items-center gap-3">
                   <span
                     className={txIco}
-                    style={{ color: tx.kind === "ENTRADA" ? "var(--pos)" : tx.kind === "MOVIMENTACAO" ? "var(--accent)" : "var(--muted)" }}
+                    style={{
+                      color:
+                        tx.kind === "ENTRADA"
+                          ? "var(--pos)"
+                          : tx.kind === "MOVIMENTACAO"
+                            ? "var(--accent)"
+                            : "var(--muted)",
+                    }}
                   >
-                    <Icon name={tx.kind === "ENTRADA" ? "arrow" : tx.kind === "MOVIMENTACAO" ? "trend" : "card"} size={15} />
+                    <Icon
+                      name={tx.kind === "ENTRADA" ? "arrow" : tx.kind === "MOVIMENTACAO" ? "trend" : "card"}
+                      size={15}
+                    />
                   </span>
                   <span className="truncate text-sm font-semibold text-text">{tx.description}</span>
                 </div>
@@ -51,7 +63,12 @@ export function ExtratoCard({ recent }: ExtratoCardProps) {
                 <span className="truncate text-[13px] text-muted">{tx.accountName}</span>
                 <span className={`${num} text-[13px] text-faint`}>{tx.dayLabel}</span>
                 <span className="text-right">
-                  <Money value={tx.amount} size={14} weight={650} color={tx.amount > 0 ? "var(--pos)" : "var(--text)"} />
+                  <Money
+                    value={tx.amount}
+                    size={14}
+                    weight={650}
+                    color={tx.amount > 0 ? "var(--pos)" : "var(--text)"}
+                  />
                 </span>
               </div>
             ))}

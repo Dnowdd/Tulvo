@@ -13,7 +13,9 @@ interface CartoesCardProps {
 export function CartoesCard({ cards }: CartoesCardProps) {
   return (
     <section className={`${cardCls} col-span-4`}>
-      <CardLabel action="Gerenciar" href="/cartoes">Cartões de crédito</CardLabel>
+      <CardLabel action="Gerenciar" href="/cartoes">
+        Cartões de crédito
+      </CardLabel>
       {cards.length === 0 ? (
         <div className="flex flex-1 items-center justify-center text-center text-[13px] text-faint">
           Nenhum cartão cadastrado ainda

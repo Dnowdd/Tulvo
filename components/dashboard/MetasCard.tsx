@@ -21,7 +21,9 @@ export function MetasCard({ goals, cofrinhos }: MetasCardProps) {
   if (!hasGoals && !hasCofrinhos) {
     return (
       <section className={`${card} col-span-7`}>
-        <CardLabel action="Nova meta" href="/metas">Metas &amp; cofrinhos</CardLabel>
+        <CardLabel action="Nova meta" href="/metas">
+          Metas &amp; cofrinhos
+        </CardLabel>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-6 text-center">
           <div className={emptyIc}>
             <Icon name="target" size={26} sw={1.8} />
@@ -39,7 +41,9 @@ export function MetasCard({ goals, cofrinhos }: MetasCardProps) {
 
   return (
     <section className={`${card} col-span-7`}>
-      <CardLabel action="Nova meta" href="/metas">Metas &amp; cofrinhos</CardLabel>
+      <CardLabel action="Nova meta" href="/metas">
+        Metas &amp; cofrinhos
+      </CardLabel>
 
       {hasGoals ? (
         <div className="flex flex-col gap-px">
@@ -47,14 +51,20 @@ export function MetasCard({ goals, cofrinhos }: MetasCardProps) {
             <Link className={row} key={goal.id} href="/metas">
               <div className="relative shrink-0">
                 <Ring pct={goal.pct} size={38} thickness={4.5} />
-                <span className={`${num} absolute inset-0 flex items-center justify-center text-[10px] font-bold text-text`}>
+                <span
+                  className={`${num} absolute inset-0 flex items-center justify-center text-[10px] font-bold text-text`}
+                >
                   {Math.round(goal.pct)}%
                 </span>
               </div>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13.5px] font-semibold text-text">{goal.name}</div>
                 <div className="text-[11.5px] text-faint">
-                  {goal.done ? "Concluída" : goal.monthsLeft != null ? `Faltam ${goal.monthsLeft} ${goal.monthsLeft === 1 ? "mês" : "meses"}` : "Sem aporte definido"}
+                  {goal.done
+                    ? "Concluída"
+                    : goal.monthsLeft != null
+                      ? `Faltam ${goal.monthsLeft} ${goal.monthsLeft === 1 ? "mês" : "meses"}`
+                      : "Sem aporte definido"}
                 </div>
               </div>
               <div className="text-right">
@@ -65,7 +75,9 @@ export function MetasCard({ goals, cofrinhos }: MetasCardProps) {
           ))}
         </div>
       ) : (
-        <div className="flex flex-1 items-center text-[13px] text-muted">Você ainda não definiu metas — comece pelos cofrinhos.</div>
+        <div className="flex flex-1 items-center text-[13px] text-muted">
+          Você ainda não definiu metas — comece pelos cofrinhos.
+        </div>
       )}
 
       {hasCofrinhos && (
@@ -75,7 +87,10 @@ export function MetasCard({ goals, cofrinhos }: MetasCardProps) {
           </span>
           <div className="min-w-0 flex-1">
             <div className="text-[13.5px] font-semibold text-text">Cofrinhos</div>
-            <div className="text-[11.5px] text-faint">{cofrinhos.cofrinhos.length} {cofrinhos.cofrinhos.length === 1 ? "reserva" : "reservas"} · rendendo 100% do CDI</div>
+            <div className="text-[11.5px] text-faint">
+              {cofrinhos.cofrinhos.length} {cofrinhos.cofrinhos.length === 1 ? "reserva" : "reservas"} · rendendo 100%
+              do CDI
+            </div>
           </div>
           <Money value={cofrinhos.total} size={14} weight={650} />
         </Link>

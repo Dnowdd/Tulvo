@@ -8,11 +8,7 @@ export const metadata: Metadata = {
   title: "Relatórios",
 };
 
-export default async function RelatoriosPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ periodo?: string }>;
-}) {
+export default async function RelatoriosPage({ searchParams }: { searchParams: Promise<{ periodo?: string }> }) {
   const user = await requireUser();
   const period = parseReportPeriod((await searchParams).periodo);
   const data = await getReport(user.id, period);

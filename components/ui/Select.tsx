@@ -17,8 +17,7 @@ interface SelectProps {
 
 const EMPTY = "__all__";
 
-const normalize = (option: SelectOption) =>
-  typeof option === "string" ? { value: option, label: option } : option;
+const normalize = (option: SelectOption) => (typeof option === "string" ? { value: option, label: option } : option);
 
 const contentCls =
   "z-[300] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-field border border-border bg-surface shadow-popover";
@@ -32,11 +31,16 @@ export function Select({ value, options, onChange, icon, label, className = "", 
 
   return (
     <RadixSelect.Root value={value || EMPTY} onValueChange={(next) => onChange(next === EMPTY ? "" : next)}>
-      <RadixSelect.Trigger aria-label={label} className={`relative inline-flex h-9.5 min-w-0 cursor-pointer items-center gap-2 rounded-field border border-border bg-surface px-3.25 pr-8.5 text-[13px] font-medium text-text outline-none transition-colors hover:border-border-strong hover:bg-surface-hover focus:border-accent focus:ring-2 focus:ring-accent-soft data-[state=open]:border-border-strong data-[state=open]:bg-surface-hover [&>span:first-of-type]:truncate ${className}`}>
+      <RadixSelect.Trigger
+        aria-label={label}
+        className={`relative inline-flex h-9.5 min-w-0 cursor-pointer items-center gap-2 rounded-field border border-border bg-surface px-3.25 pr-8.5 text-[13px] font-medium text-text transition-colors outline-none hover:border-border-strong hover:bg-surface-hover focus:border-accent focus:ring-2 focus:ring-accent-soft data-[state=open]:border-border-strong data-[state=open]:bg-surface-hover [&>span:first-of-type]:truncate ${className}`}
+      >
         {icon && <Icon name={icon} size={15} />}
         <span className="flex min-w-0 flex-1 flex-col items-start text-left leading-tight [&>span]:max-w-full [&>span]:truncate">
           <RadixSelect.Value />
-          {showSublabel && selected?.sublabel && <span className="text-[10px] font-normal text-faint">{selected.sublabel}</span>}
+          {showSublabel && selected?.sublabel && (
+            <span className="text-[10px] font-normal text-faint">{selected.sublabel}</span>
+          )}
         </span>
         <RadixSelect.Icon className="pointer-events-none absolute right-2.75 rotate-90 text-faint">
           <Icon name="chevron" size={13} sw={2} />
@@ -50,9 +54,7 @@ export function Select({ value, options, onChange, icon, label, className = "", 
                 <span className="leading-snug">
                   <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
                 </span>
-                {option.sublabel && (
-                  <span className="text-[11.5px] font-normal text-faint">{option.sublabel}</span>
-                )}
+                {option.sublabel && <span className="text-[11.5px] font-normal text-faint">{option.sublabel}</span>}
               </RadixSelect.Item>
             ))}
           </RadixSelect.Viewport>

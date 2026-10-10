@@ -69,7 +69,12 @@ export function DebtModal({ debt, onClose }: DebtModalProps) {
     return (
       <ConfirmDialog
         title="Excluir dívida?"
-        description={<>A dívida de {debt.counterpart} será excluída. {debt.settled && "A baixa lançada na conta também será revertida. "}</>}
+        description={
+          <>
+            A dívida de {debt.counterpart} será excluída.{" "}
+            {debt.settled && "A baixa lançada na conta também será revertida. "}
+          </>
+        }
         onClose={() => setConfirmDelete(false)}
         onConfirm={async () => {
           await deleteDebt(debt.id);
@@ -86,31 +91,61 @@ export function DebtModal({ debt, onClose }: DebtModalProps) {
         <Segmented value={kind} options={kindOptions} onChange={setKind} />
 
         <div className={field}>
-          <label className={fieldLabel} htmlFor="debt-counterpart"><span>{kind === "A_RECEBER" ? "Quem te deve" : "A quem você deve"}</span></label>
+          <label className={fieldLabel} htmlFor="debt-counterpart">
+            <span>{kind === "A_RECEBER" ? "Quem te deve" : "A quem você deve"}</span>
+          </label>
           <div className={inputWrap}>
-            <input className={input} id="debt-counterpart" placeholder="Ex.: João (empréstimo)" value={counterpart} onChange={(e) => setCounterpart(e.target.value)} required maxLength={60} />
+            <input
+              className={input}
+              id="debt-counterpart"
+              placeholder="Ex.: João (empréstimo)"
+              value={counterpart}
+              onChange={(e) => setCounterpart(e.target.value)}
+              required
+              maxLength={60}
+            />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <CurrencyInput id="debt-amount" label="Valor" value={amount} onValueChange={setAmount} min={0.01} required />
           <div className={field}>
-            <label className={fieldLabel} htmlFor="debt-due"><span>Vencimento (opcional)</span></label>
+            <label className={fieldLabel} htmlFor="debt-due">
+              <span>Vencimento (opcional)</span>
+            </label>
             <div className={inputWrap}>
-              <input className={input} id="debt-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <input
+                className={input}
+                id="debt-due"
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
             </div>
           </div>
         </div>
 
         <div className={field}>
-          <label className={fieldLabel} htmlFor="debt-desc"><span>Observação (opcional)</span></label>
+          <label className={fieldLabel} htmlFor="debt-desc">
+            <span>Observação (opcional)</span>
+          </label>
           <div className={inputWrap}>
-            <input className={input} id="debt-desc" placeholder="Detalhes da dívida" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={120} />
+            <input
+              className={input}
+              id="debt-desc"
+              placeholder="Detalhes da dívida"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              maxLength={120}
+            />
           </div>
         </div>
 
         {error && (
-          <div className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg" role="alert">
+          <div
+            className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg"
+            role="alert"
+          >
             {error}
           </div>
         )}
@@ -130,7 +165,9 @@ export function DebtModal({ debt, onClose }: DebtModalProps) {
             className="flex h-10 cursor-pointer items-center gap-2 rounded-[22px] bg-accent px-4.5 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:brightness-[1.07] active:scale-[0.97] disabled:cursor-default disabled:opacity-65"
             disabled={pending}
           >
-            {pending && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+            {pending && (
+              <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            )}
             {debt ? "Salvar" : "Adicionar"}
           </button>
         </div>

@@ -32,7 +32,15 @@ function dateLabel() {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-export function AppShell({ user, data, children }: { user: { name: string; email: string }; data: ShellData; children: ReactNode }) {
+export function AppShell({
+  user,
+  data,
+  children,
+}: {
+  user: { name: string; email: string };
+  data: ShellData;
+  children: ReactNode;
+}) {
   const sessionUser = buildUser(user);
   return (
     <div className="flex h-full min-h-0">

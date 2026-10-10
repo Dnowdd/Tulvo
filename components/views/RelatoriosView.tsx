@@ -67,7 +67,11 @@ export function RelatoriosView({ data, period }: RelatoriosViewProps) {
             CSV
           </button>
           <button className={btn} onClick={handlePdf} disabled={!hasData || pdfBusy}>
-            {pdfBusy ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="bars" size={16} />}
+            {pdfBusy ? (
+              <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            ) : (
+              <Icon name="bars" size={16} />
+            )}
             PDF
           </button>
         </span>

@@ -6,16 +6,22 @@ import ts from "typescript";
 
 function loadModule(path, dependencies = {}) {
   const source = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } });
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  });
   const exports = {};
-  vm.runInNewContext(outputText, {
-    exports,
-    require(name) {
-      if (!(name in dependencies)) throw new Error(`Unexpected dependency: ${name}`);
-      return dependencies[name];
+  vm.runInNewContext(
+    outputText,
+    {
+      exports,
+      require(name) {
+        if (!(name in dependencies)) throw new Error(`Unexpected dependency: ${name}`);
+        return dependencies[name];
+      },
+      Date,
     },
-    Date,
-  }, { filename: path });
+    { filename: path },
+  );
   return exports;
 }
 
@@ -23,37 +29,122 @@ const types = loadModule("lib/cofrinho-types.ts");
 const dates = loadModule("lib/dates.ts");
 const decimal = (value) => ({ toNumber: () => value });
 const rounded = (value) => Math.round(value * 100) / 100;
-const apply = (value, update) => typeof update === "number" ? update : rounded(value + (update.increment ?? 0) - (typeof update.decrement === "object" ? update.decrement.toNumber() : update.decrement ?? 0));
+const apply = (value, update) =>
+  typeof update === "number"
+    ? update
+    : rounded(
+        value +
+          (update.increment ?? 0) -
+          (typeof update.decrement === "object" ? update.decrement.toNumber() : (update.decrement ?? 0)),
+      );
 
-function setup({ balance = 100, grossOffset = 0, accountBalance = 1000, movements = [], owner = "user", fail = null } = {}) {
-  let state = { box: { id: "box", userId: owner, name: "Reserva", balance, grossOffset, archivedAt: null }, account: { id: "account", userId: "user", balance: accountBalance, archivedAt: null }, movements, transactions: movements.filter((row) => row.transactionId).map((row) => ({ id: row.transactionId, accountId: "account", userId: owner, amount: -types.cofrinhoMovementDelta(row.kind, row.amount) })) };
+function setup({
+  balance = 100,
+  grossOffset = 0,
+  accountBalance = 1000,
+  movements = [],
+  owner = "user",
+  fail = null,
+} = {}) {
+  let state = {
+    box: { id: "box", userId: owner, name: "Reserva", balance, grossOffset, archivedAt: null },
+    account: { id: "account", userId: "user", balance: accountBalance, archivedAt: null },
+    movements,
+    transactions: movements
+      .filter((row) => row.transactionId)
+      .map((row) => ({
+        id: row.transactionId,
+        accountId: "account",
+        userId: owner,
+        amount: -types.cofrinhoMovementDelta(row.kind, row.amount),
+      })),
+  };
   const prisma = {
     async $transaction(callback, options) {
       if (fail === "conflict") throw { code: "P2034" };
       const draft = structuredClone(state);
-      const check = (row, where) => row && (!where.id || where.id === row.id) && (!where.userId || where.userId === row.userId) && (!Object.hasOwn(where, "archivedAt") || row.archivedAt === where.archivedAt);
-      const hydrate = (row) => row ? { ...row, ...(Object.hasOwn(row, "balance") ? { balance: decimal(row.balance) } : {}), ...(Object.hasOwn(row, "grossOffset") ? { grossOffset: decimal(row.grossOffset) } : {}), ...(Object.hasOwn(row, "amount") ? { amount: decimal(row.amount) } : {}) } : null;
+      const check = (row, where) =>
+        row &&
+        (!where.id || where.id === row.id) &&
+        (!where.userId || where.userId === row.userId) &&
+        (!Object.hasOwn(where, "archivedAt") || row.archivedAt === where.archivedAt);
+      const hydrate = (row) =>
+        row
+          ? {
+              ...row,
+              ...(Object.hasOwn(row, "balance") ? { balance: decimal(row.balance) } : {}),
+              ...(Object.hasOwn(row, "grossOffset") ? { grossOffset: decimal(row.grossOffset) } : {}),
+              ...(Object.hasOwn(row, "amount") ? { amount: decimal(row.amount) } : {}),
+            }
+          : null;
       const tx = {
         cofrinho: {
-          async findFirst({ where }) { return check(draft.box, where) ? hydrate(draft.box) : null; },
-          async update({ data }) { if (data.balance !== undefined) draft.box.balance = apply(draft.box.balance, data.balance); if (data.grossOffset !== undefined) draft.box.grossOffset = data.grossOffset; if (data.archivedAt) draft.box.archivedAt = data.archivedAt; },
+          async findFirst({ where }) {
+            return check(draft.box, where) ? hydrate(draft.box) : null;
+          },
+          async update({ data }) {
+            if (data.balance !== undefined) draft.box.balance = apply(draft.box.balance, data.balance);
+            if (data.grossOffset !== undefined) draft.box.grossOffset = data.grossOffset;
+            if (data.archivedAt) draft.box.archivedAt = data.archivedAt;
+          },
         },
         bankAccount: {
-          async findFirst({ where }) { return check(draft.account, where) ? hydrate(draft.account) : null; },
-          async update({ data }) { if (fail === "account") throw new Error("Conta indisponível"); draft.account.balance = apply(draft.account.balance, data.balance); },
+          async findFirst({ where }) {
+            return check(draft.account, where) ? hydrate(draft.account) : null;
+          },
+          async update({ data }) {
+            if (fail === "account") throw new Error("Conta indisponível");
+            draft.account.balance = apply(draft.account.balance, data.balance);
+          },
         },
         cofrinhoMovement: {
-          async findFirst({ where }) { return check(draft.box, where.cofrinho) ? hydrate(draft.movements.find((row) => row.id === where.id)) : null; },
-          async create({ data }) { if (fail === "movement") throw new Error("Falha no movimento"); const row = { id: `m${draft.movements.length + 1}`, transactionId: null, ...data }; draft.movements.push(row); return row; },
-          async update({ where, data }) { Object.assign(draft.movements.find((row) => row.id === where.id), data); },
-          async delete({ where }) { draft.movements = draft.movements.filter((row) => row.id !== where.id); },
+          async findFirst({ where }) {
+            return check(draft.box, where.cofrinho)
+              ? hydrate(draft.movements.find((row) => row.id === where.id))
+              : null;
+          },
+          async create({ data }) {
+            if (fail === "movement") throw new Error("Falha no movimento");
+            const row = { id: `m${draft.movements.length + 1}`, transactionId: null, ...data };
+            draft.movements.push(row);
+            return row;
+          },
+          async update({ where, data }) {
+            Object.assign(
+              draft.movements.find((row) => row.id === where.id),
+              data,
+            );
+          },
+          async delete({ where }) {
+            draft.movements = draft.movements.filter((row) => row.id !== where.id);
+          },
         },
         transaction: {
-          async create({ data }) { const row = { id: `t${draft.transactions.length + 1}`, ...data }; draft.transactions.push(row); return row; },
-          async findUnique({ where }) { return hydrate(draft.transactions.find((row) => row.id === where.id)); },
-          async findFirst({ where }) { const row = draft.transactions.find((row) => check(row, where)); return row ? { ...hydrate(row), cofrinhoMovement: draft.movements.find((movement) => movement.transactionId === row.id) ?? null } : null; },
-          async update({ where, data }) { const row = draft.transactions.find((row) => row.id === where.id); row.amount = apply(row.amount, data.amount); row.date = data.date; },
-          async delete({ where }) { draft.transactions = draft.transactions.filter((row) => row.id !== where.id); },
+          async create({ data }) {
+            const row = { id: `t${draft.transactions.length + 1}`, ...data };
+            draft.transactions.push(row);
+            return row;
+          },
+          async findUnique({ where }) {
+            return hydrate(draft.transactions.find((row) => row.id === where.id));
+          },
+          async findFirst({ where }) {
+            const row = draft.transactions.find((row) => check(row, where));
+            return row
+              ? {
+                  ...hydrate(row),
+                  cofrinhoMovement: draft.movements.find((movement) => movement.transactionId === row.id) ?? null,
+                }
+              : null;
+          },
+          async update({ where, data }) {
+            const row = draft.transactions.find((row) => row.id === where.id);
+            row.amount = apply(row.amount, data.amount);
+            row.date = data.date;
+          },
+          async delete({ where }) {
+            draft.transactions = draft.transactions.filter((row) => row.id !== where.id);
+          },
         },
       };
       const result = await callback(tx);
@@ -72,12 +163,23 @@ function setup({ balance = 100, grossOffset = 0, accountBalance = 1000, movement
   };
   return {
     actions: loadModule("lib/actions/cofrinhos.ts", dependencies),
-    transactions: loadModule("lib/actions/transactions.ts", { ...dependencies, "node:crypto": {}, "@/lib/transactions": {} }),
+    transactions: loadModule("lib/actions/transactions.ts", {
+      ...dependencies,
+      "node:crypto": {},
+      "@/lib/transactions": {},
+    }),
     state: () => state,
   };
 }
 
-const movement = (kind, amount, linked = false) => ({ id: "movement", cofrinhoId: "box", kind, amount, transactionId: linked ? "linked" : null, date: "2026-10-09" });
+const movement = (kind, amount, linked = false) => ({
+  id: "movement",
+  cofrinhoId: "box",
+  kind,
+  amount,
+  transactionId: linked ? "linked" : null,
+  date: "2026-10-09",
+});
 const day = "2026-10-09";
 
 test("rendimento só aumenta o cofrinho e fica separado de transferências", async () => {
@@ -192,8 +294,10 @@ test("resgate, edição e exclusão não podem deixar saldo negativo", async () 
 
 test("valida datas reais e valores finitos antes de gravar", async () => {
   const { actions, state } = setup();
-  for (const date of ["2026-02-30", "2026-13-01", "inválida", ""]) await assert.rejects(actions.recordCofrinhoYield("box", 10, date), /Data inválida/);
-  for (const amount of [NaN, Infinity, 0, -1, 0.001]) await assert.rejects(actions.recordCofrinhoYield("box", amount, day), /inválido/);
+  for (const date of ["2026-02-30", "2026-13-01", "inválida", ""])
+    await assert.rejects(actions.recordCofrinhoYield("box", 10, date), /Data inválida/);
+  for (const amount of [NaN, Infinity, 0, -1, 0.001])
+    await assert.rejects(actions.recordCofrinhoYield("box", amount, day), /inválido/);
   assert.equal(state().movements.length, 0);
 });
 
@@ -226,7 +330,17 @@ test("conflito serializável pede atualização sem repetir gravação", async (
 test("extrato genérico não edita nem exclui transferência de cofrinho", async () => {
   const { transactions, state } = setup({ movements: [movement("GUARDAR", 10, true)] });
   await assert.rejects(transactions.deleteTransaction("linked"), /extrato do cofrinho/);
-  await assert.rejects(transactions.updateTransaction("linked", { accountId: "account", categoryId: "", description: "Tentativa", kind: "ENTRADA", amount: 50, date: day }), /extrato do cofrinho/);
+  await assert.rejects(
+    transactions.updateTransaction("linked", {
+      accountId: "account",
+      categoryId: "",
+      description: "Tentativa",
+      kind: "ENTRADA",
+      amount: 50,
+      date: day,
+    }),
+    /extrato do cofrinho/,
+  );
   assert.equal(state().transactions.length, 1);
   assert.equal(state().account.balance, 1000);
 });
@@ -240,29 +354,78 @@ test("arquivamento exige saldo zerado", async () => {
 });
 
 test("extrato reconstrói saldos com ajustes assinados e saldo legado", async () => {
-  const movements = [movement("AJUSTE", -5), movement("RENDIMENTO", 3), movement("RESGATAR", 8), movement("GUARDAR", 20)].map((row) => ({ ...row, amount: decimal(row.amount), date: new Date(day) }));
+  const movements = [
+    movement("AJUSTE", -5),
+    movement("RENDIMENTO", 3),
+    movement("RESGATAR", 8),
+    movement("GUARDAR", 20),
+  ].map((row) => ({ ...row, amount: decimal(row.amount), date: new Date(day) }));
   const data = loadModule("lib/cofrinhos.ts", {
     "@/lib/cofrinho-types": types,
     "@/lib/dates": dates,
-    "@/lib/prisma": { prisma: { async $transaction(callback, options) { assert.equal(options.isolationLevel, "RepeatableRead"); return callback(this); }, cofrinho: { async findFirst({ where, select }) { assert.equal(where.userId, "user"); assert.equal(select.movements.orderBy.length, 3); return { balance: decimal(110), movements }; } } } },
+    "@/lib/prisma": {
+      prisma: {
+        async $transaction(callback, options) {
+          assert.equal(options.isolationLevel, "RepeatableRead");
+          return callback(this);
+        },
+        cofrinho: {
+          async findFirst({ where, select }) {
+            assert.equal(where.userId, "user");
+            assert.equal(select.movements.orderBy.length, 3);
+            return { balance: decimal(110), movements };
+          },
+        },
+      },
+    },
   });
   const rows = await data.getCofrinhoMovements("box", "user");
-  assert.deepEqual(Array.from(rows, (row) => row.balanceAfter), [110, 115, 112, 120]);
+  assert.deepEqual(
+    Array.from(rows, (row) => row.balanceAfter),
+    [110, 115, 112, 120],
+  );
 });
 
 test("resumo usa rendimentos reais e não conta ajustes positivos como rendimento", async () => {
   const data = loadModule("lib/cofrinhos.ts", {
     "@/lib/cofrinho-types": types,
     "@/lib/dates": dates,
-    "@/lib/prisma": { prisma: {
-      async $transaction(callback, options) { assert.equal(options.isolationLevel, "RepeatableRead"); return callback(this); },
-      cofrinho: { async findMany({ where }) { assert.equal(where.userId, "user"); assert.equal(where.archivedAt, null); return [{ id: "box", name: "Reserva", balance: decimal(150), grossOffset: decimal(12.5), target: decimal(1000), goal: null, icon: "coin", hue: 256 }]; } },
-      cofrinhoMovement: { async groupBy({ where }) { assert.equal(where.kind, undefined); return [
-        { cofrinhoId: "box", kind: "GUARDAR", _sum: { amount: decimal(100) }, _count: { _all: 1 } },
-        { cofrinhoId: "box", kind: "RENDIMENTO", _sum: { amount: decimal(5) }, _count: { _all: 2 } },
-        { cofrinhoId: "box", kind: "AJUSTE", _sum: { amount: decimal(45) }, _count: { _all: 1 } },
-      ]; } },
-    } },
+    "@/lib/prisma": {
+      prisma: {
+        async $transaction(callback, options) {
+          assert.equal(options.isolationLevel, "RepeatableRead");
+          return callback(this);
+        },
+        cofrinho: {
+          async findMany({ where }) {
+            assert.equal(where.userId, "user");
+            assert.equal(where.archivedAt, null);
+            return [
+              {
+                id: "box",
+                name: "Reserva",
+                balance: decimal(150),
+                grossOffset: decimal(12.5),
+                target: decimal(1000),
+                goal: null,
+                icon: "coin",
+                hue: 256,
+              },
+            ];
+          },
+        },
+        cofrinhoMovement: {
+          async groupBy({ where }) {
+            assert.equal(where.kind, undefined);
+            return [
+              { cofrinhoId: "box", kind: "GUARDAR", _sum: { amount: decimal(100) }, _count: { _all: 1 } },
+              { cofrinhoId: "box", kind: "RENDIMENTO", _sum: { amount: decimal(5) }, _count: { _all: 2 } },
+              { cofrinhoId: "box", kind: "AJUSTE", _sum: { amount: decimal(45) }, _count: { _all: 1 } },
+            ];
+          },
+        },
+      },
+    },
   });
   const summary = await data.getCofrinhos("user");
   assert.equal(summary.total, 150);

@@ -18,9 +18,11 @@ export interface DebtInput {
 function parseInput(input: DebtInput) {
   if (!Object.values(DebtKind).includes(input.kind)) throw new Error("Tipo de dívida inválido.");
   const counterpart = input.counterpart.trim();
-  if (!counterpart || counterpart.length > 60) throw new Error("Informe quem deve / a quem você deve (até 60 caracteres).");
+  if (!counterpart || counterpart.length > 60)
+    throw new Error("Informe quem deve / a quem você deve (até 60 caracteres).");
   const description = input.description.trim().slice(0, 120) || null;
-  if (!Number.isFinite(input.amount) || input.amount <= 0 || input.amount > 999_999_999) throw new Error("Valor inválido.");
+  if (!Number.isFinite(input.amount) || input.amount <= 0 || input.amount > 999_999_999)
+    throw new Error("Valor inválido.");
   const amount = Math.round(input.amount * 100) / 100;
   const dueDate = input.dueDate ? parseDay(input.dueDate) : null;
   return { kind: input.kind, counterpart, description, amount, dueDate };
@@ -57,7 +59,10 @@ export async function settleDebt(id: string, accountId: string | null) {
 
     let settleTransactionId: string | null = null;
     if (accountId) {
-      const account = await tx.bankAccount.findFirst({ where: { id: accountId, userId: user.id, archivedAt: null }, select: { id: true } });
+      const account = await tx.bankAccount.findFirst({
+        where: { id: accountId, userId: user.id, archivedAt: null },
+        select: { id: true },
+      });
       if (!account) throw new Error("Conta não encontrada.");
       const signed = debt.kind === "A_RECEBER" ? debt.amount.toNumber() : -debt.amount.toNumber();
       const created = await tx.transaction.create({

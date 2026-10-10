@@ -43,10 +43,22 @@ export async function searchEntities(query: string): Promise<SearchResult[]> {
     });
   }
   for (const account of accounts) {
-    results.push({ id: `acc-${account.id}`, icon: "wallet", title: account.name, sub: `Conta · ${account.bank}`, href: "/contas" });
+    results.push({
+      id: `acc-${account.id}`,
+      icon: "wallet",
+      title: account.name,
+      sub: `Conta · ${account.bank}`,
+      href: "/contas",
+    });
   }
   for (const card of cards) {
-    results.push({ id: `card-${card.id}`, icon: "card", title: card.name, sub: `Cartão · ${card.brand}`, href: "/cartoes" });
+    results.push({
+      id: `card-${card.id}`,
+      icon: "card",
+      title: card.name,
+      sub: `Cartão · ${card.brand}`,
+      href: "/cartoes",
+    });
   }
 
   return results;

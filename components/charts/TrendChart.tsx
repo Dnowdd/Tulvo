@@ -44,7 +44,13 @@ export function TrendChart({ data, height = 104, padY = 10 }: TrendChartProps) {
       onMouseMove={onMove}
       onMouseLeave={() => setHover(null)}
     >
-      <svg width="100%" height={height} viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" className="block overflow-visible">
+      <svg
+        width="100%"
+        height={height}
+        viewBox={`0 0 ${W} ${height}`}
+        preserveAspectRatio="none"
+        className="block overflow-visible"
+      >
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" style={{ stopColor: "var(--accent)", stopOpacity: "var(--chart-fill-top)" }} />
@@ -52,7 +58,15 @@ export function TrendChart({ data, height = 104, padY = 10 }: TrendChartProps) {
           </linearGradient>
         </defs>
         <path d={area} fill={`url(#${gid})`} />
-        <path d={dPath} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        <path
+          d={dPath}
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
       </svg>
       {hover == null && (
         <div
@@ -62,7 +76,10 @@ export function TrendChart({ data, height = 104, padY = 10 }: TrendChartProps) {
       )}
       {hover != null && (
         <>
-          <div className="pointer-events-none absolute top-0 w-px bg-accent opacity-40" style={{ left: `${hx}%`, height }} />
+          <div
+            className="pointer-events-none absolute top-0 w-px bg-accent opacity-40"
+            style={{ left: `${hx}%`, height }}
+          />
           <div
             className="absolute size-2.75 -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.5px] border-accent bg-surface shadow-card"
             style={{ left: `${hx}%`, top: hy }}

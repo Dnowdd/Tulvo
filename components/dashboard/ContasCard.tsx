@@ -12,7 +12,9 @@ interface ContasCardProps {
 export function ContasCard({ accounts }: ContasCardProps) {
   return (
     <section className={`${card} col-span-4`}>
-      <CardLabel action="Ver todas" href="/contas">Contas</CardLabel>
+      <CardLabel action="Ver todas" href="/contas">
+        Contas
+      </CardLabel>
       {accounts.length === 0 ? (
         <div className="flex flex-1 items-center justify-center text-center text-[13px] text-faint">
           Nenhuma conta cadastrada ainda

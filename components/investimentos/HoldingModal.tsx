@@ -54,7 +54,8 @@ export function HoldingModal({ holding, onClose }: HoldingModalProps) {
 
   const handleArchive = () => {
     if (!holding || pending) return;
-    if (!window.confirm(`Arquivar o ativo "${holding.name}"? Ele some da carteira, mas o histórico fica guardado.`)) return;
+    if (!window.confirm(`Arquivar o ativo "${holding.name}"? Ele some da carteira, mas o histórico fica guardado.`))
+      return;
     run(() => archiveHolding(holding.id));
   };
 
@@ -64,9 +65,19 @@ export function HoldingModal({ holding, onClose }: HoldingModalProps) {
     <Modal title={holding ? "Editar ativo" : "Novo ativo"} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <div className={field}>
-          <label className={fieldLabel} htmlFor="holding-name"><span>Nome do ativo</span></label>
+          <label className={fieldLabel} htmlFor="holding-name">
+            <span>Nome do ativo</span>
+          </label>
           <div className={inputWrap}>
-            <input className={input} id="holding-name" placeholder="Tesouro Selic 2029" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} />
+            <input
+              className={input}
+              id="holding-name"
+              placeholder="Tesouro Selic 2029"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              maxLength={60}
+            />
           </div>
         </div>
 
@@ -81,13 +92,29 @@ export function HoldingModal({ holding, onClose }: HoldingModalProps) {
 
         {!holding && (
           <div className="grid grid-cols-2 gap-3">
-            <CurrencyInput id="holding-invested" label="Valor aplicado" value={invested} onValueChange={setInvested} min={0.01} required />
-            <CurrencyInput id="holding-value" label="Valor atual" value={currentValue} onValueChange={setCurrentValue} placeholder="igual ao aplicado" />
+            <CurrencyInput
+              id="holding-invested"
+              label="Valor aplicado"
+              value={invested}
+              onValueChange={setInvested}
+              min={0.01}
+              required
+            />
+            <CurrencyInput
+              id="holding-value"
+              label="Valor atual"
+              value={currentValue}
+              onValueChange={setCurrentValue}
+              placeholder="igual ao aplicado"
+            />
           </div>
         )}
 
         {error && (
-          <div className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg" role="alert">
+          <div
+            className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] leading-[1.45] font-semibold text-neg"
+            role="alert"
+          >
             {error}
           </div>
         )}
@@ -107,7 +134,9 @@ export function HoldingModal({ holding, onClose }: HoldingModalProps) {
             className="flex h-10 cursor-pointer items-center gap-2 rounded-[22px] bg-accent px-4.5 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:brightness-[1.07] active:scale-[0.97] disabled:cursor-default disabled:opacity-65"
             disabled={pending}
           >
-            {pending && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+            {pending && (
+              <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            )}
             {holding ? "Salvar" : "Adicionar"}
           </button>
         </div>

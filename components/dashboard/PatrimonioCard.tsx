@@ -66,7 +66,8 @@ export function PatrimonioCard({ netWorth, history }: PatrimonioCardProps) {
               <>
                 <Delta pct={deltaPct} />
                 <span className="text-[13px] text-muted">
-                  {deltaAbs >= 0 ? "+" : "−"}{fmt0(Math.abs(deltaAbs))} {periodCaption[period]}
+                  {deltaAbs >= 0 ? "+" : "−"}
+                  {fmt0(Math.abs(deltaAbs))} {periodCaption[period]}
                 </span>
               </>
             ) : (

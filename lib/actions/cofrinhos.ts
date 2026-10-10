@@ -67,13 +67,18 @@ type BalanceRow = { id: string; balance: { toNumber(): number }; grossOffset: { 
 async function changeBalance(tx: Prisma.TransactionClient, cofrinho: BalanceRow, delta: number) {
   const currentCents = Math.round(cofrinho.balance.toNumber() * 100);
   const cents = currentCents + Math.round(delta * 100);
-  if (cents < 0) throw new Error("Esta operação deixaria o cofrinho com saldo negativo. Revise as movimentações posteriores.");
+  if (cents < 0)
+    throw new Error("Esta operação deixaria o cofrinho com saldo negativo. Revise as movimentações posteriores.");
   if (cents > 99_999_999_999_999) throw new Error("Saldo acima do limite permitido.");
   const offsetCents = Math.round(cofrinho.grossOffset.toNumber() * 100);
-  const nextOffsetCents = cents === 0 ? 0 : delta < 0 && offsetCents > 0 ? Math.round((offsetCents * cents) / currentCents) : offsetCents;
+  const nextOffsetCents =
+    cents === 0 ? 0 : delta < 0 && offsetCents > 0 ? Math.round((offsetCents * cents) / currentCents) : offsetCents;
   await tx.cofrinho.update({
     where: { id: cofrinho.id },
-    data: { balance: { increment: delta }, ...(nextOffsetCents !== offsetCents ? { grossOffset: nextOffsetCents / 100 } : {}) },
+    data: {
+      balance: { increment: delta },
+      ...(nextOffsetCents !== offsetCents ? { grossOffset: nextOffsetCents / 100 } : {}),
+    },
   });
 }
 
@@ -101,21 +106,40 @@ export async function archiveCofrinho(id: string) {
   revalidatePath("/", "layout");
 }
 
-async function transferCofrinho(id: string, amount: number, accountId: string, date: string | undefined, kind: "GUARDAR" | "RESGATAR") {
+async function transferCofrinho(
+  id: string,
+  amount: number,
+  accountId: string,
+  date: string | undefined,
+  kind: "GUARDAR" | "RESGATAR",
+) {
   const user = await requireUser();
   const value = parseAmount(amount);
   const dateUtc = parseDate(date);
   const delta = cofrinhoMovementDelta(kind, value);
   await atomic(async (tx) => {
     const cofrinho = await findCofrinho(tx, id, user.id);
-    const account = await tx.bankAccount.findFirst({ where: { id: accountId, userId: user.id, archivedAt: null }, select: { id: true } });
+    const account = await tx.bankAccount.findFirst({
+      where: { id: accountId, userId: user.id, archivedAt: null },
+      select: { id: true },
+    });
     if (!account) throw new Error("Conta não encontrada.");
-    if (kind === "RESGATAR" && value > cofrinho.balance.toNumber()) throw new Error("Resgate maior que o saldo do cofrinho.");
+    if (kind === "RESGATAR" && value > cofrinho.balance.toNumber())
+      throw new Error("Resgate maior que o saldo do cofrinho.");
     await changeBalance(tx, cofrinho, delta);
     const txRecord = await tx.transaction.create({
-      data: { userId: user.id, accountId: account.id, description: `${kind === "GUARDAR" ? "Guardado" : "Resgate"}: ${cofrinho.name}`, amount: -delta, date: dateUtc, kind: "MOVIMENTACAO" },
+      data: {
+        userId: user.id,
+        accountId: account.id,
+        description: `${kind === "GUARDAR" ? "Guardado" : "Resgate"}: ${cofrinho.name}`,
+        amount: -delta,
+        date: dateUtc,
+        kind: "MOVIMENTACAO",
+      },
     });
-    await tx.cofrinhoMovement.create({ data: { cofrinhoId: id, transactionId: txRecord.id, amount: value, date: dateUtc, kind } });
+    await tx.cofrinhoMovement.create({
+      data: { cofrinhoId: id, transactionId: txRecord.id, amount: value, date: dateUtc, kind },
+    });
     await tx.bankAccount.update({ where: { id: account.id }, data: { balance: { increment: -delta } } });
   });
   revalidatePath("/", "layout");
@@ -141,7 +165,13 @@ export async function recordCofrinhoYield(id: string, amount: number, date: stri
   revalidatePath("/", "layout");
 }
 
-export async function adjustCofrinhoBalance(id: string, newBalance: number, date: string, expectedBalance: number, grossBalance: number | null = null) {
+export async function adjustCofrinhoBalance(
+  id: string,
+  newBalance: number,
+  date: string,
+  expectedBalance: number,
+  grossBalance: number | null = null,
+) {
   const user = await requireUser();
   const value = parseAmount(newBalance, "Novo saldo", 0, 999_999_999_999.99);
   const expected = parseAmount(expectedBalance, "Saldo anterior", 0, 999_999_999_999.99);
@@ -151,16 +181,19 @@ export async function adjustCofrinhoBalance(id: string, newBalance: number, date
   await atomic(async (tx) => {
     const cofrinho = await findCofrinho(tx, id, user.id);
     const balance = cofrinho.balance.toNumber();
-    if (Math.round(balance * 100) !== Math.round(expected * 100)) throw new Error("O saldo mudou desde que você abriu o formulário. Atualize a página antes de ajustar.");
+    if (Math.round(balance * 100) !== Math.round(expected * 100))
+      throw new Error("O saldo mudou desde que você abriu o formulário. Atualize a página antes de ajustar.");
     const delta = (Math.round(value * 100) - Math.round(balance * 100)) / 100;
     const offsetCents = Math.round(cofrinho.grossOffset.toNumber() * 100);
-    const nextOffsetCents = gross === null ? (value === 0 ? 0 : offsetCents) : Math.round(gross * 100) - Math.round(value * 100);
+    const nextOffsetCents =
+      gross === null ? (value === 0 ? 0 : offsetCents) : Math.round(gross * 100) - Math.round(value * 100);
     if (delta === 0 && nextOffsetCents === offsetCents) throw new Error("Informe um saldo diferente do atual.");
     if (delta !== 0) {
       await changeBalance(tx, cofrinho, delta);
       await tx.cofrinhoMovement.create({ data: { cofrinhoId: id, amount: delta, date: dateUtc, kind: "AJUSTE" } });
     }
-    if (nextOffsetCents !== offsetCents) await tx.cofrinho.update({ where: { id }, data: { grossOffset: nextOffsetCents / 100 } });
+    if (nextOffsetCents !== offsetCents)
+      await tx.cofrinho.update({ where: { id }, data: { grossOffset: nextOffsetCents / 100 } });
   });
   revalidatePath("/", "layout");
 }
@@ -170,19 +203,31 @@ export async function updateCofrinhoMovement(id: string, amount: number, date: s
   const newValue = parseAmount(amount);
   const newDate = parseDate(date);
   await atomic(async (tx) => {
-    const movement = await tx.cofrinhoMovement.findFirst({ where: { id, cofrinho: { userId: user.id, archivedAt: null } } });
+    const movement = await tx.cofrinhoMovement.findFirst({
+      where: { id, cofrinho: { userId: user.id, archivedAt: null } },
+    });
     if (!movement) throw new Error("Movimento não encontrado.");
-    if (movement.kind === "AJUSTE") throw new Error("Registre um novo ajuste para corrigir o saldo, ou exclua este pelo extrato.");
+    if (movement.kind === "AJUSTE")
+      throw new Error("Registre um novo ajuste para corrigir o saldo, ou exclua este pelo extrato.");
     const cofrinho = await findCofrinho(tx, movement.cofrinhoId, user.id);
     const diff = (Math.round(newValue * 100) - Math.round(movement.amount.toNumber() * 100)) / 100;
     const balanceDelta = cofrinhoMovementDelta(movement.kind, diff);
     await changeBalance(tx, cofrinho, balanceDelta);
     await tx.cofrinhoMovement.update({ where: { id }, data: { amount: newValue, date: newDate } });
     if (movement.transactionId) {
-      const txRecord = await tx.transaction.findUnique({ where: { id: movement.transactionId }, select: { accountId: true } });
+      const txRecord = await tx.transaction.findUnique({
+        where: { id: movement.transactionId },
+        select: { accountId: true },
+      });
       if (!txRecord) throw new Error("Lançamento vinculado não encontrado.");
-      await tx.transaction.update({ where: { id: movement.transactionId }, data: { amount: { increment: -balanceDelta }, date: newDate } });
-      await tx.bankAccount.update({ where: { id: txRecord.accountId }, data: { balance: { increment: -balanceDelta } } });
+      await tx.transaction.update({
+        where: { id: movement.transactionId },
+        data: { amount: { increment: -balanceDelta }, date: newDate },
+      });
+      await tx.bankAccount.update({
+        where: { id: txRecord.accountId },
+        data: { balance: { increment: -balanceDelta } },
+      });
     }
   });
   revalidatePath("/", "layout");
@@ -191,15 +236,23 @@ export async function updateCofrinhoMovement(id: string, amount: number, date: s
 export async function deleteCofrinhoMovement(id: string) {
   const user = await requireUser();
   await atomic(async (tx) => {
-    const movement = await tx.cofrinhoMovement.findFirst({ where: { id, cofrinho: { userId: user.id, archivedAt: null } } });
+    const movement = await tx.cofrinhoMovement.findFirst({
+      where: { id, cofrinho: { userId: user.id, archivedAt: null } },
+    });
     if (!movement) throw new Error("Movimento não encontrado.");
     const cofrinho = await findCofrinho(tx, movement.cofrinhoId, user.id);
     await changeBalance(tx, cofrinho, -cofrinhoMovementDelta(movement.kind, movement.amount.toNumber()));
     await tx.cofrinhoMovement.delete({ where: { id } });
     if (movement.transactionId) {
-      const txRecord = await tx.transaction.findUnique({ where: { id: movement.transactionId }, select: { accountId: true, amount: true } });
+      const txRecord = await tx.transaction.findUnique({
+        where: { id: movement.transactionId },
+        select: { accountId: true, amount: true },
+      });
       if (!txRecord) throw new Error("Lançamento vinculado não encontrado.");
-      await tx.bankAccount.update({ where: { id: txRecord.accountId }, data: { balance: { decrement: txRecord.amount } } });
+      await tx.bankAccount.update({
+        where: { id: txRecord.accountId },
+        data: { balance: { decrement: txRecord.amount } },
+      });
       await tx.transaction.delete({ where: { id: movement.transactionId } });
     }
   });

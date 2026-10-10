@@ -29,8 +29,24 @@ export function ReservaIdeal({ reserve, saved }: ReservaIdealProps) {
       <section className={`${card} col-span-5`}>
         <CardLabel>Parâmetros</CardLabel>
         <div className="flex flex-col gap-5">
-          <NumberField label="Gasto mensal essencial" value={gasto} onChange={setGasto} min={1000} max={30000} step={250} prefix="R$ " />
-          <NumberField label="Meses de segurança" value={meses} onChange={setMeses} min={3} max={24} step={1} suffix=" meses" />
+          <NumberField
+            label="Gasto mensal essencial"
+            value={gasto}
+            onChange={setGasto}
+            min={1000}
+            max={30000}
+            step={250}
+            prefix="R$ "
+          />
+          <NumberField
+            label="Meses de segurança"
+            value={meses}
+            onChange={setMeses}
+            min={3}
+            max={24}
+            step={1}
+            suffix=" meses"
+          />
         </div>
         <div className="mt-4.5 rounded-field bg-accent-soft p-3.5 text-[13px] leading-normal text-accent-soft-text">
           Recomendação: trabalhadores CLT costumam mirar 6 meses; autônomos, de 9 a 12 meses de gastos essenciais.
@@ -63,7 +79,9 @@ export function ReservaIdeal({ reserve, saved }: ReservaIdealProps) {
         {atual === 0 && (
           <p className="mt-4 text-[12.5px] text-faint">
             Crie um cofrinho com &ldquo;emergência&rdquo; ou &ldquo;reserva&rdquo; no nome em{" "}
-            <Link className="font-semibold text-accent-soft-text hover:underline" href="/cofrinhos">Cofrinhos</Link>{" "}
+            <Link className="font-semibold text-accent-soft-text hover:underline" href="/cofrinhos">
+              Cofrinhos
+            </Link>{" "}
             para acompanhar seu progresso aqui.
           </p>
         )}

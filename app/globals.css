@@ -1,8 +1,7 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-ui:
-    var(--font-hanken), "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+  --font-ui: var(--font-hanken), "Hanken Grotesk", system-ui, -apple-system, sans-serif;
 
   --color-bg: var(--bg);
   --color-panel: var(--panel);

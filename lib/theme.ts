@@ -37,8 +37,22 @@ const densities: Record<ThemeDensity, { pad: number; gap: number; rowpad: number
 function donutColors(hue: number, mode: ThemeMode): string[] {
   const steps: [number, number][] =
     mode === "dark"
-      ? [[0.74, 0.12], [0.67, 0.1], [0.59, 0.09], [0.51, 0.07], [0.44, 0.05], [0.38, 0.03]]
-      : [[0.55, 0.14], [0.63, 0.12], [0.71, 0.1], [0.79, 0.07], [0.85, 0.045], [0.9, 0.022]];
+      ? [
+          [0.74, 0.12],
+          [0.67, 0.1],
+          [0.59, 0.09],
+          [0.51, 0.07],
+          [0.44, 0.05],
+          [0.38, 0.03],
+        ]
+      : [
+          [0.55, 0.14],
+          [0.63, 0.12],
+          [0.71, 0.1],
+          [0.79, 0.07],
+          [0.85, 0.045],
+          [0.9, 0.022],
+        ];
   const hueShift = [0, -6, -11, -15, -18, -20];
   return steps.map(([l, c], i) => `oklch(${l} ${c} ${hue + hueShift[i]})`);
 }

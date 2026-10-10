@@ -11,5 +11,10 @@ export const metadata: Metadata = {
 export default async function InvestimentosPage() {
   const user = await requireUser();
   const [portfolio, accounts] = await Promise.all([getPortfolio(user.id), getBankAccounts(user.id)]);
-  return <InvestimentosView portfolio={portfolio} accounts={accounts.map((a) => ({ id: a.id, name: a.name, bank: a.bank }))} />;
+  return (
+    <InvestimentosView
+      portfolio={portfolio}
+      accounts={accounts.map((a) => ({ id: a.id, name: a.name, bank: a.bank }))}
+    />
+  );
 }

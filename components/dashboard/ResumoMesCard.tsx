@@ -18,7 +18,9 @@ export function ResumoMesCard({ month }: ResumoMesCardProps) {
   const max = Math.max(month.income, month.expense, Math.abs(month.free), 1);
   return (
     <section className={`${card} col-span-5`}>
-      <CardLabel action="Detalhes" href="/extrato">Resumo do mês</CardLabel>
+      <CardLabel action="Detalhes" href="/extrato">
+        Resumo do mês
+      </CardLabel>
       <div className="flex flex-1 flex-col justify-center gap-4.5">
         {rows.map(([label, value, delta, color, invert]) => (
           <div key={label}>
