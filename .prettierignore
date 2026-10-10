@@ -1,0 +1,10 @@
+.next
+out
+build
+node_modules
+lib/generated
+infra/cdk.out
+infra/node_modules
+package-lock.json
+infra/package-lock.json
+next-env.d.ts
