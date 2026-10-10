@@ -139,7 +139,7 @@ export async function reconstructNetWorthHistory(userId: string, current?: NetWo
 
   await prisma.$transaction([
     prisma.netWorthSnapshot.deleteMany({ where: { userId } }),
-    prisma.netWorthSnapshot.createMany({ data: points.map((p) => ({ userId, ...p })) }),
+    prisma.netWorthSnapshot.createMany({ data: points.map((p) => ({ userId, ...p })), skipDuplicates: true }),
   ]);
 
   return points.map((p) => ({ date: isoDay(p.date), total: p.total }));
