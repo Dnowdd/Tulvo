@@ -3,9 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
-import { useTheme } from "@/components/theme/ThemeProvider";
 import { authClient } from "@/lib/auth-client";
-import { card, field, fieldLabel, iconBtn, inputWrap, label, logo, num, tag } from "@/lib/ui";
+import { card, field, fieldLabel, inputWrap, label, logo, num, tag } from "@/lib/ui";
 
 type Mode = "login" | "signup";
 
@@ -81,7 +80,6 @@ function HeroPreview() {
 }
 
 export function AuthView({ next }: { next: string }) {
-  const { mode: themeMode, toggleMode } = useTheme();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
@@ -160,14 +158,6 @@ export function AuthView({ next }: { next: string }) {
       </aside>
 
       <main className="relative flex items-center justify-center bg-bg px-7 py-10 transition-colors duration-400">
-        <button
-          className={`${iconBtn} absolute top-5.5 right-6`}
-          onClick={toggleMode}
-          title={themeMode === "dark" ? "Tema claro" : "Tema escuro"}
-        >
-          <Icon name={themeMode === "dark" ? "sun" : "moon"} size={18} />
-        </button>
-
         <div className="flex w-full max-w-[410px] flex-col gap-5.5 motion-safe:animate-fade">
           <div>
             <div className="text-[26px] font-extrabold tracking-[-0.03em] text-text">
