@@ -118,6 +118,7 @@ model BankAccount {
   createdAt  DateTime        @default(now())
   updatedAt  DateTime        @updatedAt
   transactions Transaction[]
+  statementImportIdentities StatementImportIdentity[]
 
   @@index([userId])
   @@map("bank_account")
@@ -330,6 +331,7 @@ model Transaction {
   categoryId      String?
   category        Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   description     String
+  notes           String?
   amount          Decimal         @db.Decimal(14, 2)
   date            DateTime        @db.Date
   kind            TransactionKind
@@ -337,11 +339,26 @@ model Transaction {
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
   cofrinhoMovement  CofrinhoMovement?
+  statementImportIdentities StatementImportIdentity[]
 
   @@index([userId, date])
   @@index([accountId])
   @@index([transferGroupId])
   @@map("transaction")
+}
+
+model StatementImportIdentity {
+  accountId     String
+  account       BankAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  fingerprint   String      @db.VarChar(64)
+  externalId    String?     @db.VarChar(255)
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, fingerprint])
+  @@unique([accountId, externalId])
+  @@index([transactionId])
+  @@map("statement_import_identity")
 }
 
 model Verification {

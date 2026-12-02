@@ -1,0 +1,66 @@
+import type { CsvIssue, CsvRow } from "./statement-csv";
+
+export const MAX_STATEMENT_BYTES = 512 * 1024;
+export const MAX_STATEMENT_ROWS = 1500;
+
+export interface ImportCandidate {
+  id: string;
+  accountId: string;
+  date: string;
+  description: string;
+  confidence: number;
+  reason: string;
+  categoryId: string | null;
+  isTransfer: boolean;
+}
+
+export interface ImportSplit {
+  transactionId: string;
+  description: string;
+  date: string;
+  amountCents: number;
+  lines: number[];
+}
+
+export interface ImportPreviewRow extends CsvRow {
+  existingId: string | null;
+  existingDescription: string | null;
+  identityReason: "bank-id" | "fingerprint" | null;
+  candidates: ImportCandidate[];
+  transferCandidates: ImportCandidate[];
+  suggestedCategoryId: string | null;
+  possibleTransfer: boolean;
+  split: ImportSplit | null;
+  ownTransfer: boolean;
+}
+
+export interface ImportPreview {
+  rows: ImportPreviewRow[];
+  issues: CsvIssue[];
+  balanceCents: number;
+  closingBalanceCents: number | null;
+}
+
+export interface ImportDecision {
+  line: number;
+  action: "import" | "match" | "split";
+  transactionId?: string;
+  divide?: boolean;
+  description?: string;
+  categoryId?: string;
+  transferAccountId?: string;
+  counterpartTransactionId?: string;
+}
+
+export interface ImportResult {
+  imported: number;
+  matched: number;
+  divided: number;
+  alreadyImported: number;
+  renamed: number;
+  balanceCents: number;
+}
+
+export function statementDescription(row: Pick<CsvRow, "description" | "detail">) {
+  return [row.description, row.detail].filter(Boolean).join(" · ").slice(0, 80).trim();
+}

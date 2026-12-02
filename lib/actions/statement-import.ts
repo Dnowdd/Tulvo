@@ -1,0 +1,591 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { isoDay, parseDay } from "@/lib/dates";
+import type { Prisma } from "@/lib/generated/prisma/client";
+import { incrementAccountBalances, transferEntries } from "@/lib/ledger-write";
+import { prisma } from "@/lib/prisma";
+import { requireUser } from "@/lib/session";
+import { parseStatementCsv, type CsvOptions } from "@/lib/statement-csv";
+import { canLinkPriorImport, identifyStatementRows, type IdentifiedStatementRow } from "@/lib/statement-identity";
+import {
+  MAX_STATEMENT_BYTES,
+  MAX_STATEMENT_ROWS,
+  statementDescription,
+  type ImportDecision,
+  type ImportPreview,
+  type ImportResult,
+} from "@/lib/statement-import-types";
+import { matchStatementRows } from "@/lib/statement-match";
+
+const MATCH_WINDOW_DAYS = 3;
+const DAY_MS = 86_400_000;
+const MAX_BALANCE_CENTS = BigInt(99_999_999_999_999);
+
+const ledgerSelection = {
+  id: true,
+  accountId: true,
+  date: true,
+  description: true,
+  categoryId: true,
+  amount: true,
+  kind: true,
+  transferGroupId: true,
+  cofrinhoMovement: { select: { id: true } },
+  statementImportIdentities: { select: { fingerprint: true }, take: 1 },
+} satisfies Prisma.TransactionSelect;
+
+type LedgerEntry = Prisma.TransactionGetPayload<{ select: typeof ledgerSelection }>;
+type Result<T> = { ok: true; data: T } | { ok: false; error: string };
+
+class ImportError extends Error {}
+
+function readJson(formData: FormData, key: string): unknown {
+  const value = formData.get(key);
+  if (typeof value !== "string") throw new ImportError("Os dados da importação estão incompletos.");
+  try {
+    return JSON.parse(value);
+  } catch {
+    throw new ImportError("Os dados da importação são inválidos. Abra a prévia novamente.");
+  }
+}
+
+async function readStatement(formData: FormData) {
+  const accountId = formData.get("accountId");
+  if (typeof accountId !== "string" || !accountId || accountId.length > 255) {
+    throw new ImportError("Escolha uma conta bancária.");
+  }
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0 || file.size > MAX_STATEMENT_BYTES) {
+    throw new ImportError("Selecione um arquivo CSV de até 512 KB.");
+  }
+  const options = formData.has("options") ? readJson(formData, "options") : {};
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw new ImportError("Confira o mapeamento de colunas do CSV.");
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let parsed: ReturnType<typeof parseStatementCsv>;
+  try {
+    parsed = parseStatementCsv(bytes, options as CsvOptions);
+  } catch (error) {
+    throw new ImportError(error instanceof Error ? error.message : "Não foi possível ler o CSV.");
+  }
+  if (parsed.rows.length + parsed.issues.length > MAX_STATEMENT_ROWS) {
+    throw new ImportError("Selecione um extrato com até 1.500 linhas.");
+  }
+  const identified = identifyStatementRows(parsed.rows);
+  return {
+    accountId,
+    rows: identified.rows,
+    issues: [...parsed.issues, ...identified.issues].sort((a, b) => a.line - b.line),
+    closingBalanceCents: parsed.closingBalanceCents,
+  };
+}
+
+function readDecisions(formData: FormData, allowEmpty: boolean) {
+  const input = readJson(formData, "decisions");
+  if (!Array.isArray(input) || (!input.length && !allowEmpty) || input.length > MAX_STATEMENT_ROWS) {
+    throw new ImportError("Escolha ao menos um lançamento para importar ou vincular.");
+  }
+  const decisions = new Map<number, ImportDecision>();
+  for (const item of input) {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      !Number.isInteger(item.line) ||
+      item.line < 1 ||
+      (item.action !== "import" && item.action !== "match" && item.action !== "split") ||
+      decisions.has(item.line)
+    ) {
+      throw new ImportError("Uma das escolhas é inválida. Abra a prévia novamente.");
+    }
+    const decision: ImportDecision = { line: item.line, action: item.action };
+    if (item.action === "split") {
+      if (typeof item.divide !== "boolean") throw new ImportError(`Confira a divisão da linha ${item.line}.`);
+      decision.divide = item.divide;
+    }
+    for (const key of [
+      "transactionId",
+      "description",
+      "categoryId",
+      "transferAccountId",
+      "counterpartTransactionId",
+    ] as const) {
+      const value: unknown = item[key];
+      if (value === undefined) continue;
+      if (typeof value !== "string" || value.length > (key === "description" ? 80 : 255)) {
+        throw new ImportError(`Confira as escolhas da linha ${item.line}.`);
+      }
+      decision[key] = value.trim();
+    }
+    if (
+      (decision.action !== "import") !== Boolean(decision.transactionId) ||
+      (decision.action === "split" && (decision.transferAccountId || decision.categoryId)) ||
+      (decision.counterpartTransactionId && !decision.transferAccountId)
+    ) {
+      throw new ImportError(`Confira os lançamentos selecionados na linha ${item.line}.`);
+    }
+    decisions.set(decision.line, decision);
+  }
+  return decisions;
+}
+
+function readNameOptions(formData: FormData) {
+  const renameMatched = formData.get("renameMatched") === "true";
+  const keepPreviousName = renameMatched && formData.get("keepPreviousName") === "true";
+  const recognized = new Map<number, string>();
+  if (renameMatched && formData.has("recognizedNames")) {
+    const input = readJson(formData, "recognizedNames");
+    if (!Array.isArray(input) || input.length > MAX_STATEMENT_ROWS) {
+      throw new ImportError("Confira os lançamentos escolhidos para atualizar o nome.");
+    }
+    for (const item of input) {
+      if (
+        !item ||
+        !Number.isSafeInteger(item.line) ||
+        item.line < 1 ||
+        recognized.has(item.line) ||
+        typeof item.transactionId !== "string" ||
+        !item.transactionId ||
+        item.transactionId.length > 255
+      ) {
+        throw new ImportError("Uma escolha de atualização de nome é inválida.");
+      }
+      recognized.set(item.line, item.transactionId);
+    }
+  }
+  return { renameMatched, keepPreviousName, recognized };
+}
+
+function amountCents(amount: Prisma.Decimal) {
+  return Math.round(amount.toNumber() * 100);
+}
+
+function loadIdentities(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  accountId: string,
+  rows: IdentifiedStatementRow[],
+) {
+  return tx.statementImportIdentity.findMany({
+    where: { accountId, transaction: { userId, accountId }, fingerprint: { in: rows.map((row) => row.fingerprint) } },
+    select: {
+      fingerprint: true,
+      externalId: true,
+      transactionId: true,
+      transaction: { select: { description: true } },
+    },
+  });
+}
+
+function importFailure(error: unknown, fallback: string) {
+  return { ok: false as const, error: error instanceof ImportError ? error.message : fallback };
+}
+
+export async function previewStatementImport(formData: FormData): Promise<Result<ImportPreview>> {
+  const user = await requireUser();
+  try {
+    const { accountId, rows, issues, closingBalanceCents } = await readStatement(formData);
+    const account = await prisma.bankAccount.findFirst({
+      where: { id: accountId, userId: user.id, archivedAt: null },
+      select: { balance: true },
+    });
+    if (!account) throw new ImportError("Esta conta não está disponível.");
+    const balanceCents = amountCents(account.balance);
+    if (!rows.length) return { ok: true, data: { rows: [], issues, balanceCents, closingBalanceCents } };
+
+    const days = rows.map((row) => parseDay(row.date).getTime());
+    const [identities, ledger, categories] = await Promise.all([
+      loadIdentities(prisma, user.id, accountId, rows),
+      prisma.transaction.findMany({
+        where: {
+          userId: user.id,
+          account: { archivedAt: null },
+          date: {
+            gte: new Date(Math.min(...days) - MATCH_WINDOW_DAYS * DAY_MS),
+            lte: new Date(Math.max(...days) + MATCH_WINDOW_DAYS * DAY_MS),
+          },
+        },
+        orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+        select: ledgerSelection,
+      }),
+      prisma.category.findMany({ where: { userId: user.id }, select: { id: true, name: true, kind: true } }),
+    ]);
+    const byFingerprint = new Map(identities.map((identity) => [identity.fingerprint, identity]));
+    const prepared = rows.map(({ fingerprint, ...row }) => {
+      const identity = byFingerprint.get(fingerprint);
+      return {
+        ...row,
+        existingId: identity?.transactionId ?? null,
+        existingDescription: identity?.transaction.description ?? null,
+        identityReason: identity ? (identity.externalId ? ("bank-id" as const) : ("fingerprint" as const)) : null,
+      };
+    });
+    const matches = matchStatementRows(
+      prepared.map((row) => ({ ...row, canLinkPriorImport: canLinkPriorImport(row) })),
+      ledger.map((entry) => ({
+        id: entry.id,
+        description: entry.description,
+        accountId: entry.accountId,
+        amountCents: amountCents(entry.amount),
+        date: isoDay(entry.date),
+        categoryId: entry.categoryId,
+        isTransfer: entry.kind === "MOVIMENTACAO" || Boolean(entry.cofrinhoMovement),
+        hasStatementIdentity: entry.statementImportIdentities.length > 0,
+      })),
+      categories,
+      accountId,
+      user.name,
+    );
+    return {
+      ok: true,
+      data: {
+        rows: prepared.map((row, index) => ({ ...row, ...matches[index] })),
+        balanceCents,
+        closingBalanceCents,
+        issues,
+      },
+    };
+  } catch (error) {
+    return importFailure(error, "Não foi possível gerar a prévia do extrato. Tente novamente.");
+  }
+}
+
+function validateLedgerEntry(
+  row: IdentifiedStatementRow,
+  entry: LedgerEntry | undefined,
+  accountId: string,
+  expectedCents: number,
+  used: Set<string>,
+) {
+  if (
+    !entry ||
+    entry.accountId !== accountId ||
+    amountCents(entry.amount) !== expectedCents ||
+    Math.abs(entry.date.getTime() - parseDay(row.date).getTime()) > MATCH_WINDOW_DAYS * DAY_MS ||
+    used.has(entry.id)
+  ) {
+    throw new ImportError(
+      `O lançamento selecionado na linha ${row.line} não está disponível ou foi usado em outra linha. Revise o extrato.`,
+    );
+  }
+  used.add(entry.id);
+  return entry;
+}
+
+function transactionErrorCode(error: unknown) {
+  return error && typeof error === "object" && "code" in error ? error.code : undefined;
+}
+
+async function saveStatement(
+  userId: string,
+  statement: Awaited<ReturnType<typeof readStatement>>,
+  decisions: Map<number, ImportDecision>,
+  nameOptions: ReturnType<typeof readNameOptions>,
+) {
+  const { rows, accountId } = statement;
+  const lineNumbers = new Set(rows.map((row) => row.line));
+  if ([...decisions.keys(), ...nameOptions.recognized.keys()].some((line) => !lineNumbers.has(line))) {
+    throw new ImportError("O arquivo ou o mapeamento de colunas mudou. Abra a prévia novamente.");
+  }
+  const selections = [...decisions.values()];
+  const accountIds = new Set([accountId]);
+  const entryIds = new Set<string>();
+  const categoryIds = new Set<string>();
+  for (const { transferAccountId, transactionId, counterpartTransactionId, categoryId } of selections) {
+    if (transferAccountId) accountIds.add(transferAccountId);
+    if (transactionId) entryIds.add(transactionId);
+    if (counterpartTransactionId) entryIds.add(counterpartTransactionId);
+    if (categoryId) categoryIds.add(categoryId);
+  }
+
+  return prisma.$transaction(
+    async (tx) => {
+      const [accounts, ledger, categories, previous] = await Promise.all([
+        tx.bankAccount.findMany({
+          where: { id: { in: [...accountIds] }, userId, archivedAt: null },
+          select: { id: true, name: true, balance: true },
+        }),
+        tx.transaction.findMany({
+          where: { id: { in: [...entryIds] }, userId },
+          select: ledgerSelection,
+        }),
+        tx.category.findMany({
+          where: { id: { in: [...categoryIds] }, userId },
+          select: { id: true, kind: true },
+        }),
+        loadIdentities(tx, userId, accountId, rows),
+      ]);
+      const accountById = new Map(accounts.map((item) => [item.id, item]));
+      const ledgerById = new Map(ledger.map((item) => [item.id, item]));
+      const categoryById = new Map(categories.map((item) => [item.id, item]));
+      const saved = new Map(previous.map((item) => [item.fingerprint, item]));
+      const account = accountById.get(accountId);
+      if (!account) throw new ImportError("Esta conta não está disponível.");
+
+      const used = new Set(previous.map((item) => item.transactionId));
+      const balanceChanges = new Map<string, bigint>();
+      const newEntries: Prisma.TransactionCreateManyInput[] = [];
+      const identities: Prisma.StatementImportIdentityCreateManyInput[] = [];
+      const conversions = new Map<string, string>();
+      const splits = new Map<string, { rows: IdentifiedStatementRow[]; divide: boolean }>();
+      const amountUpdates = new Map<string, number>();
+      let imported = 0;
+      let matched = 0;
+      let divided = 0;
+
+      const names = new Map<string, string>();
+      function queueName(id: string, row: IdentifiedStatementRow) {
+        const next = statementDescription(row);
+        if (names.has(id) && names.get(id) !== next) {
+          throw new ImportError(
+            `Duas linhas indicam nomes diferentes para o mesmo lançamento. Confira a linha ${row.line}.`,
+          );
+        }
+        names.set(id, next);
+      }
+
+      function addEntry(entry: Prisma.TransactionCreateManyInput, cents: number) {
+        const id = randomUUID();
+        balanceChanges.set(entry.accountId, (balanceChanges.get(entry.accountId) ?? BigInt(0)) + BigInt(cents));
+        newEntries.push({ ...entry, id });
+        return id;
+      }
+
+      for (const row of rows) {
+        const decision = decisions.get(row.line);
+        const existing = saved.get(row.fingerprint);
+        const recognizedId = nameOptions.recognized.get(row.line);
+        if (recognizedId && recognizedId !== existing?.transactionId) {
+          throw new ImportError(`O vínculo da linha ${row.line} mudou. Abra a prévia novamente.`);
+        }
+        if (existing) {
+          if (nameOptions.renameMatched && (recognizedId || decision?.transactionId === existing.transactionId)) {
+            queueName(existing.transactionId, row);
+          }
+          continue;
+        }
+        if (!decision) continue;
+        if (decision.action === "split") {
+          const group = splits.get(decision.transactionId!) ?? { rows: [], divide: Boolean(decision.divide) };
+          if (group.divide !== Boolean(decision.divide)) {
+            throw new ImportError(
+              `As linhas que somam o mesmo lançamento precisam da mesma escolha. Confira a linha ${row.line}.`,
+            );
+          }
+          group.rows.push(row);
+          splits.set(decision.transactionId!, group);
+          continue;
+        }
+        const picked = decision.transactionId
+          ? validateLedgerEntry(row, ledgerById.get(decision.transactionId), accountId, row.amountCents, used)
+          : null;
+        if (picked?.statementImportIdentities.length && !canLinkPriorImport(row)) {
+          throw new ImportError(
+            `O lançamento selecionado na linha ${row.line} já está vinculado a outra linha de extrato.`,
+          );
+        }
+
+        const description = decision.description || statementDescription(row);
+        const date = parseDay(row.date);
+        let transactionId = picked?.id;
+        if (decision.transferAccountId) {
+          const counterAccount = accountById.get(decision.transferAccountId);
+          if (
+            !counterAccount ||
+            counterAccount.id === accountId ||
+            (picked && picked.kind === "MOVIMENTACAO") ||
+            picked?.cofrinhoMovement ||
+            picked?.transferGroupId
+          ) {
+            throw new ImportError(`Confira as contas da transferência na linha ${row.line}.`);
+          }
+          const counterpart = decision.counterpartTransactionId
+            ? validateLedgerEntry(
+                row,
+                ledgerById.get(decision.counterpartTransactionId),
+                counterAccount.id,
+                -row.amountCents,
+                used,
+              )
+            : null;
+          if (
+            counterpart &&
+            (counterpart.kind === "MOVIMENTACAO" || counterpart.transferGroupId || counterpart.cofrinhoMovement)
+          ) {
+            throw new ImportError(`A contrapartida escolhida na linha ${row.line} já faz parte de uma movimentação.`);
+          }
+          const credit = row.amountCents > 0;
+          const entries = transferEntries(
+            userId,
+            credit ? counterAccount : account,
+            credit ? account : counterAccount,
+            date,
+            Math.abs(row.amountCents) / 100,
+            description,
+          );
+          const primary = credit ? entries.incoming : entries.outgoing;
+          const other = credit ? entries.outgoing : entries.incoming;
+          if (picked) conversions.set(picked.id, primary.transferGroupId);
+          else transactionId = addEntry(primary, row.amountCents);
+          if (counterpart) conversions.set(counterpart.id, other.transferGroupId);
+          else addEntry(other, -row.amountCents);
+        } else if (!picked) {
+          const kind = row.amountCents > 0 ? "ENTRADA" : "SAIDA";
+          const category = decision.categoryId ? categoryById.get(decision.categoryId) : null;
+          if (decision.categoryId && (!category || category.kind !== (kind === "ENTRADA" ? "RECEITA" : "DESPESA"))) {
+            throw new ImportError(`Escolha uma categoria válida na linha ${row.line}.`);
+          }
+          transactionId = addEntry(
+            { userId, accountId, date, description, kind, amount: row.amountCents / 100, categoryId: category?.id },
+            row.amountCents,
+          );
+        }
+
+        if (!transactionId) throw new ImportError(`Escolha uma ação válida na linha ${row.line}.`);
+        identities.push({ accountId, transactionId, fingerprint: row.fingerprint, externalId: row.externalId });
+        if (picked) {
+          matched++;
+          if (nameOptions.renameMatched) queueName(picked.id, row);
+        } else imported++;
+      }
+
+      for (const [id, { rows: parts, divide }] of splits) {
+        const entry = ledgerById.get(id);
+        const [first, ...others] = parts;
+        if (
+          !entry ||
+          parts.length < 2 ||
+          entry.accountId !== accountId ||
+          used.has(id) ||
+          entry.kind === "MOVIMENTACAO" ||
+          entry.transferGroupId ||
+          entry.cofrinhoMovement ||
+          entry.statementImportIdentities.length ||
+          parts.reduce((sum, part) => sum + part.amountCents, 0) !== amountCents(entry.amount) ||
+          parts.some(
+            (part) => Math.abs(entry.date.getTime() - parseDay(part.date).getTime()) > MATCH_WINDOW_DAYS * DAY_MS,
+          )
+        ) {
+          throw new ImportError(
+            `As linhas ${parts.map((part) => part.line).join(", ")} não somam mais o lançamento escolhido. Revise o extrato.`,
+          );
+        }
+        used.add(id);
+        matched += parts.length;
+        if (!divide) {
+          for (const part of parts) {
+            identities.push({
+              accountId,
+              transactionId: id,
+              fingerprint: part.fingerprint,
+              externalId: part.externalId,
+            });
+          }
+          continue;
+        }
+        divided++;
+        amountUpdates.set(id, first.amountCents / 100);
+        identities.push({ accountId, transactionId: id, fingerprint: first.fingerprint, externalId: first.externalId });
+        for (const part of others) {
+          const partId = randomUUID();
+          newEntries.push({
+            id: partId,
+            userId,
+            accountId,
+            date: parseDay(part.date),
+            description: entry.description,
+            kind: entry.kind,
+            amount: part.amountCents / 100,
+            categoryId: entry.categoryId,
+          });
+          identities.push({
+            accountId,
+            transactionId: partId,
+            fingerprint: part.fingerprint,
+            externalId: part.externalId,
+          });
+        }
+      }
+
+      const increments = new Map<string, number>();
+      let balanceCents = amountCents(account.balance);
+      for (const [id, delta] of balanceChanges) {
+        const affectedAccount = accountById.get(id);
+        if (!affectedAccount) throw new ImportError("Uma das contas selecionadas não está disponível.");
+        const projected = BigInt(amountCents(affectedAccount.balance)) + delta;
+        if (projected > MAX_BALANCE_CENTS || projected < -MAX_BALANCE_CENTS) {
+          throw new ImportError("O saldo projetado ultrapassa o limite da conta.");
+        }
+        if (id === accountId) balanceCents = Number(projected);
+        increments.set(id, Number(delta) / 100);
+      }
+
+      if (newEntries.length) await tx.transaction.createMany({ data: newEntries });
+      for (const [id, amount] of [...amountUpdates].sort(([left], [right]) => left.localeCompare(right))) {
+        await tx.transaction.update({ where: { id, userId }, data: { amount } });
+      }
+      for (const [id, transferGroupId] of [...conversions].sort(([left], [right]) => left.localeCompare(right))) {
+        await tx.transaction.update({
+          where: { id, userId },
+          data: { kind: "MOVIMENTACAO", transferGroupId, categoryId: null },
+        });
+      }
+      let renamed = 0;
+      if (names.size) {
+        const replacements = [...names].map(([id, description]) => ({ id, description }));
+        renamed = await tx.$executeRaw`
+          UPDATE "transaction" AS t
+          SET description = replacement.description,
+              notes = CASE
+                WHEN ${nameOptions.keepPreviousName}::boolean
+                  AND strpos(chr(10) || coalesce(t.notes, '') || chr(10), chr(10) || 'Nome anterior: ' || t.description || chr(10)) = 0
+                THEN concat_ws(chr(10), nullif(t.notes, ''), 'Nome anterior: ' || t.description)
+                ELSE t.notes
+              END,
+              "updatedAt" = CURRENT_TIMESTAMP
+          FROM jsonb_to_recordset(${JSON.stringify(replacements)}::jsonb) AS replacement(id text, description text)
+          WHERE t.id = replacement.id AND t."userId" = ${userId}
+            AND t."accountId" = ${accountId} AND t.description <> replacement.description
+        `;
+      }
+      if (identities.length) await tx.statementImportIdentity.createMany({ data: identities });
+      await incrementAccountBalances(tx, increments);
+      return {
+        imported,
+        matched,
+        divided,
+        alreadyImported: saved.size,
+        renamed,
+        balanceCents,
+      };
+    },
+    { isolationLevel: "Serializable", timeout: 15_000 },
+  );
+}
+
+export async function commitStatementImport(formData: FormData): Promise<Result<ImportResult>> {
+  const user = await requireUser();
+  try {
+    const statement = await readStatement(formData);
+    const nameOptions = readNameOptions(formData);
+    const decisions = readDecisions(formData, nameOptions.recognized.size > 0);
+    for (let attempt = 0; ; attempt++) {
+      let result: ImportResult;
+      try {
+        result = await saveStatement(user.id, statement, decisions, nameOptions);
+      } catch (error) {
+        const code = transactionErrorCode(error);
+        if (code !== "P2034" && code !== "P2002") throw error;
+        if (attempt === 2)
+          throw new ImportError("Houve alterações no extrato durante a importação. Abra a prévia novamente.");
+        continue;
+      }
+      revalidatePath("/", "layout");
+      return { ok: true, data: result };
+    }
+  } catch (error) {
+    return importFailure(error, "Não foi possível salvar a importação. Revise o extrato e tente novamente.");
+  }
+}

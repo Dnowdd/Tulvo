@@ -60,6 +60,7 @@ export async function getCardStatementEntries(userId: string, filters: Statement
     dayLabel: dayLabel(row.date),
     weekday: weekdayLabel(row.date),
     description: row.description,
+    notes: null,
     categoryName: row.category?.name ?? null,
     categoryHue: row.category?.hue ?? null,
     categoryId: row.categoryId,

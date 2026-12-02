@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 };
 
 interface ExtratoSearchParams {
+  importar?: string;
   q?: string;
   categoria?: string;
   conta?: string;
@@ -45,13 +46,14 @@ export default async function ExtratoPage({ searchParams }: { searchParams: Prom
   return (
     <ExtratoView
       key={filterKey}
+      openImport={params.importar === "1"}
       entries={entries}
       cardEntries={cardEntries}
       stats={stats}
       total={total}
       includeCards={includeCards}
       categories={categories.map((c) => ({ id: c.id, name: c.name, hue: c.hue, kind: c.kind }))}
-      accounts={accounts.map((a) => ({ id: a.id, name: a.name, bank: a.bank }))}
+      accounts={accounts.map((a) => ({ id: a.id, name: a.name, bank: a.bank, balance: a.balance }))}
       cards={options.cards}
       cofrinhos={options.cofrinhos}
       filters={filters}

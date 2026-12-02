@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { usePathname, useRouter } from "next/navigation";
@@ -25,6 +26,10 @@ import type {
   StatementStats,
 } from "@/lib/transactions";
 import { btn, card, page, searchInput } from "@/lib/ui";
+
+const StatementImport = dynamic(() =>
+  import("@/components/extrato/import/StatementImport").then((module) => module.StatementImport),
+);
 
 type TypeFilter = "tudo" | "entradas" | "saidas";
 
@@ -51,7 +56,8 @@ interface ExtratoViewProps {
   total: number;
   includeCards: boolean;
   categories: CategoryOption[];
-  accounts: AccountOption[];
+  accounts: (AccountOption & { balance: number })[];
+  openImport?: boolean;
   cards?: CardOption[];
   cofrinhos?: CofrinhoOption[];
   filters: StatementFilters;
@@ -69,6 +75,7 @@ function editableEntry(entry: StatementEntryDTO): EditableEntry {
     id: entry.id,
     kind: entry.kind as "ENTRADA" | "SAIDA",
     description: entry.description,
+    notes: entry.notes,
     amount: Math.abs(entry.amount),
     date: entry.date,
     accountId: entry.accountId,
@@ -76,12 +83,35 @@ function editableEntry(entry: StatementEntryDTO): EditableEntry {
   };
 }
 
-export function ExtratoView(props: ExtratoViewProps) {
+export function ExtratoView({ openImport = false, ...props }: ExtratoViewProps) {
   const [catModalOpen, setCatModalOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(openImport);
+  const router = useRouter();
+  function closeImport() {
+    setImportOpen(false);
+    if (openImport) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("importar");
+      router.replace(url.pathname + url.search, { scroll: false });
+    }
+  }
   const snapshot = JSON.stringify(props);
   return (
     <>
-      <StatementContent key={snapshot} {...props} onManageCategories={() => setCatModalOpen(true)} />
+      <StatementContent
+        key={snapshot}
+        {...props}
+        onImport={() => setImportOpen(true)}
+        onManageCategories={() => setCatModalOpen(true)}
+      />
+      {importOpen && (
+        <StatementImport
+          accounts={props.accounts}
+          categories={props.categories}
+          initialAccountId={props.filters.accountId}
+          onClose={closeImport}
+        />
+      )}
       {catModalOpen && <CategoriesModal categories={props.categories} onClose={() => setCatModalOpen(false)} />}
     </>
   );
@@ -99,7 +129,8 @@ function StatementContent({
   cofrinhos,
   filters,
   onManageCategories,
-}: ExtratoViewProps & { onManageCategories: () => void }) {
+  onImport,
+}: ExtratoViewProps & { onManageCategories: () => void; onImport: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const { mode: themeMode } = useTheme();
@@ -225,6 +256,16 @@ function StatementContent({
     <>
       <div className={`${page} max-sm:px-4`}>
         <PageHeader title="Extrato" sub="Todas as movimentações, em um só lugar.">
+          <button
+            data-import-trigger
+            type="button"
+            aria-haspopup="dialog"
+            className={`${btn} focus-visible:ring-2 focus-visible:ring-accent`}
+            onClick={onImport}
+          >
+            <Icon name="list" size={16} />
+            Importar CSV
+          </button>
           <AddBtn onClick={() => setForm({ mode: "new" })}>Novo lançamento</AddBtn>
         </PageHeader>
 
@@ -478,6 +519,16 @@ function StatementContent({
                                     ? "Entre contas"
                                     : "Movimentação do cofrinho"}
                               </span>
+                            )}
+                            {entry.notes && (
+                              <details className="mt-1">
+                                <summary className="w-fit cursor-pointer rounded px-1 py-1.5 text-sm font-semibold text-accent-soft-text hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
+                                  Observações<span className="sr-only"> de {entry.description}</span>
+                                </summary>
+                                <p className="my-1 border-l-2 border-border-strong pl-2 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-text">
+                                  {entry.notes}
+                                </p>
+                              </details>
                             )}
                           </div>
                         </div>

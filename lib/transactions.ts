@@ -17,6 +17,7 @@ export interface StatementEntryDTO {
   dayLabel: string;
   weekday: string;
   description: string;
+  notes: string | null;
   categoryName: string | null;
   categoryHue: number | null;
   categoryId: string | null;
@@ -54,6 +55,7 @@ function buildWhere(userId: string, filters: StatementFilters): Prisma.Transacti
   if (filters.q) {
     where.OR = [
       { description: { contains: filters.q, mode: "insensitive" } },
+      { notes: { contains: filters.q, mode: "insensitive" } },
       { category: { is: { name: { contains: filters.q, mode: "insensitive" } } } },
       { account: { is: { name: { contains: filters.q, mode: "insensitive" } } } },
     ];
@@ -94,6 +96,7 @@ export async function fetchStatementEntries(
     dayLabel: dayLabel(row.date),
     weekday: weekdayLabel(row.date),
     description: row.description,
+    notes: row.notes,
     categoryName: row.category?.name ?? null,
     categoryHue: row.category?.hue ?? null,
     categoryId: row.categoryId,

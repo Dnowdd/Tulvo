@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useTheme } from "@/components/theme/ThemeProvider";
@@ -10,10 +10,18 @@ import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { SearchableSelect, type SearchableOption } from "@/components/ui/SearchableSelect";
 import { Segmented } from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/ToastProvider";
-import { createTransaction, createTransfer, updateTransaction } from "@/lib/actions/transactions";
+import {
+  convertToTransfer,
+  createTransaction,
+  createTransfer,
+  listTransferCounterparts,
+  updateTransaction,
+  type TransferCounterpart,
+} from "@/lib/actions/transactions";
 import { createCardExpense } from "@/lib/actions/cards";
 import { guardarCofrinho, resgatarCofrinho } from "@/lib/actions/cofrinhos";
 import { todayIso } from "@/lib/dates";
+import { fmt } from "@/lib/format";
 import type { AccountOption, CategoryOption } from "@/lib/transactions";
 import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
 import { btn, btnAccent, field, fieldLabel, inputWrap, link } from "@/lib/ui";
@@ -40,6 +48,7 @@ export interface EditableEntry {
   id: string;
   kind: "ENTRADA" | "SAIDA";
   description: string;
+  notes: string | null;
   amount: number;
   date: string;
   accountId: string;
@@ -92,9 +101,42 @@ export function TransactionModal({
   const [cofrinhoId, setCofrinhoId] = useState(cofrinhos[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [counterparts, setCounterparts] = useState<TransferCounterpart[]>([]);
+  const [counterpartId, setCounterpartId] = useState("");
   const submitLock = useRef(false);
   const isCard = mode === "SAIDA" && payment === "card" && !editing;
   const isTransfer = mode === "TRANSFERENCIA";
+  const converting = Boolean(editing) && isTransfer;
+  const editingOutgoing = editing?.kind !== "ENTRADA";
+  const otherAccountId = converting ? (editingOutgoing ? toAccountId : accountId) : "";
+  const fromId = converting ? (editingOutgoing ? editing!.accountId : accountId) : accountId;
+  const toId = converting ? (editingOutgoing ? toAccountId : editing!.accountId) : toAccountId;
+
+  useEffect(() => {
+    if (!editing || !converting || !otherAccountId) return;
+    const value = Number(amount.replace(",", "."));
+    if (!Number.isFinite(value) || value < 0.01 || !date) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const found = await listTransferCounterparts(editing.id, {
+          fromAccountId: fromId,
+          toAccountId: toId,
+          amount: value,
+          date,
+        });
+        if (!active) return;
+        setCounterparts(found);
+        setCounterpartId((current) => (found.some((item) => item.id === current) ? current : (found[0]?.id ?? "")));
+      } catch {
+        if (active) setCounterparts([]);
+      }
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [editing, converting, otherAccountId, fromId, toId, amount, date]);
   const title = editing ? "Editar lançamento" : duplicating ? "Duplicar lançamento" : "Novo lançamento";
   const missing =
     isCard && !cards.length
@@ -139,7 +181,9 @@ export function TransactionModal({
     if (
       isTransfer &&
       transferKind === "accounts" &&
-      (accountId === toAccountId || !accounts.some((account) => account.id === toAccountId))
+      (fromId === toId ||
+        !accounts.some((account) => account.id === fromId) ||
+        !accounts.some((account) => account.id === toId))
     ) {
       setError("Escolha duas contas diferentes e disponíveis.");
       return;
@@ -156,7 +200,16 @@ export function TransactionModal({
     setPending(true);
     try {
       let message: string;
-      if (editing) {
+      if (editing && converting) {
+        await convertToTransfer(editing.id, {
+          fromAccountId: fromId,
+          toAccountId: toId,
+          amount: value,
+          date,
+          counterpartId: counterparts.some((item) => item.id === counterpartId) ? counterpartId : undefined,
+        });
+        message = "Lançamento convertido em transferência.";
+      } else if (editing) {
         await updateTransaction(editing.id, {
           accountId,
           categoryId,
@@ -219,7 +272,7 @@ export function TransactionModal({
   }));
   if (categoryId && !categories.some((category) => category.id === categoryId))
     categoryOptions.unshift({ value: categoryId, label: "Categoria indisponível" });
-  const availableModes = modeOptions.filter((option) => option.value !== "TRANSFERENCIA" || !initial);
+  const availableModes = modeOptions.filter((option) => option.value !== "TRANSFERENCIA" || !duplicating);
   const submitLabel = editing
     ? "Salvar alterações"
     : isCard
@@ -264,6 +317,11 @@ export function TransactionModal({
                 onClick={() => {
                   setMode(option.value);
                   setError(null);
+                  if (editing && option.value === "TRANSFERENCIA") {
+                    setTransferKind("accounts");
+                    setAccountId(editing.accountId);
+                    setToAccountId(accounts.find((account) => account.id !== editing.accountId)?.id ?? "");
+                  }
                 }}
               >
                 <span className="hidden sm:inline">
@@ -286,7 +344,7 @@ export function TransactionModal({
               />
             </div>
           )}
-          {isTransfer && (
+          {isTransfer && !editing && (
             <div className="flex flex-col items-start gap-2">
               <span className="text-xs text-muted">Tipo de transferência</span>
               <Segmented
@@ -328,6 +386,14 @@ export function TransactionModal({
                   </div>
                 </div>
               )}
+              {editing?.notes && (
+                <dl className="rounded-field bg-surface-2 px-3.5 py-3">
+                  <dt className="text-sm font-semibold text-text">Observações</dt>
+                  <dd className="mt-1 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-muted">
+                    {editing.notes}
+                  </dd>
+                </dl>
+              )}
               <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
                 <CurrencyInput
                   id="tx-amount"
@@ -354,7 +420,18 @@ export function TransactionModal({
                   </div>
                 </div>
               </div>
-              {isTransfer ? (
+              {converting ? (
+                <ConvertFields
+                  outgoing={editingOutgoing}
+                  accountName={accounts.find((account) => account.id === editing!.accountId)?.name ?? "Conta original"}
+                  otherAccountId={editingOutgoing ? toAccountId : accountId}
+                  accountOptions={accountOptions.filter((option) => option.value !== editing!.accountId)}
+                  onOtherAccount={(next) => (editingOutgoing ? setToAccountId(next) : setAccountId(next))}
+                  counterparts={counterparts}
+                  counterpartId={counterpartId}
+                  onCounterpart={setCounterpartId}
+                />
+              ) : isTransfer ? (
                 <>
                   <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
                     {transferKind === "withdraw" && (
@@ -481,5 +558,68 @@ export function TransactionModal({
         </div>
       </form>
     </Modal>
+  );
+}
+
+function ConvertFields({
+  outgoing,
+  accountName,
+  otherAccountId,
+  accountOptions,
+  onOtherAccount,
+  counterparts,
+  counterpartId,
+  onCounterpart,
+}: {
+  outgoing: boolean;
+  accountName: string;
+  otherAccountId: string;
+  accountOptions: SearchableOption[];
+  onOtherAccount: (id: string) => void;
+  counterparts: TransferCounterpart[];
+  counterpartId: string;
+  onCounterpart: (id: string) => void;
+}) {
+  const dateLabel = (iso: string) => iso.split("-").reverse().join("/");
+  return (
+    <>
+      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+        <div className={field}>
+          <span className={fieldLabel}>{outgoing ? "Conta de origem" : "Conta de destino"}</span>
+          <div className={`${inputWrap} text-sm font-medium text-muted`}>{accountName}</div>
+        </div>
+        <SearchableSelect
+          id="tx-other"
+          label={outgoing ? "Conta de destino" : "Conta de origem"}
+          value={otherAccountId}
+          options={accountOptions}
+          onChange={onOtherAccount}
+          required
+        />
+      </div>
+      {counterparts.length > 0 && (
+        <SearchableSelect
+          id="tx-counterpart"
+          label={outgoing ? "Entrada na conta de destino" : "Saída na conta de origem"}
+          value={counterpartId}
+          options={[
+            ...counterparts.map((item) => ({
+              value: item.id,
+              label: item.description,
+              sublabel: `${dateLabel(item.date)} · ${fmt(item.amount)}`,
+            })),
+            { value: "", label: "Criar um lançamento novo na outra conta" },
+          ]}
+          onChange={onCounterpart}
+          hint="Encontramos um lançamento com o mesmo valor na outra conta. Usá-lo evita contar o dinheiro duas vezes."
+        />
+      )}
+      <p className="rounded-lg bg-accent-soft px-3 py-2.5 text-xs leading-relaxed text-accent-soft-text">
+        {counterpartId && counterparts.some((item) => item.id === counterpartId)
+          ? "Os dois lançamentos viram as duas pontas da mesma transferência."
+          : "Será criado o lançamento correspondente na outra conta."}{" "}
+        A movimentação deixa de contar como receita ou despesa.
+      </p>
+    </>
   );
 }

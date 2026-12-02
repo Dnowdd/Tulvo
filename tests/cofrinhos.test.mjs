@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
@@ -27,6 +28,7 @@ function loadModule(path, dependencies = {}) {
 
 const types = loadModule("lib/cofrinho-types.ts");
 const dates = loadModule("lib/dates.ts");
+const ledgerWrite = loadModule("lib/ledger-write.ts", { "node:crypto": { randomUUID } });
 const decimal = (value) => ({ toNumber: () => value });
 const rounded = (value) => Math.round(value * 100) / 100;
 const apply = (value, update) =>
@@ -165,7 +167,7 @@ function setup({
     actions: loadModule("lib/actions/cofrinhos.ts", dependencies),
     transactions: loadModule("lib/actions/transactions.ts", {
       ...dependencies,
-      "node:crypto": {},
+      "@/lib/ledger-write": ledgerWrite,
       "@/lib/transactions": {},
     }),
     state: () => state,
