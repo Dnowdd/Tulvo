@@ -79,15 +79,15 @@ export function TopBar({ user, dateLabel, data }: { user: SessionUser; dateLabel
   const notifications = data.notifications;
 
   return (
-    <header className="flex items-center gap-3.5 border-b border-border px-7.5 pt-5.5 pb-5">
-      <div className="min-w-0">
+    <header className="relative flex flex-wrap items-center gap-2 border-b border-border px-3 py-3 lg:flex-nowrap lg:gap-3.5 lg:px-7.5 lg:pt-5.5 lg:pb-5">
+      <div className="min-w-0 basis-full lg:basis-auto">
         <div className="text-[22px] font-bold tracking-[-0.02em]">Olá, {user.first}</div>
         <div className="mt-0.5 text-[13.5px] text-muted">{dateLabel} · aqui está o seu panorama</div>
       </div>
-      <div className="flex-1" />
+      <div className="hidden flex-1 lg:block" />
 
-      <div ref={searchRef} className="relative">
-        <label className={search}>
+      <div ref={searchRef} className="relative w-full lg:w-auto">
+        <label className={search + " max-lg:w-full"}>
           <Icon name="search" size={16} />
           <input
             className={searchInput}
@@ -103,7 +103,7 @@ export function TopBar({ user, dateLabel, data }: { user: SessionUser; dateLabel
           />
         </label>
         {searchOpen && query.trim().length >= 2 && (
-          <div className="absolute top-[calc(100%+8px)] right-0 z-30 max-h-96 w-86 overflow-y-auto rounded-field border border-border bg-surface p-1.5 shadow-popover motion-safe:animate-fade">
+          <div className="absolute top-[calc(100%+8px)] right-0 z-30 max-h-96 w-full overflow-y-auto rounded-field border border-border bg-surface p-1.5 shadow-popover motion-safe:animate-fade lg:w-86">
             {searching && results.length === 0 ? (
               <div className="px-3 py-6 text-center text-[13px] text-faint">Buscando…</div>
             ) : results.length === 0 ? (
@@ -132,18 +132,18 @@ export function TopBar({ user, dateLabel, data }: { user: SessionUser; dateLabel
       </div>
 
       <button
-        className="inline-flex h-10 cursor-pointer items-center gap-1.75 rounded-[22px] bg-accent pr-4 pl-3.25 text-[13.5px] font-semibold whitespace-nowrap text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:shadow-[0_4px_14px_-4px_var(--accent)] hover:brightness-[1.07] active:scale-[0.96]"
+        className="inline-flex size-10 cursor-pointer items-center justify-center gap-1.75 rounded-[22px] bg-accent text-[13.5px] font-semibold whitespace-nowrap text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:shadow-[0_4px_14px_-4px_var(--accent)] hover:brightness-[1.07] active:scale-[0.96] lg:w-auto lg:pr-4 lg:pl-3.25"
         onClick={() => setAddOpen(true)}
       >
         <Icon name="plus" size={17} sw={2.1} />
-        Adicionar
+        <span className="sr-only lg:not-sr-only">Adicionar</span>
       </button>
 
       <button className={iconBtn} onClick={toggleMode} title={mode === "dark" ? "Tema claro" : "Tema escuro"}>
         <Icon name={mode === "dark" ? "sun" : "moon"} size={18} />
       </button>
 
-      <div ref={bellRef} className="relative">
+      <div ref={bellRef} className="lg:relative">
         <button className={iconBtn} onClick={() => setBellOpen((v) => !v)} title="Notificações">
           <Icon name="bell" size={18} />
           {notifications.length > 0 && (
@@ -151,7 +151,7 @@ export function TopBar({ user, dateLabel, data }: { user: SessionUser; dateLabel
           )}
         </button>
         {bellOpen && (
-          <div className="absolute top-[calc(100%+8px)] right-0 z-30 w-82 rounded-field border border-border bg-surface p-1.5 shadow-popover motion-safe:animate-fade">
+          <div className="absolute top-[calc(100%+8px)] right-3 z-30 w-82 max-w-[calc(100%-1.5rem)] rounded-field border border-border bg-surface p-1.5 shadow-popover motion-safe:animate-fade lg:right-0 lg:max-w-none">
             <div className="px-2.5 py-2 text-[12px] font-bold tracking-[0.04em] text-faint uppercase">Notificações</div>
             {notifications.length === 0 ? (
               <div className="px-3 py-6 text-center text-[13px] text-faint">Tudo em dia por aqui ✨</div>
@@ -178,18 +178,19 @@ export function TopBar({ user, dateLabel, data }: { user: SessionUser; dateLabel
         )}
       </div>
 
-      <div ref={menuRef} className="relative">
+      <div ref={menuRef} className="lg:relative">
         <button
-          className="flex h-10 cursor-pointer items-center gap-2 rounded-[22px] border border-border bg-surface pr-1.5 pl-2 transition-colors hover:bg-surface-hover"
+          aria-label="Conta do usuário"
+          className="flex size-10 cursor-pointer items-center justify-center gap-2 rounded-[22px] border border-border bg-surface transition-colors hover:bg-surface-hover lg:w-auto lg:pr-1.5 lg:pl-2"
           onClick={() => setMenuOpen((v) => !v)}
         >
           <div className={`${avatar} size-7 text-xs`}>{user.initials}</div>
-          <span className={`text-faint transition-transform ${menuOpen ? "rotate-90" : ""}`}>
+          <span className={`hidden text-faint transition-transform lg:block ${menuOpen ? "rotate-90" : ""}`}>
             <Icon name="chevron" size={13} sw={2} />
           </span>
         </button>
         {menuOpen && (
-          <div className="absolute top-[calc(100%+8px)] right-0 z-30 w-62 rounded-field border border-border bg-surface p-1.5 shadow-popover motion-safe:animate-fade">
+          <div className="absolute top-[calc(100%+8px)] right-3 z-30 w-62 max-w-[calc(100%-1.5rem)] rounded-field border border-border bg-surface p-1.5 shadow-popover motion-safe:animate-fade lg:right-0 lg:max-w-none">
             <div className="mb-1.5 flex items-center gap-2.75 border-b border-border p-2.5">
               <div className={`${avatar} size-9 text-sm`}>{user.initials}</div>
               <div className="min-w-0 leading-tight">
