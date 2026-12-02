@@ -30,7 +30,8 @@ export type IconName =
   | "filter"
   | "tag"
   | "check"
-  | "help";
+  | "help"
+  | "repeat";
 
 interface IconProps {
   name: IconName;
@@ -92,6 +93,11 @@ export function Icon({ name, size = 18, sw = 1.7 }: IconProps) {
     check: (
       <g {...p}>
         <path d="M4 10l4 4 8-8" />
+      </g>
+    ),
+    repeat: (
+      <g {...p}>
+        <path d="M4 9V8a3 3 0 013-3h9l-2.5-2.5M16 11v1a3 3 0 01-3 3H4l2.5 2.5" />
       </g>
     ),
     help: (

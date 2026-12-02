@@ -13,26 +13,29 @@ datasource db {
 }
 
 model User {
-  id            String    @id
-  name          String
-  email         String
-  emailVerified Boolean   @default(false)
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  categories    Category[]
-  bankAccounts  BankAccount[]
-  transactions  Transaction[]
-  creditCards   CreditCard[]
-  cardExpenses  CardExpense[]
+  id                String             @id
+  name              String
+  email             String
+  emailVerified     Boolean            @default(false)
+  image             String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  sessions          Session[]
+  accounts          Account[]
+  categories        Category[]
+  bankAccounts      BankAccount[]
+  transactions      Transaction[]
+  creditCards       CreditCard[]
+  cardExpenses      CardExpense[]
   netWorthSnapshots NetWorthSnapshot[]
-  holdings      Holding[]
-  goals         Goal[]
-  cofrinhos     Cofrinho[]
-  simulations   SavedSimulation[]
-  debts         Debt[]
+  holdings          Holding[]
+  goals             Goal[]
+  cofrinhos         Cofrinho[]
+  simulations       SavedSimulation[]
+  debts             Debt[]
+
+  subscriptions       Subscription[]
+  subscriptionCharges SubscriptionCharge[]
 
   @@unique([email])
   @@map("user")
@@ -92,6 +95,8 @@ model Category {
   transactions Transaction[]
   cardExpenses CardExpense[]
 
+  subscriptions Subscription[]
+
   @@unique([userId, name])
   @@index([userId])
   @@map("category")
@@ -105,20 +110,22 @@ enum BankAccountType {
 }
 
 model BankAccount {
-  id         String          @id @default(cuid())
-  userId     String
-  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name       String
-  bank       String
-  type       BankAccountType @default(CORRENTE)
-  last4      String?
-  hue        Int             @default(256)
-  balance    Decimal         @default(0) @db.Decimal(14, 2)
-  archivedAt DateTime?
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
-  transactions Transaction[]
+  id                        String                    @id @default(cuid())
+  userId                    String
+  user                      User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                      String
+  bank                      String
+  type                      BankAccountType           @default(CORRENTE)
+  last4                     String?
+  hue                       Int                       @default(256)
+  balance                   Decimal                   @default(0) @db.Decimal(14, 2)
+  archivedAt                DateTime?
+  createdAt                 DateTime                  @default(now())
+  updatedAt                 DateTime                  @updatedAt
+  transactions              Transaction[]
   statementImportIdentities StatementImportIdentity[]
+
+  subscriptions Subscription[]
 
   @@index([userId])
   @@map("bank_account")
@@ -140,6 +147,8 @@ model CreditCard {
   updatedAt   DateTime      @updatedAt
   expenses    CardExpense[]
 
+  subscriptions Subscription[]
+
   @@index([userId])
   @@map("credit_card")
 }
@@ -158,6 +167,8 @@ model CardExpense {
   paidAt      DateTime?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
+
+  subscriptionCharge SubscriptionCharge?
 
   @@index([userId])
   @@index([cardId, paidAt])
@@ -220,16 +231,16 @@ model NetWorthSnapshot {
 }
 
 model Goal {
-  id         String    @id @default(cuid())
-  userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name       String
-  target     Decimal   @db.Decimal(14, 2)
-  current    Decimal   @default(0) @db.Decimal(14, 2)
-  monthly    Decimal   @default(0) @db.Decimal(14, 2)
-  cofrinhos  Cofrinho[]
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  target    Decimal    @db.Decimal(14, 2)
+  current   Decimal    @default(0) @db.Decimal(14, 2)
+  monthly   Decimal    @default(0) @db.Decimal(14, 2)
+  cofrinhos Cofrinho[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
 
   @@index([userId])
   @@map("goal")
@@ -279,22 +290,22 @@ enum CofrinhoMovementKind {
 }
 
 model Cofrinho {
-  id         String              @id @default(cuid())
-  userId     String
-  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name       String
-  target     Decimal?            @db.Decimal(14, 2)
-  rule       String?
-  icon       String              @default("coin")
-  hue        Int                 @default(256)
-  balance    Decimal             @default(0) @db.Decimal(14, 2)
+  id          String             @id @default(cuid())
+  userId      String
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  target      Decimal?           @db.Decimal(14, 2)
+  rule        String?
+  icon        String             @default("coin")
+  hue         Int                @default(256)
+  balance     Decimal            @default(0) @db.Decimal(14, 2)
   grossOffset Decimal            @default(0) @db.Decimal(14, 2)
-  archivedAt DateTime?
-  createdAt  DateTime            @default(now())
-  updatedAt  DateTime            @updatedAt
-  movements  CofrinhoMovement[]
-  goalId     String?
-  goal       Goal?               @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  archivedAt  DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  movements   CofrinhoMovement[]
+  goalId      String?
+  goal        Goal?              @relation(fields: [goalId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([goalId])
@@ -323,23 +334,25 @@ enum TransactionKind {
 }
 
 model Transaction {
-  id              String          @id @default(cuid())
-  userId          String
-  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  accountId       String
-  account         BankAccount     @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  categoryId      String?
-  category        Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  description     String
-  notes           String?
-  amount          Decimal         @db.Decimal(14, 2)
-  date            DateTime        @db.Date
-  kind            TransactionKind
-  transferGroupId   String?
-  createdAt         DateTime             @default(now())
-  updatedAt         DateTime             @updatedAt
-  cofrinhoMovement  CofrinhoMovement?
+  id                        String                    @id @default(cuid())
+  userId                    String
+  user                      User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId                 String
+  account                   BankAccount               @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  categoryId                String?
+  category                  Category?                 @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  description               String
+  notes                     String?
+  amount                    Decimal                   @db.Decimal(14, 2)
+  date                      DateTime                  @db.Date
+  kind                      TransactionKind
+  transferGroupId           String?
+  createdAt                 DateTime                  @default(now())
+  updatedAt                 DateTime                  @updatedAt
+  cofrinhoMovement          CofrinhoMovement?
   statementImportIdentities StatementImportIdentity[]
+
+  subscriptionCharge SubscriptionCharge?
 
   @@index([userId, date])
   @@index([accountId])
@@ -359,6 +372,75 @@ model StatementImportIdentity {
   @@unique([accountId, externalId])
   @@index([transactionId])
   @@map("statement_import_identity")
+}
+
+enum SubscriptionInterval {
+  WEEK
+  MONTH
+  YEAR
+}
+
+enum SubscriptionIntro {
+  FREE
+  PREPAID
+  DISCOUNT
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+}
+
+model Subscription {
+  id             String               @id @default(cuid())
+  userId         String
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  plan           String?
+  categoryId     String?
+  category       Category?            @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  amount         Decimal              @db.Decimal(14, 2)
+  intervalUnit   SubscriptionInterval @default(MONTH)
+  intervalCount  Int                  @default(1)
+  billingDay     Int
+  nextChargeDate DateTime             @db.Date
+  introKind      SubscriptionIntro?
+  introAmount    Decimal?             @db.Decimal(14, 2)
+  introEndsAt    DateTime?            @db.Date
+  cardId         String?
+  card           CreditCard?          @relation(fields: [cardId], references: [id], onDelete: SetNull)
+  accountId      String?
+  account        BankAccount?         @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  cancelReminder Boolean              @default(false)
+  status         SubscriptionStatus   @default(ACTIVE)
+  canceledAt     DateTime?
+  accessUntil    DateTime?            @db.Date
+  notes          String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  charges        SubscriptionCharge[]
+
+  @@index([userId, status])
+  @@map("subscription")
+}
+
+model SubscriptionCharge {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptionId String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  dueDate        DateTime     @db.Date
+  amount         Decimal      @db.Decimal(14, 2)
+  transactionId  String?      @unique
+  transaction    Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  cardExpenseId  String?      @unique
+  cardExpense    CardExpense? @relation(fields: [cardExpenseId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now())
+
+  @@index([subscriptionId, dueDate])
+  @@index([userId, dueDate])
+  @@map("subscription_charge")
 }
 
 model Verification {

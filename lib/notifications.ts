@@ -3,8 +3,10 @@ import { getCofrinhos } from "@/lib/cofrinhos";
 import { getCreditCards } from "@/lib/cards";
 import { getDebts } from "@/lib/debts";
 import { todayUtc } from "@/lib/dates";
-import { fmt0 } from "@/lib/format";
+import { fmt, fmt0 } from "@/lib/format";
 import { getGoals } from "@/lib/goals";
+import { relativeDays } from "@/lib/subscription-schedule";
+import { getSubscriptions } from "@/lib/subscriptions";
 
 export interface AppNotification {
   id: string;
@@ -25,11 +27,12 @@ function daysUntilDue(dueDay: number): number {
 }
 
 export async function getNotifications(userId: string): Promise<AppNotification[]> {
-  const [cards, goals, savings, debts] = await Promise.all([
+  const [cards, goals, savings, debts, subscriptions] = await Promise.all([
     getCreditCards(userId),
     getGoals(userId),
     getCofrinhos(userId),
     getDebts(userId),
+    getSubscriptions(userId),
   ]);
   const items: AppNotification[] = [];
 
@@ -89,6 +92,38 @@ export async function getNotifications(userId: string): Promise<AppNotification[
       href: "/dividas",
       tone: "warn",
     });
+  }
+
+  for (const subscription of subscriptions.active) {
+    const days = subscription.daysUntil;
+    if (subscription.cancelReminder && days <= 7) {
+      items.push({
+        id: `subscription-cancel-${subscription.id}`,
+        icon: "repeat",
+        title: `Cancelar ${subscription.name}`,
+        sub: `Cobra ${relativeDays(days)}${subscription.nextAmount ? ` · ${fmt(subscription.nextAmount)}` : ""}`,
+        href: "/assinaturas",
+        tone: "warn",
+      });
+    } else if (subscription.overdue) {
+      items.push({
+        id: `subscription-overdue-${subscription.id}`,
+        icon: "repeat",
+        title: `Confirme a cobrança de ${subscription.name}`,
+        sub: `Prevista ${relativeDays(days)}`,
+        href: "/assinaturas",
+        tone: "warn",
+      });
+    } else if (days <= 3 && subscription.nextAmount > 0) {
+      items.push({
+        id: `subscription-${subscription.id}`,
+        icon: "repeat",
+        title: `${subscription.name} cobra ${relativeDays(days)}`,
+        sub: fmt(subscription.nextAmount),
+        href: "/assinaturas",
+        tone: "warn",
+      });
+    }
   }
 
   return items;

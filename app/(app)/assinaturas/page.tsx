@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { AssinaturasView } from "@/components/views/AssinaturasView";
+import { getBankAccounts } from "@/lib/bank-accounts";
+import { getCategories } from "@/lib/categories";
+import { getStatementOptions } from "@/lib/statement-options";
+import { requireUser } from "@/lib/session";
+import { getSubscriptions } from "@/lib/subscriptions";
+
+export const metadata: Metadata = {
+  title: "Assinaturas",
+};
+
+export default async function AssinaturasPage() {
+  const user = await requireUser();
+  const [data, categories, accounts, options] = await Promise.all([
+    getSubscriptions(user.id),
+    getCategories(user.id),
+    getBankAccounts(user.id),
+    getStatementOptions(user.id),
+  ]);
+  return (
+    <AssinaturasView
+      data={data}
+      categories={categories
+        .filter((category) => category.kind === "DESPESA")
+        .map((category) => ({ id: category.id, name: category.name, hue: category.hue }))}
+      accounts={accounts.map((account) => ({ id: account.id, name: account.name, bank: account.bank }))}
+      cards={options.cards}
+    />
+  );
+}

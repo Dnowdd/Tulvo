@@ -10,6 +10,7 @@ const NAV: { href: string; icon: IconName; label: string }[] = [
   { href: "/", icon: "grid", label: "Visão geral" },
   { href: "/contas", icon: "wallet", label: "Contas" },
   { href: "/cartoes", icon: "card", label: "Cartões" },
+  { href: "/assinaturas", icon: "repeat", label: "Assinaturas" },
   { href: "/extrato", icon: "list", label: "Extrato" },
   { href: "/investimentos", icon: "trend", label: "Investimentos" },
   { href: "/metas", icon: "target", label: "Metas" },
