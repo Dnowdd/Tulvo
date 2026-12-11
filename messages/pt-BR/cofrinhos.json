@@ -1,0 +1,272 @@
+{
+  "meta": {
+    "title": "Cofrinhos"
+  },
+  "movementKinds": {
+    "GUARDAR": "Valor guardado",
+    "RESGATAR": "Resgate",
+    "RENDIMENTO": "Rendimento",
+    "AJUSTE": "Ajuste de saldo"
+  },
+  "transactions": {
+    "deposit": "Guardado: {name}",
+    "withdrawal": "Resgate: {name}"
+  },
+  "errors": {
+    "invalidAmount": "{label} inválido.",
+    "labels": {
+      "value": "Valor",
+      "target": "Meta",
+      "yield": "Rendimento",
+      "newBalance": "Novo saldo",
+      "previousBalance": "Saldo anterior",
+      "grossBalance": "Saldo bruto"
+    },
+    "invalidName": "O nome deve ter entre 1 e 60 caracteres.",
+    "invalidColor": "Cor inválida.",
+    "conflict": "O saldo foi alterado por outra operação. Atualize a página e tente novamente.",
+    "notFound": "Cofrinho não encontrado.",
+    "negativeBalance": "Esta operação deixaria o cofrinho com saldo negativo. Revise as movimentações posteriores.",
+    "balanceLimit": "Saldo acima do limite permitido.",
+    "archiveBalance": "Resgate todo o saldo antes de arquivar o cofrinho.",
+    "accountNotFound": "Conta não encontrada.",
+    "withdrawTooHigh": "Resgate maior que o saldo do cofrinho.",
+    "grossBelowNet": "O saldo bruto não pode ser menor que o líquido.",
+    "balanceChanged": "O saldo mudou desde que você abriu o formulário. Atualize a página antes de ajustar.",
+    "sameBalance": "Informe um saldo diferente do atual.",
+    "movementNotFound": "Movimento não encontrado.",
+    "adjustmentLocked": "Registre um novo ajuste para corrigir o saldo, ou exclua este pelo extrato.",
+    "linkedNotFound": "Lançamento vinculado não encontrado."
+  },
+  "view": {
+    "title": "Cofrinhos",
+    "subtitle": "Seu dinheiro separado por objetivo.",
+    "newCofrinho": "Novo cofrinho",
+    "empty": {
+      "title": "Comece sua próxima reserva",
+      "description": "Separe dinheiro, acompanhe sua meta e registre os rendimentos de cada cofrinho.",
+      "action": "Criar cofrinho"
+    },
+    "stats": {
+      "total": "Total reservado",
+      "totalFoot": "Somando todos os cofrinhos",
+      "net": "líquido",
+      "yield": "Rendimentos registrados",
+      "yieldFoot": "Desde a criação de cada cofrinho",
+      "active": "Cofrinhos ativos",
+      "activeFoot": "Reservas com saldo ou meta"
+    },
+    "card": {
+      "goal": "Meta: {name}",
+      "personal": "Reserva pessoal",
+      "edit": "Editar cofrinho",
+      "editNamed": "Editar {name}",
+      "netBalance": "Saldo líquido",
+      "helpLabel": "O que são saldo líquido e bruto?",
+      "helpText": "O líquido é quanto você recebe se resgatar hoje. O bruto é o valor antes de IR, IOF e taxas; atualize em “Ajustar saldo”.",
+      "gross": "Bruto",
+      "ofTarget": "{pct}% da meta",
+      "noTarget": "Sem meta de valor",
+      "recordedYield": "Rendimento registrado",
+      "deposit": "Guardar",
+      "withdraw": "Resgatar",
+      "ledger": "Extrato",
+      "yield": "Rendimento",
+      "adjust": "Ajustar saldo",
+      "adjustHint": "Editar o valor atual do cofrinho"
+    }
+  },
+  "actionsModal": {
+    "actions": {
+      "deposit": "Guardar",
+      "withdraw": "Resgatar"
+    },
+    "errors": {
+      "amountPositive": "Informe um valor maior que zero.",
+      "withdrawTooHigh": "O valor do resgate supera o saldo disponível.",
+      "accountRequired": "Selecione uma conta para a transferência."
+    },
+    "toast": {
+      "deposited": "Valor guardado no cofrinho.",
+      "withdrawn": "Resgate registrado."
+    },
+    "noAccounts": {
+      "description": "Cadastre uma conta para transferir dinheiro para o cofrinho ou receber um resgate.",
+      "action": "Adicionar conta"
+    },
+    "availableBalance": "Saldo disponível",
+    "noBalance": "Este cofrinho ainda não tem saldo para resgate. Você pode guardar dinheiro primeiro.",
+    "fields": {
+      "depositAmount": "Quanto guardar",
+      "withdrawAmount": "Quanto resgatar",
+      "date": "Data",
+      "debitAccount": "Debitar da conta",
+      "creditAccount": "Creditar na conta"
+    },
+    "balanceAfterDeposit": "Saldo após depósito",
+    "balanceAfterWithdraw": "Saldo após resgate"
+  },
+  "balanceModal": {
+    "options": {
+      "yield": "Registrar rendimento",
+      "adjust": "Ajustar saldo"
+    },
+    "toast": {
+      "yield": "Rendimento registrado.",
+      "gross": "Saldo bruto atualizado.",
+      "adjusted": "Saldo do cofrinho ajustado."
+    },
+    "errors": {
+      "saveFailed": "Não foi possível salvar. Tente novamente.",
+      "yieldPositive": "Informe um rendimento maior que zero.",
+      "balanceNonNegative": "Informe um saldo igual ou maior que zero.",
+      "grossBelowNet": "O saldo bruto deve ser igual ou maior que o líquido.",
+      "sameBalance": "O saldo informado já é o saldo atual."
+    },
+    "confirm": {
+      "title": "Confirmar ajuste de saldo?",
+      "description": "O saldo de {name} será atualizado para o valor informado.",
+      "currentNet": "Saldo líquido atual",
+      "newNet": "Novo saldo líquido",
+      "newGross": "Novo saldo bruto",
+      "ledgerAdjustment": "Ajuste no extrato",
+      "note": "A diferença do saldo líquido ficará registrada como ajuste. O saldo das suas contas permanece igual.",
+      "adjusting": "Ajustando…",
+      "submit": "Confirmar ajuste"
+    },
+    "description": "Atualize os valores da sua reserva.",
+    "hints": {
+      "adjust": "Informe os valores que aparecem hoje no seu banco. A diferença do líquido será registrada no extrato.",
+      "yield": "Informe quanto rendeu em reais, já descontados impostos. Esse valor será somado ao cofrinho."
+    },
+    "fields": {
+      "date": "Data",
+      "net": "Saldo líquido",
+      "gross": "Saldo bruto",
+      "yieldNet": "Rendimento líquido"
+    },
+    "help": {
+      "netLabel": "O que é saldo líquido?",
+      "netText": "Quanto você recebe se resgatar hoje, já descontados impostos e taxas. É o valor usado nos totais do app.",
+      "grossLabel": "O que é saldo bruto?",
+      "grossText": "Valor antes de IR, IOF e taxas. Fica igual ou acima do líquido. Atualize quando seu banco mostrar um bruto diferente."
+    },
+    "summary": {
+      "current": "Saldo atual",
+      "afterAdjust": "Saldo após ajuste",
+      "afterYield": "Saldo após rendimento",
+      "gross": "Bruto",
+      "netDifference": "Diferença no líquido"
+    },
+    "submit": {
+      "saveGross": "Salvar bruto",
+      "review": "Revisar ajuste",
+      "yield": "Registrar rendimento"
+    }
+  },
+  "ledgerModal": {
+    "title": "Extrato · {name}",
+    "description": "Depósitos, resgates, rendimentos e ajustes da sua reserva.",
+    "loadFailed": "Não foi possível carregar o extrato. Tente novamente.",
+    "retry": "Tentar novamente",
+    "loading": "Carregando extrato",
+    "currentBalance": "Saldo atual",
+    "recordedYield": "Rendimentos registrados",
+    "empty": {
+      "title": "Seu histórico começa aqui",
+      "description": "Ao guardar dinheiro ou registrar um rendimento, o movimento aparecerá neste extrato."
+    },
+    "filterLabel": "Filtrar movimentos",
+    "filters": {
+      "ALL": "Tudo",
+      "GUARDAR": "Depósitos",
+      "RESGATAR": "Resgates",
+      "RENDIMENTO": "Rendimentos",
+      "AJUSTE": "Ajustes"
+    },
+    "count": "{count, plural, one {# movimento} other {# movimentos}}",
+    "columns": "Valor / saldo após",
+    "viewMovement": "{kind}, {date}, ver movimento",
+    "noneOfType": "Nenhum movimento deste tipo.",
+    "footer": "Toque em um movimento para ver os detalhes. Rendimentos e ajustes alteram apenas o saldo do cofrinho."
+  },
+  "movementModal": {
+    "errors": {
+      "amountPositive": "Informe um valor maior que zero."
+    },
+    "toast": {
+      "updated": "Movimento atualizado.",
+      "deleted": "Movimento excluído."
+    },
+    "delete": {
+      "title": "Excluir movimento?",
+      "description": "{kind} de <amount></amount> será removido do extrato de {name}. O saldo do cofrinho será recalculado.",
+      "transfer": "A transferência em {account} também será desfeita."
+    },
+    "adjustmentTitle": "Detalhes do ajuste",
+    "editTitle": "Editar movimento",
+    "adjustment": {
+      "date": "Data do ajuste",
+      "difference": "Diferença registrada",
+      "balanceAfter": "Saldo após ajuste",
+      "hint": "Para atualizar o valor atual da reserva, use “Ajustar saldo” no cofrinho. Você também pode excluir este ajuste para desfazer a diferença registrada."
+    },
+    "fields": {
+      "amount": "Valor",
+      "date": "Data"
+    },
+    "debitedFrom": "Debitado de",
+    "creditedTo": "Creditado em",
+    "yieldOnly": "Este rendimento altera apenas o saldo do cofrinho."
+  },
+  "modal": {
+    "newTitle": "Novo cofrinho",
+    "editTitle": "Editar cofrinho",
+    "create": "Criar cofrinho",
+    "errors": {
+      "nameRequired": "Informe o nome do cofrinho.",
+      "targetPositive": "A meta deve ser maior que zero. Deixe em branco para não definir uma meta.",
+      "archiveBalance": "Resgate todo o saldo antes de arquivar o cofrinho."
+    },
+    "toast": {
+      "created": "Cofrinho criado.",
+      "updated": "Cofrinho atualizado.",
+      "archived": "Cofrinho arquivado."
+    },
+    "archive": {
+      "action": "Arquivar",
+      "title": "Arquivar cofrinho?",
+      "description": "“{name}” deixará de aparecer entre os cofrinhos ativos. O histórico será preservado.",
+      "archiving": "Arquivando…",
+      "submit": "Arquivar cofrinho"
+    },
+    "preview": {
+      "defaultName": "Meu cofrinho",
+      "withTarget": "Uma reserva com objetivo",
+      "withoutTarget": "Seu dinheiro bem separado"
+    },
+    "fields": {
+      "name": "Nome",
+      "namePlaceholder": "Reserva de emergência",
+      "target": "Meta de valor (opcional)",
+      "description": "Descrição (opcional)",
+      "descriptionPlaceholder": "Guardar R$ 800 por mês",
+      "icon": "Ícone",
+      "color": "Cor"
+    },
+    "icons": {
+      "coin": "Moeda",
+      "shield": "Proteção",
+      "plane": "Viagem",
+      "gift": "Presente"
+    },
+    "hues": {
+      "violet": "Violeta",
+      "blue": "Azul",
+      "green": "Verde",
+      "purple": "Roxo",
+      "orange": "Laranja"
+    },
+    "note": "A descrição é um lembrete pessoal. Os depósitos e rendimentos são registrados por você."
+  }
+}

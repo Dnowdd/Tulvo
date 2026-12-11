@@ -1,0 +1,99 @@
+{
+  "meta": {
+    "title": "Cartões"
+  },
+  "view": {
+    "title": "Cartões de crédito",
+    "empty": "Nenhum cartão ainda — adicione o primeiro",
+    "summary": "{count, plural, =1 {# cartão} other {# cartões}} · próximo vencimento dia {day}",
+    "add": "Adicionar cartão",
+    "stats": {
+      "current": "Fatura atual",
+      "currentFoot": "Soma das faturas abertas",
+      "available": "Limite disponível",
+      "availableFoot": "de {limit} no total",
+      "usage": "Uso do limite",
+      "usageFoot": "Recomendado abaixo de 30%"
+    },
+    "holder": "Titular",
+    "currentInvoice": "Fatura atual",
+    "due": "Vencimento",
+    "dueDay": "dia {day}",
+    "closesDay": "fecha dia {day}",
+    "editTitle": "Editar cartão",
+    "invoices": "Faturas",
+    "addExpense": "Lançar gasto",
+    "payInvoice": "Pagar fatura",
+    "limitUsed": "Limite utilizado · {pct}%",
+    "usedOf": "{used} de {limit}",
+    "openInvoice": "Fatura aberta",
+    "noOpen": "Nenhum gasto em aberto — fatura zerada.",
+    "uncategorized": "Sem categoria",
+    "deleteExpense": "Excluir gasto",
+    "deleteTitle": "Excluir gasto?",
+    "deleteDescription": "O gasto “{description}” será excluído da fatura.",
+    "addFirst": "Adicionar seu primeiro cartão",
+    "addAnother": "Adicionar outro cartão",
+    "addHint": "Limite, fechamento e vencimento ficam por sua conta"
+  },
+  "modal": {
+    "titleEdit": "Editar cartão",
+    "titleNew": "Adicionar cartão",
+    "name": "Nome",
+    "namePlaceholder": "Platinum",
+    "brand": "Bandeira",
+    "brandPlaceholder": "Visa, Mastercard…",
+    "limit": "Limite",
+    "last4": "Últimos 4 dígitos",
+    "closingDay": "Dia de fechamento",
+    "dueDay": "Dia de vencimento",
+    "color": "Cor",
+    "colorTitle": "Cor {hue}",
+    "archive": "Arquivar",
+    "archiveConfirm": "Arquivar o cartão \"{name}\"? Ele some das listas, mas nada é apagado."
+  },
+  "expense": {
+    "title": "Lançar gasto · {card}",
+    "description": "Descrição",
+    "descriptionPlaceholder": "Restaurante, assinatura…",
+    "amount": "Valor",
+    "date": "Data",
+    "category": "Categoria",
+    "uncategorized": "Sem categoria",
+    "submit": "Lançar"
+  },
+  "history": {
+    "title": "Faturas pagas · {card}",
+    "empty": "Nenhuma fatura paga ainda.",
+    "paidOn": "Paga em {date}",
+    "count": "{count, plural, =1 {# lançamento} other {# lançamentos}}",
+    "uncategorized": "Sem categoria"
+  },
+  "pay": {
+    "title": "Pagar fatura",
+    "titleCard": "Pagar fatura · {card}",
+    "needAccount": "Para pagar a fatura você precisa de uma conta de onde o dinheiro vai sair.",
+    "createAccount": "Criar minha primeira conta",
+    "openInvoice": "Fatura aberta",
+    "payWith": "Pagar com",
+    "date": "Data",
+    "note": "Os lançamentos abertos serão marcados como pagos e uma saída de <amount></amount> será registrada na conta escolhida.",
+    "submit": "Pagar fatura"
+  },
+  "errors": {
+    "nameLength": "O nome deve ter entre 1 e 40 caracteres.",
+    "brandLength": "A bandeira deve ter entre 1 e 20 caracteres.",
+    "last4": "Os últimos dígitos devem ser 4 números.",
+    "invalidLimit": "Limite inválido.",
+    "invalidDays": "Dias de fechamento e vencimento devem estar entre 1 e 28.",
+    "invalidColor": "Cor inválida.",
+    "descriptionLength": "A descrição deve ter entre 1 e 80 caracteres.",
+    "invalidAmount": "Valor inválido.",
+    "cardNotFound": "Cartão não encontrado.",
+    "categoryNotFound": "Categoria não encontrada.",
+    "accountNotFound": "Conta não encontrada.",
+    "expenseNotFound": "Lançamento não encontrado.",
+    "expensePaid": "Esse lançamento já entrou numa fatura paga.",
+    "emptyInvoice": "A fatura desse cartão está zerada."
+  }
+}

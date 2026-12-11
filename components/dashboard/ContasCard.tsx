@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { BankBadge } from "@/components/ui/BankBadge";
 import { CardLabel } from "@/components/ui/CardLabel";
 import { Icon } from "@/components/ui/Icon";
@@ -10,24 +11,23 @@ interface ContasCardProps {
   accounts: BankAccountDTO[];
 }
 
-export function ContasCard({ accounts }: ContasCardProps) {
+export async function ContasCard({ accounts }: ContasCardProps) {
+  const t = await getTranslations("dashboard.accounts");
   const total = accounts.reduce((sum, account) => sum + account.balance, 0);
   return (
     <section className={`${card} h-full`}>
-      <CardLabel action="Ver todas" href="/contas" icon={<Icon name="wallet" size={15} />}>
-        Contas
+      <CardLabel action={t("viewAll")} href="/contas" icon={<Icon name="wallet" size={15} />}>
+        {t("title")}
       </CardLabel>
       {accounts.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-4 text-center text-[13px] text-muted">
-          Nenhuma conta cadastrada ainda
+          {t("empty")}
         </div>
       ) : (
         <>
           <div className="mb-3">
             <Money value={total} size={30} weight={400} display />
-            <div className="mt-0.5 text-[12.5px] text-faint">
-              em {accounts.length} {accounts.length === 1 ? "conta" : "contas"}
-            </div>
+            <div className="mt-0.5 text-[12.5px] text-faint">{t("summary", { count: accounts.length })}</div>
           </div>
           <div className="flex flex-1 flex-col gap-px">
             {accounts.slice(0, 4).map((account) => (
@@ -48,7 +48,7 @@ export function ContasCard({ accounts }: ContasCardProps) {
         href="/contas"
       >
         <Icon name="plus" size={15} sw={2} />
-        Adicionar conta
+        {t("add")}
       </Link>
     </section>
   );

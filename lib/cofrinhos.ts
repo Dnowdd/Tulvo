@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import type { BoxIconName } from "@/components/ui/BoxIcon";
 import {
   cofrinhoMovementDelta,
@@ -5,7 +6,7 @@ import {
   type CofrinhoMovementDTO,
   type CofrinhosData,
 } from "@/lib/cofrinho-types";
-import { isoDay, dayLabel } from "@/lib/dates";
+import { isoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
 export async function getCofrinhos(userId: string): Promise<CofrinhosData> {
@@ -91,7 +92,7 @@ export async function getCofrinhoMovements(cofrinhoId: string, userId: string): 
       }),
     { isolationLevel: "RepeatableRead" },
   );
-  if (!cofrinho) throw new Error("Cofrinho não encontrado.");
+  if (!cofrinho) throw new Error((await getTranslations("cofrinhos.errors"))("notFound"));
   let balanceCents = Math.round(cofrinho.balance.toNumber() * 100);
   return cofrinho.movements.map((row) => {
     const amount = row.amount.toNumber();
@@ -101,7 +102,6 @@ export async function getCofrinhoMovements(cofrinhoId: string, userId: string): 
       id: row.id,
       amount,
       date: isoDay(row.date),
-      dayLabel: dayLabel(row.date),
       kind: row.kind,
       balanceAfter,
       transactionId: row.transactionId,

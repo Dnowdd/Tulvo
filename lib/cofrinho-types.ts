@@ -29,7 +29,6 @@ export interface CofrinhoMovementDTO {
   id: string;
   amount: number;
   date: string;
-  dayLabel: string;
   kind: CofrinhoMovementKind;
   balanceAfter: number;
   transactionId: string | null;
@@ -37,13 +36,6 @@ export interface CofrinhoMovementDTO {
 }
 
 export type CofrinhoMovementKind = "GUARDAR" | "RESGATAR" | "RENDIMENTO" | "AJUSTE";
-
-export const COFRINHO_MOVEMENT_LABELS: Record<CofrinhoMovementKind, string> = {
-  GUARDAR: "Valor guardado",
-  RESGATAR: "Resgate",
-  RENDIMENTO: "Rendimento",
-  AJUSTE: "Ajuste de saldo",
-};
 
 export function cofrinhoMovementDelta(kind: CofrinhoMovementKind, amount: number): number {
   return kind === "RESGATAR" ? -amount : amount;

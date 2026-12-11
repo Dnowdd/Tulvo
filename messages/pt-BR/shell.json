@@ -1,0 +1,144 @@
+{
+  "assistant": {
+    "askTitle": "Pergunte sobre o seu dinheiro",
+    "askSub": "Respostas com os seus números de verdade.",
+    "enableTitle": "Ligue o assistente de IA",
+    "enableSub": "Use a sua chave e pague centavos.",
+    "open": "Abrir assistente",
+    "title": "Assistente",
+    "menuSub": "Pergunte qualquer coisa sobre o seu dinheiro"
+  },
+  "datePicker": {
+    "chooseDate": "Escolher data",
+    "chooseMonth": "Escolher mês",
+    "previousMonth": "Mês anterior",
+    "nextMonth": "Próximo mês",
+    "previousYear": "Ano anterior",
+    "nextYear": "Próximo ano",
+    "clear": "Limpar",
+    "today": "Hoje",
+    "allPeriod": "Todo o período",
+    "thisMonth": "Este mês"
+  },
+  "demo": {
+    "message": "Você está numa conta de demonstração com dados fictícios. Pode mexer à vontade.",
+    "createAccount": "Criar minha conta",
+    "leaving": "Saindo…"
+  },
+  "modal": {
+    "close": "Fechar diálogo"
+  },
+  "nav": {
+    "groups": {
+      "daily": "Dia a dia",
+      "tools": "Ferramentas",
+      "wealth": "Patrimônio"
+    },
+    "items": {
+      "accounts": "Contas",
+      "calculators": "Calculadoras",
+      "cards": "Cartões",
+      "debts": "Dívidas",
+      "goals": "Metas",
+      "investments": "Investimentos",
+      "overview": "Visão geral",
+      "reports": "Relatórios",
+      "savingsBoxes": "Cofrinhos",
+      "statement": "Extrato",
+      "subscriptions": "Assinaturas"
+    },
+    "main": "Navegação principal",
+    "menu": "Menu",
+    "more": "Mais",
+    "short": {
+      "cards": "Cartões",
+      "home": "Início",
+      "statement": "Extrato"
+    }
+  },
+  "notifications": {
+    "card": {
+      "sub": "{amount} em aberto",
+      "title": "Fatura {name} {when}"
+    },
+    "debt": {
+      "payTitle": "Pagar {counterpart} — {when}",
+      "paySub": "{amount} a pagar",
+      "receiveSub": "{amount} a receber",
+      "receiveTitle": "Receber de {counterpart} — {when}"
+    },
+    "due": {
+      "in": "vence em {days} dias",
+      "overdue": "venceu",
+      "today": "vence hoje",
+      "tomorrow": "vence amanhã"
+    },
+    "empty": "Tudo em dia por aqui",
+    "goal": {
+      "sub": "Você alcançou {amount}",
+      "title": "Meta atingida: {name}"
+    },
+    "relative": {
+      "ago": "há {days} dias",
+      "in": "em {days} dias",
+      "today": "hoje",
+      "tomorrow": "amanhã",
+      "yesterday": "ontem"
+    },
+    "savingsBox": {
+      "sub": "Meta de {amount} atingida",
+      "title": "Cofrinho completo: {name}"
+    },
+    "subscription": {
+      "cancelSub": "Cobra {when}",
+      "cancelSubWithAmount": "Cobra {when} · {amount}",
+      "cancelTitle": "Cancelar {name}",
+      "confirmSub": "Prevista {when}",
+      "confirmTitle": "Confirme a cobrança de {name}",
+      "upcomingTitle": "{name} cobra {when}"
+    },
+    "title": "Notificações"
+  },
+  "search": {
+    "account": "Conta · {bank}",
+    "aria": "Buscar",
+    "card": "Cartão · {brand}",
+    "close": "Fechar busca",
+    "add": "Adicionar lançamento",
+    "addShort": "Adicionar",
+    "none": "Nada encontrado para “{query}”",
+    "placeholder": "Buscar lançamentos, contas, metas…",
+    "searching": "Buscando…"
+  },
+  "select": {
+    "choose": "Selecione…",
+    "done": "Concluir",
+    "noResults": "Nenhum resultado para “{query}”.",
+    "search": "Pesquisar…",
+    "searchLabel": "Pesquisar {label}",
+    "selectLabel": "Selecionar {label}",
+    "selected": "{count, plural, one {# selecionado} other {# selecionados}}"
+  },
+  "theme": {
+    "dark": "Tema escuro",
+    "light": "Tema claro"
+  },
+  "toast": {
+    "dismiss": "Fechar notificação",
+    "region": "Notificações"
+  },
+  "user": {
+    "account": "Minha conta",
+    "accountMenu": "Conta do usuário",
+    "signOut": "Sair da conta",
+    "signingOut": "Saindo…"
+  },
+  "charts": {
+    "cashflow": {
+      "aria": "{month}: receitas {income}, despesas {expense}, saldo {net}",
+      "balance": "Saldo",
+      "expenses": "Despesas",
+      "income": "Receitas"
+    }
+  }
+}

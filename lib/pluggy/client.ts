@@ -4,12 +4,14 @@ import type { PluggyTransaction } from "@/lib/pluggy/statement";
 const BASE = "https://api.pluggy.ai";
 const MAX_PAGES = 20;
 
+export type PluggyErrorCode = "network" | "credentials" | "notFound" | "rateLimit" | "generic";
+
 export class PluggyError extends Error {
   constructor(
-    message: string,
+    readonly code: PluggyErrorCode,
     readonly status: number,
   ) {
-    super(message);
+    super(code);
   }
 }
 
@@ -36,18 +38,18 @@ async function call<T>(path: string, init: RequestInit & { apiKey?: string } = {
       cache: "no-store",
     });
   } catch {
-    throw new PluggyError("Não foi possível falar com o Pluggy agora. Tente de novo em instantes.", 0);
+    throw new PluggyError("network", 0);
   }
   if (!response.ok) {
-    const message =
+    const code: PluggyErrorCode =
       response.status === 401 || response.status === 403
-        ? "O Pluggy recusou as credenciais. Confira o Client ID e o Client Secret."
+        ? "credentials"
         : response.status === 404
-          ? "O Pluggy não encontrou essa conexão. Confira os IDs das conexões."
+          ? "notFound"
           : response.status === 429
-            ? "O Pluggy limitou as requisições. Espere um pouco e tente de novo."
-            : "O Pluggy respondeu com um erro. Tente de novo em instantes.";
-    throw new PluggyError(message, response.status);
+            ? "rateLimit"
+            : "generic";
+    throw new PluggyError(code, response.status);
   }
   return (await response.json()) as T;
 }
@@ -61,7 +63,7 @@ export async function pluggyApiKey(clientId: string, clientSecret: string) {
     return apiKey;
   } catch (error) {
     if (error instanceof PluggyError && error.status >= 400 && error.status < 500 && error.status !== 429) {
-      throw new PluggyError("O Pluggy recusou as credenciais. Confira o Client ID e o Client Secret.", error.status);
+      throw new PluggyError("credentials", error.status);
     }
     throw error;
   }

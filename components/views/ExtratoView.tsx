@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
@@ -35,12 +36,6 @@ const StatementImport = dynamic(() =>
 
 type TypeFilter = "tudo" | "entradas" | "saidas";
 
-const typeOptions = [
-  { value: "tudo", label: "Todos" },
-  { value: "entradas", label: "Entradas" },
-  { value: "saidas", label: "Saídas" },
-] as const;
-
 const actionButton =
   "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[9px] text-muted outline-none transition hover:bg-surface-2 hover:text-text focus-visible:ring-2 focus-visible:ring-accent";
 
@@ -69,9 +64,9 @@ interface ExtratoViewProps {
 
 type FormState = { mode: "new"; date?: string } | { mode: "edit" | "duplicate"; entry: EditableEntry };
 
-function monthLabel(month: string) {
+function monthLabel(month: string, locale: string) {
   const [y, m] = month.split("-").map(Number);
-  return new Date(y, m - 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  return new Date(y, m - 1).toLocaleDateString(locale, { month: "long", year: "numeric" });
 }
 
 function editableEntry(entry: StatementEntryDTO): EditableEntry {
@@ -139,6 +134,9 @@ function StatementContent({
   onManageCategories,
   onImport,
 }: ExtratoViewProps & { onManageCategories: () => void; onImport: () => void }) {
+  const t = useTranslations("extrato");
+  const tc = useTranslations("common");
+  const locale = useLocale();
   const router = useRouter();
   const toast = useToast();
   const pathname = usePathname();
@@ -150,6 +148,11 @@ function StatementContent({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [exhausted, setExhausted] = useState(false);
   const [filtering, startTransition] = useTransition();
+  const typeOptions = [
+    { value: "tudo", label: t("filters.type.all") },
+    { value: "entradas", label: t("filters.type.income") },
+    { value: "saidas", label: t("filters.type.expense") },
+  ] as const;
   const loadRequest = useRef<object | null>(null);
   const active = useRef(true);
 
@@ -196,7 +199,7 @@ function StatementContent({
       if (!unique.length) setExhausted(true);
     } catch (err) {
       if (active.current && loadRequest.current === request)
-        setLoadError(err instanceof Error ? err.message : "Não foi possível carregar mais lançamentos.");
+        setLoadError(err instanceof Error ? err.message : t("pagination.loadError"));
     } finally {
       if (loadRequest.current === request) {
         loadRequest.current = null;
@@ -226,33 +229,33 @@ function StatementContent({
     q || filters.categoryId || filters.accountId || filters.type || filters.month || includeCards,
   );
   const activeChips: { key: string; label: string; onRemove: () => void }[] = [];
-  if (q) activeChips.push({ key: "search", label: `Busca: ${q}`, onRemove: () => setQ("") });
+  if (q) activeChips.push({ key: "search", label: t("chips.search", { query: q }), onRemove: () => setQ("") });
   if (filters.month)
     activeChips.push({
       key: "month",
-      label: monthLabel(filters.month),
+      label: monthLabel(filters.month, locale),
       onRemove: () => applyFilters({ month: undefined }),
     });
   if (filters.categoryId)
     activeChips.push({
       key: "category",
-      label: categories.find((c) => c.id === filters.categoryId)?.name ?? "Categoria selecionada",
+      label: categories.find((c) => c.id === filters.categoryId)?.name ?? t("chips.categoryFallback"),
       onRemove: () => applyFilters({ categoryId: undefined }),
     });
   if (filters.accountId)
     activeChips.push({
       key: "account",
-      label: accounts.find((a) => a.id === filters.accountId)?.name ?? "Conta selecionada",
+      label: accounts.find((a) => a.id === filters.accountId)?.name ?? t("chips.accountFallback"),
       onRemove: () => applyFilters({ accountId: undefined }),
     });
   if (filters.type)
     activeChips.push({
       key: "type",
-      label: filters.type === "entradas" ? "Entradas" : "Saídas",
+      label: filters.type === "entradas" ? t("filters.type.income") : t("filters.type.expense"),
       onRemove: () => applyFilters({ type: undefined }),
     });
   if (includeCards)
-    activeChips.push({ key: "cards", label: "Com cartão de crédito", onRemove: () => applyFilters({}, false) });
+    activeChips.push({ key: "cards", label: t("chips.cards"), onRemove: () => applyFilters({}, false) });
 
   const clearAll = () => {
     setQ("");
@@ -262,7 +265,7 @@ function StatementContent({
   return (
     <>
       <div className={`${page} max-sm:px-4`}>
-        <PageHeader title="Extrato" sub="Todas as movimentações, em um só lugar.">
+        <PageHeader title={t("header.title")} sub={t("header.sub")}>
           <button
             data-import-trigger
             type="button"
@@ -271,26 +274,21 @@ function StatementContent({
             onClick={onImport}
           >
             <Icon name="list" size={16} />
-            Importar CSV
+            {t("header.import")}
           </button>
-          <AddBtn onClick={() => setForm({ mode: "new" })}>Novo lançamento</AddBtn>
+          <AddBtn onClick={() => setForm({ mode: "new" })}>{t("header.newEntry")}</AddBtn>
         </PageHeader>
 
-        <section className={`${card} gap-0 overflow-hidden !p-0`} aria-label="Lançamentos e filtros">
+        <section className={`${card} gap-0 overflow-hidden !p-0`} aria-label={t("list.ariaLabel")}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
-            <div
-              className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"
-              title="Variação nas contas conforme os filtros. Compras no cartão ficam à parte."
-            >
-              <span className="text-xs font-medium text-muted">Variação nas contas</span>
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1" title={t("summary.hint")}>
+              <span className="text-xs font-medium text-muted">{t("summary.title")}</span>
               <Money value={stats.net} size={18} weight={650} color={stats.net > 0 ? "var(--pos)" : "var(--text)"} />
-              <span className="text-[11px] text-faint">
-                {stats.count} {stats.count === 1 ? "movimentação" : "movimentações"}
-              </span>
+              <span className="text-[11px] text-faint">{t("summary.count", { count: stats.count })}</span>
             </div>
             <button className={`${btn} !h-8 !px-2.5 !text-xs`} onClick={onManageCategories}>
               <Icon name="tag" size={14} />
-              Categorias
+              {t("summary.categories")}
             </button>
           </div>
 
@@ -300,15 +298,15 @@ function StatementContent({
                 <Icon name="search" size={16} />
                 <input
                   className={`${searchInput} min-w-0`}
-                  aria-label="Buscar lançamentos"
-                  placeholder="Buscar no extrato…"
+                  aria-label={t("filters.searchLabel")}
+                  placeholder={t("filters.searchPlaceholder")}
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                 />
                 {q && (
                   <button
                     className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-text"
-                    aria-label="Limpar busca"
+                    aria-label={t("filters.clearSearch")}
                     onClick={() => setQ("")}
                   >
                     <Icon name="close" size={13} />
@@ -324,31 +322,31 @@ function StatementContent({
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
               <MonthPicker
                 id="statement-month"
-                ariaLabel="Período"
-                placeholder="Todo o período"
+                ariaLabel={t("filters.period")}
+                placeholder={t("filters.allPeriod")}
                 value={filters.month ?? ""}
                 onChange={(month) => applyFilters({ month: month || undefined })}
                 clearable
               />
               <Select
-                label="Categoria"
+                label={t("filters.category")}
                 icon="tag"
                 className="!h-9 !rounded-lg !px-2.5 !pr-7 !text-xs sm:w-44"
                 value={filters.categoryId ?? ""}
                 options={[
-                  { value: "", label: "Categorias" },
+                  { value: "", label: t("filters.categories") },
                   ...categories.map((c) => ({ value: c.id, label: c.name })),
                 ]}
                 onChange={(value) => applyFilters({ categoryId: value || undefined })}
               />
               <Select
-                label="Conta"
+                label={t("filters.account")}
                 icon="wallet"
                 showSublabel
                 className="!h-9 !rounded-lg !px-2.5 !pr-7 !text-xs sm:w-44"
                 value={filters.accountId ?? ""}
                 options={[
-                  { value: "", label: "Todas as contas" },
+                  { value: "", label: t("filters.allAccounts") },
                   ...accounts.map((a) => ({ value: a.id, label: a.name, sublabel: a.bank })),
                 ]}
                 onChange={(value) => applyFilters({ accountId: value || undefined })}
@@ -356,11 +354,11 @@ function StatementContent({
               <button
                 className={`inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border px-2.5 text-xs font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-accent ${includeCards ? "border-accent/30 bg-accent-soft text-accent-soft-text" : "border-border bg-surface text-muted hover:border-border-strong"}`}
                 onClick={() => applyFilters({}, !includeCards)}
-                aria-label="Incluir compras"
+                aria-label={t("filters.includePurchases")}
                 aria-pressed={includeCards}
               >
                 <Icon name="card" size={14} />
-                Cartão
+                {t("filters.card")}
                 <span
                   aria-hidden="true"
                   className={`flex h-4 w-7 shrink-0 items-center rounded-full px-0.5 transition ${includeCards ? "bg-accent" : "bg-border-strong"}`}
@@ -378,7 +376,7 @@ function StatementContent({
                     key={chip.key}
                     className="inline-flex min-h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface px-2.75 text-[11.5px] font-medium text-muted transition hover:border-border-strong hover:text-text"
                     onClick={chip.onRemove}
-                    aria-label={`Remover filtro: ${chip.label}`}
+                    aria-label={t("chips.remove", { label: chip.label })}
                   >
                     <span className="max-w-52 truncate">{chip.label}</span>
                     <Icon name="close" size={11} />
@@ -388,7 +386,7 @@ function StatementContent({
                   className="min-h-8 cursor-pointer rounded-md px-2 text-xs font-semibold text-accent-soft-text hover:bg-accent-soft"
                   onClick={clearAll}
                 >
-                  Limpar filtros
+                  {t("chips.clear")}
                 </button>
               </div>
             )}
@@ -396,18 +394,14 @@ function StatementContent({
 
           <div aria-busy={filtering} className="px-3 pb-2 sm:px-5">
             <div className="flex min-h-9 items-center justify-between gap-3 px-1 text-[11px] font-medium text-faint">
-              <span>
-                {filtering
-                  ? "Atualizando lançamentos…"
-                  : `${merged.length} ${merged.length === 1 ? "lançamento exibido" : "lançamentos exibidos"}`}
-              </span>
+              <span>{filtering ? t("list.updating") : t("list.shown", { count: merged.length })}</span>
               <span className="flex items-center gap-1.5">
                 {filtering ? (
                   <span className="size-3 animate-spin rounded-full border-2 border-accent border-t-transparent" />
                 ) : (
                   <Icon name="calendar" size={12} />
                 )}
-                Mais recentes primeiro
+                {t("list.newestFirst")}
               </span>
             </div>
 
@@ -418,16 +412,14 @@ function StatementContent({
                 </span>
                 <div>
                   <h2 className="text-sm font-semibold text-text">
-                    {hasFilters ? "Nenhum lançamento encontrado" : "Seu extrato começa aqui"}
+                    {hasFilters ? t("empty.filtered.title") : t("empty.initial.title")}
                   </h2>
                   <p className="mt-1.5 max-w-80 text-[13px] leading-relaxed text-muted">
-                    {hasFilters
-                      ? "Ajuste os filtros ou tente outra busca para encontrar suas movimentações."
-                      : "Registre receitas, despesas e transferências para acompanhar suas contas."}
+                    {hasFilters ? t("empty.filtered.description") : t("empty.initial.description")}
                   </p>
                 </div>
                 <button className={`${btn} mt-1`} onClick={hasFilters ? clearAll : () => setForm({ mode: "new" })}>
-                  {hasFilters ? "Limpar filtros" : "Adicionar primeiro lançamento"}
+                  {hasFilters ? t("chips.clear") : t("empty.initial.action")}
                 </button>
               </div>
             )}
@@ -438,7 +430,7 @@ function StatementContent({
                 0,
               );
               return (
-                <section key={group.date} aria-label={`Lançamentos de ${group.date}`} className="mb-2">
+                <section key={group.date} aria-label={t("day.ariaLabel", { date: group.date })} className="mb-2">
                   <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-1 py-1">
                     <div className="flex min-w-0 items-baseline gap-2">
                       <span className="text-xs font-semibold text-muted">
@@ -447,7 +439,7 @@ function StatementContent({
                       <span className="hidden text-[11px] text-faint min-[440px]:inline">{group.weekday}</span>
                     </div>
                     <div className="ml-auto flex items-center gap-2.5">
-                      <span className="hidden text-[11px] text-faint sm:inline">Nas contas</span>
+                      <span className="hidden text-[11px] text-faint sm:inline">{t("day.inAccounts")}</span>
                       <Money
                         value={dayTotal}
                         size={12}
@@ -457,8 +449,8 @@ function StatementContent({
                       <button
                         className="flex size-7 cursor-pointer items-center justify-center rounded-md text-faint transition hover:bg-accent-soft hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
                         onClick={() => setForm({ mode: "new", date: group.date })}
-                        aria-label={`Adicionar lançamento em ${group.date}`}
-                        title="Adicionar nesta data"
+                        aria-label={t("day.addAria", { date: group.date })}
+                        title={t("day.addTitle")}
                       >
                         <Icon name="plus" size={15} />
                       </button>
@@ -472,7 +464,11 @@ function StatementContent({
                     const savingsMovement = !isCard && movement && !entry.isTransfer;
                     const categoryName =
                       entry.categoryName ??
-                      (entry.isTransfer ? "Transferência" : savingsMovement ? "Cofrinho" : "Sem categoria");
+                      (entry.isTransfer
+                        ? t("entry.transfer")
+                        : savingsMovement
+                          ? t("entry.cofrinho")
+                          : t("entry.uncategorized"));
                     const iconColor = isCard
                       ? "text-faint bg-surface-2"
                       : movement
@@ -518,16 +514,20 @@ function StatementContent({
                             {(isCard || movement) && (
                               <span className="hidden text-[11px] text-faint xl:block">
                                 {isCard
-                                  ? "Compra no cartão"
+                                  ? t("entry.cardPurchase")
                                   : entry.isTransfer
-                                    ? "Entre contas"
-                                    : "Movimentação do cofrinho"}
+                                    ? t("entry.betweenAccounts")
+                                    : t("entry.cofrinhoMovement")}
                               </span>
                             )}
                             {entry.notes && (
                               <details className="mt-1">
                                 <summary className="w-fit cursor-pointer rounded px-1 py-1.5 text-sm font-semibold text-accent-soft-text hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
-                                  Observações<span className="sr-only"> de {entry.description}</span>
+                                  {t("entry.notes")}
+                                  <span className="sr-only">
+                                    {" "}
+                                    {t("entry.notesOf", { description: entry.description })}
+                                  </span>
                                 </summary>
                                 <p className="my-1 border-l-2 border-border-strong pl-2 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-text">
                                   {entry.notes}
@@ -569,8 +569,10 @@ function StatementContent({
                               className={actionButton}
                               href={isCard ? "/cartoes" : "/cofrinhos"}
                               prefetch={false}
-                              title={isCard ? "Gerenciar no cartão" : "Gerenciar no cofrinho"}
-                              aria-label={`${isCard ? "Ver no cartão" : "Ver no cofrinho"}: ${entry.description}`}
+                              title={isCard ? t("entry.manageCard") : t("entry.manageCofrinho")}
+                              aria-label={t(isCard ? "entry.viewCard" : "entry.viewCofrinho", {
+                                description: entry.description,
+                              })}
                             >
                               <Icon name="external" size={14} />
                             </Link>
@@ -581,16 +583,16 @@ function StatementContent({
                                   <button
                                     className={actionButton}
                                     onClick={() => setForm({ mode: "edit", entry: editableEntry(entry) })}
-                                    title="Editar lançamento"
-                                    aria-label={`Editar: ${entry.description}`}
+                                    title={t("entry.edit")}
+                                    aria-label={t("entry.editAria", { description: entry.description })}
                                   >
                                     <Icon name="edit" size={15} />
                                   </button>
                                   <button
                                     className={actionButton}
                                     onClick={() => setForm({ mode: "duplicate", entry: editableEntry(entry) })}
-                                    title="Duplicar lançamento"
-                                    aria-label={`Duplicar: ${entry.description}`}
+                                    title={t("entry.duplicate")}
+                                    aria-label={t("entry.duplicateAria", { description: entry.description })}
                                   >
                                     <Icon name="copy" size={15} />
                                   </button>
@@ -599,8 +601,8 @@ function StatementContent({
                               <button
                                 className={`${actionButton} hover:!bg-neg-soft hover:!text-neg`}
                                 onClick={() => setDeleting(entry)}
-                                title={entry.isTransfer ? "Excluir transferência" : "Excluir lançamento"}
-                                aria-label={`Excluir: ${entry.description}`}
+                                title={entry.isTransfer ? t("entry.deleteTransfer") : t("entry.delete")}
+                                aria-label={t("entry.deleteAria", { description: entry.description })}
                               >
                                 <Icon name="trash" size={15} />
                               </button>
@@ -631,10 +633,10 @@ function StatementContent({
                   ) : (
                     <Icon name="arrow-down" size={14} />
                   )}
-                  {loadingMore ? "Carregando…" : loadError ? "Tentar novamente" : "Carregar mais lançamentos"}
+                  {loadingMore ? tc("status.loading") : loadError ? t("pagination.retry") : t("pagination.loadMore")}
                 </button>
                 <span className="text-[11px] text-faint">
-                  {txList.length} de {total} movimentações nas contas
+                  {t("pagination.progress", { loaded: txList.length, total })}
                 </span>
               </div>
             )}
@@ -666,23 +668,21 @@ function StatementContent({
       )}
       {deleting && (
         <ConfirmDialog
-          title={deleting.isTransfer ? "Excluir transferência?" : "Excluir lançamento?"}
+          title={deleting.isTransfer ? t("delete.transfer.title") : t("delete.entry.title")}
           description={
             <>
               <p className="font-medium text-text">{deleting.description}</p>
               <p className="mt-2">
-                {deleting.isTransfer
-                  ? "Os dois registros da transferência serão removidos e os saldos das duas contas serão revertidos."
-                  : "O lançamento será removido e seu efeito no saldo da conta será revertido."}{" "}
+                {deleting.isTransfer ? t("delete.transfer.description") : t("delete.entry.description")}
               </p>
             </>
           }
-          confirmLabel={deleting.isTransfer ? "Excluir transferência" : "Excluir lançamento"}
+          confirmLabel={deleting.isTransfer ? t("delete.transfer.confirm") : t("delete.entry.confirm")}
           onClose={() => setDeleting(null)}
           onConfirm={async () => {
             await deleteTransaction(deleting.id);
             resetPagination();
-            toast(deleting.isTransfer ? "Transferência excluída." : "Lançamento excluído.");
+            toast(deleting.isTransfer ? t("delete.transfer.toast") : t("delete.entry.toast"));
             router.refresh();
           }}
         />

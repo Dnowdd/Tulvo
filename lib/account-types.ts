@@ -1,11 +1,4 @@
-import { BankAccountType } from "@/lib/generated/prisma/enums";
-
-export const ACCOUNT_TYPE_LABELS: Record<BankAccountType, string> = {
-  CORRENTE: "Conta corrente",
-  DIGITAL: "Conta digital",
-  POUPANCA: "Poupança",
-  CONJUNTA: "Conta conjunta",
-};
+import type { BankAccountType } from "@/lib/generated/prisma/enums";
 
 export const ACCOUNT_HUES = [256, 218, 158, 280, 28] as const;
 

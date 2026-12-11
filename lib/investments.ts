@@ -1,4 +1,5 @@
-import { ASSET_CLASS_DONUT, ASSET_CLASS_LABELS } from "@/lib/asset-classes";
+import { getTranslations } from "next-intl/server";
+import { ASSET_CLASS_DONUT } from "@/lib/asset-classes";
 import { isoDay, monthRange } from "@/lib/dates";
 import type { AssetClass } from "@/lib/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
@@ -34,6 +35,7 @@ export interface PortfolioData {
 }
 
 export async function getPortfolio(userId: string): Promise<PortfolioData> {
+  const tClasses = await getTranslations("investments.assetClasses");
   const holdings = await prisma.holding.findMany({
     where: { userId, archivedAt: null },
     orderBy: { currentValue: "desc" },
@@ -85,7 +87,7 @@ export async function getPortfolio(userId: string): Promise<PortfolioData> {
   }
   const classes: AllocationSlice[] = [...byClass.entries()]
     .map(([assetClass, value]) => ({
-      name: ASSET_CLASS_LABELS[assetClass],
+      name: tClasses(assetClass),
       value,
       donut: ASSET_CLASS_DONUT[assetClass],
     }))
@@ -101,7 +103,7 @@ export async function getPortfolio(userId: string): Promise<PortfolioData> {
       id: h.id,
       name: h.name,
       assetClass: h.assetClass,
-      assetClassLabel: ASSET_CLASS_LABELS[h.assetClass],
+      assetClassLabel: tClasses(h.assetClass),
       donut: ASSET_CLASS_DONUT[h.assetClass],
       invested: investedVal,
       value,

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { NumberField } from "@/components/calculators/NumberField";
 import { ResultStat } from "@/components/calculators/ResultStat";
 import { SimulationBar } from "@/components/calculators/SimulationBar";
@@ -17,6 +18,7 @@ interface ReservaIdealProps {
 }
 
 export function ReservaIdeal({ reserve, saved }: ReservaIdealProps) {
+  const t = useTranslations("calculators.reserva");
   const [gasto, setGasto] = useState(6500);
   const [meses, setMeses] = useState(6);
   const ideal = gasto * meses;
@@ -27,10 +29,10 @@ export function ReservaIdeal({ reserve, saved }: ReservaIdealProps) {
   return (
     <div className={statGrid}>
       <section className={`${card} col-span-5`}>
-        <CardLabel>Parâmetros</CardLabel>
+        <CardLabel>{t("params")}</CardLabel>
         <div className="flex flex-col gap-5">
           <NumberField
-            label="Gasto mensal essencial"
+            label={t("fields.monthlyExpense")}
             value={gasto}
             onChange={setGasto}
             min={1000}
@@ -39,17 +41,17 @@ export function ReservaIdeal({ reserve, saved }: ReservaIdealProps) {
             prefix="R$ "
           />
           <NumberField
-            label="Meses de segurança"
+            label={t("fields.months")}
             value={meses}
             onChange={setMeses}
             min={3}
             max={24}
             step={1}
-            suffix=" meses"
+            suffix={t("monthsSuffix")}
           />
         </div>
         <div className="mt-4.5 rounded-field bg-accent-soft p-3.5 text-[13px] leading-normal text-accent-soft-text">
-          Recomendação: trabalhadores CLT costumam mirar 6 meses; autônomos, de 9 a 12 meses de gastos essenciais.
+          {t("recommendation")}
         </div>
         <SimulationBar
           kind="reserva"
@@ -63,26 +65,28 @@ export function ReservaIdeal({ reserve, saved }: ReservaIdealProps) {
       </section>
 
       <section className={`${card} col-span-7`}>
-        <CardLabel>Sua reserva ideal</CardLabel>
+        <CardLabel>{t("result.title")}</CardLabel>
         <div className="mb-5">
-          <ResultStat label={`Para cobrir ${meses} meses`} value={ideal} big color="var(--accent-soft-text)" />
+          <ResultStat label={t("result.cover", { months: meses })} value={ideal} big color="var(--accent-soft-text)" />
         </div>
         <div className="mb-2 flex justify-between">
-          <span className="text-[13px] text-muted">Você já tem {Math.round(pct)}%</span>
+          <span className="text-[13px] text-muted">{t("result.alreadyHave", { pct: Math.round(pct) })}</span>
           <Money value={atual} size={13.5} weight={650} />
         </div>
         <Bar pct={pct} height={10} />
         <div className="mt-5.5 grid grid-cols-2 gap-4.5 border-t border-border pt-4">
-          <ResultStat label="Já guardado" value={atual} color="var(--pos)" />
-          <ResultStat label="Ainda falta" value={falta} color={falta > 0 ? "var(--neg)" : "var(--pos)"} />
+          <ResultStat label={t("result.saved")} value={atual} color="var(--pos)" />
+          <ResultStat label={t("result.missing")} value={falta} color={falta > 0 ? "var(--neg)" : "var(--pos)"} />
         </div>
         {atual === 0 && (
           <p className="mt-4 text-[12.5px] text-faint">
-            Crie um cofrinho com &ldquo;emergência&rdquo; ou &ldquo;reserva&rdquo; no nome em{" "}
-            <Link className="font-semibold text-accent-soft-text hover:underline" href="/cofrinhos">
-              Cofrinhos
-            </Link>{" "}
-            para acompanhar seu progresso aqui.
+            {t.rich("result.hint", {
+              link: (chunks) => (
+                <Link className="font-semibold text-accent-soft-text hover:underline" href="/cofrinhos">
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
         )}
       </section>

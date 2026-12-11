@@ -1,12 +1,21 @@
-const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+import type { Locale } from "@/i18n/config";
 
-export function dayLabel(date: Date) {
-  return `${String(date.getUTCDate()).padStart(2, "0")} ${MONTHS[date.getUTCMonth()]}`;
+const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export function dayLabel(date: Date, locale: Locale = "pt-BR") {
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return locale === "en-US" ? `${MONTHS_EN[date.getUTCMonth()]} ${day}` : `${day} ${MONTHS[date.getUTCMonth()]}`;
 }
 
-export function weekdayLabel(date: Date) {
-  const weekday = date.toLocaleDateString("pt-BR", { weekday: "long", timeZone: "UTC" });
+export function weekdayLabel(date: Date, locale: Locale = "pt-BR") {
+  const weekday = date.toLocaleDateString(locale, { weekday: "long", timeZone: "UTC" });
   return weekday.charAt(0).toUpperCase() + weekday.slice(1);
+}
+
+export function monthName(monthIndex: number, locale: Locale = "pt-BR", style: "long" | "short" = "long") {
+  const name = new Date(Date.UTC(2000, monthIndex, 1)).toLocaleDateString(locale, { month: style, timeZone: "UTC" });
+  return name.replace(".", "");
 }
 
 export function isoDay(date: Date) {
@@ -45,7 +54,7 @@ const FULL_MONTHS = [
   "dezembro",
 ];
 
-export function monthRange(ref = new Date()) {
+export function monthRange(ref = new Date(), locale: Locale = "pt-BR") {
   const y = ref.getUTCFullYear();
   const m = ref.getUTCMonth();
   return {
@@ -53,6 +62,6 @@ export function monthRange(ref = new Date()) {
     end: new Date(Date.UTC(y, m + 1, 1)),
     prevStart: new Date(Date.UTC(y, m - 1, 1)),
     prevEnd: new Date(Date.UTC(y, m, 1)),
-    label: `${FULL_MONTHS[m]} de ${y}`,
+    label: locale === "en-US" ? `${monthName(m, locale)} ${y}` : `${FULL_MONTHS[m]} de ${y}`,
   };
 }

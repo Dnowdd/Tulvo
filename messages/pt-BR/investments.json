@@ -1,0 +1,109 @@
+{
+  "meta": {
+    "title": "Investimentos"
+  },
+  "assetClasses": {
+    "RENDA_FIXA": "Renda fixa",
+    "RENDA_VARIAVEL": "Renda variável",
+    "FIIS": "Fundos imobiliários",
+    "CRIPTO": "Cripto",
+    "OUTROS": "Outros"
+  },
+  "errors": {
+    "invalidName": "O nome deve ter entre 1 e 60 caracteres.",
+    "invalidClass": "Classe inválida.",
+    "invalidAmount": "{label} inválido.",
+    "holdingNotFound": "Ativo não encontrado.",
+    "accountNotFound": "Conta não encontrada.",
+    "redeemTooHigh": "Resgate maior que o valor atual do ativo.",
+    "labels": {
+      "value": "Valor",
+      "invested": "Valor aplicado",
+      "currentValue": "Valor atual",
+      "contribution": "Aporte",
+      "redemption": "Resgate"
+    }
+  },
+  "transactions": {
+    "contribution": "Aporte: {name}",
+    "redemption": "Resgate: {name}"
+  },
+  "holdingModal": {
+    "newTitle": "Novo ativo",
+    "editTitle": "Editar ativo",
+    "archive": "Arquivar",
+    "archiveConfirm": "Arquivar o ativo \"{name}\"? Ele some da carteira, mas o histórico fica guardado.",
+    "fields": {
+      "name": "Nome do ativo",
+      "namePlaceholder": "Tesouro Selic 2029",
+      "class": "Classe",
+      "invested": "Valor aplicado",
+      "currentValue": "Valor atual",
+      "currentValuePlaceholder": "igual ao aplicado"
+    }
+  },
+  "actionsModal": {
+    "currentValue": "Valor atual",
+    "actions": {
+      "contribute": "Aportar",
+      "redeem": "Resgatar",
+      "update": "Atualizar valor"
+    },
+    "fields": {
+      "newValue": "Novo valor de mercado",
+      "contributeAmount": "Quanto aportar",
+      "redeemAmount": "Quanto resgatar",
+      "debitAccount": "Debitar da conta (opcional)",
+      "creditAccount": "Creditar na conta (opcional)",
+      "noAccount": "Não movimentar conta"
+    },
+    "submit": {
+      "contribute": "Aportar",
+      "redeem": "Resgatar",
+      "update": "Atualizar"
+    }
+  },
+  "view": {
+    "title": "Investimentos",
+    "subtitle": "Carteira consolidada",
+    "newHolding": "Novo ativo",
+    "periods": {
+      "30d": "30d",
+      "12m": "12m",
+      "tudo": "tudo"
+    },
+    "empty": {
+      "title": "Sua carteira está vazia",
+      "description": "Adicione seu primeiro ativo para acompanhar evolução, alocação e rentabilidade.",
+      "action": "Adicionar ativo"
+    },
+    "stats": {
+      "portfolio": "Patrimônio investido",
+      "invested": "Total aplicado",
+      "investedFoot": "Capital aportado",
+      "profit": "Rentabilidade",
+      "profitFoot": "Desde o início",
+      "month": "No mês",
+      "monthFoot": "Variação no mês"
+    },
+    "evolution": {
+      "title": "Evolução da carteira",
+      "empty": "O gráfico aparece conforme o valor da carteira é atualizado"
+    },
+    "allocation": {
+      "title": "Alocação por classe",
+      "classes": "Classes"
+    },
+    "holdings": {
+      "title": "Meus ativos",
+      "edit": "Editar ativo",
+      "headers": {
+        "asset": "Ativo",
+        "value": "Valor atual",
+        "invested": "Aplicado",
+        "day": "Dia",
+        "return": "Rentab."
+      }
+    }
+  }
+}

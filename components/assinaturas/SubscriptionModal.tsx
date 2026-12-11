@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { MerchantSelect } from "@/components/merchants/MerchantSelect";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { DatePicker } from "@/components/ui/DatePicker";
@@ -15,6 +16,7 @@ import {
   updateSubscription,
   type SubscriptionInput,
 } from "@/lib/actions/subscriptions";
+import type { Locale } from "@/i18n/config";
 import { todayIso } from "@/lib/dates";
 import { fmt } from "@/lib/format";
 import type { MerchantDTO } from "@/lib/merchants/types";
@@ -24,25 +26,6 @@ import type { SubscriptionDTO } from "@/lib/subscriptions";
 import { btn, btnAccent, field, fieldLabel, inputWrap } from "@/lib/ui";
 
 const input = "min-w-0 w-full flex-1 bg-transparent text-sm font-medium text-text outline-none placeholder:text-faint";
-
-const unitOptions = [
-  { value: "MONTH", label: "Mês" },
-  { value: "YEAR", label: "Ano" },
-  { value: "WEEK", label: "Semana" },
-] as const;
-
-const introOptions = [
-  { value: "NONE", label: "Nenhuma" },
-  { value: "FREE", label: "Grátis" },
-  { value: "PREPAID", label: "Pago adiantado" },
-  { value: "DISCOUNT", label: "Promoção" },
-] as const;
-
-const paymentOptions = [
-  { value: "none", label: "Não definido" },
-  { value: "card", label: "Cartão" },
-  { value: "account", label: "Conta" },
-] as const;
 
 export interface SubscriptionCategory {
   id: string;
@@ -80,6 +63,26 @@ export function SubscriptionModal({
   onClose,
 }: SubscriptionModalProps) {
   const router = useRouter();
+  const t = useTranslations("subscriptions.form");
+  const ts = useTranslations("subscriptions");
+  const tc = useTranslations("common");
+  const locale = useLocale() as Locale;
+  const unitOptions = [
+    { value: "MONTH", label: t("units.MONTH") },
+    { value: "YEAR", label: t("units.YEAR") },
+    { value: "WEEK", label: t("units.WEEK") },
+  ] as const;
+  const introOptions = [
+    { value: "NONE", label: t("intro.NONE") },
+    { value: "FREE", label: t("intro.FREE") },
+    { value: "PREPAID", label: t("intro.PREPAID") },
+    { value: "DISCOUNT", label: t("intro.DISCOUNT") },
+  ] as const;
+  const paymentOptions = [
+    { value: "none", label: t("payment.none") },
+    { value: "card", label: t("payment.card") },
+    { value: "account", label: t("payment.account") },
+  ] as const;
   const toast = useToast();
   const today = todayIso();
   const s = subscription;
@@ -112,18 +115,15 @@ export function SubscriptionModal({
   const startsLater = intro === "FREE" || intro === "PREPAID";
   const firstCharge = startsLater ? introEndsAt : nextChargeDate;
 
-  const title = mode === "new" ? "Nova assinatura" : mode === "edit" ? "Editar assinatura" : "Reativar assinatura";
-  const description =
-    mode === "reactivate"
-      ? "Mantenha o plano anterior ou ajuste valor, frequência e data antes de reativar."
-      : "Acompanhe quanto custa e quando vai ser cobrada.";
+  const title = mode === "new" ? t("titleNew") : mode === "edit" ? t("titleEdit") : t("titleReactivate");
+  const description = mode === "reactivate" ? t("descriptionReactivate") : t("descriptionDefault");
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (pending) return;
     setError(null);
     if (!firstCharge) {
-      setError("Informe a data da próxima cobrança.");
+      setError(t("dateRequired"));
       return;
     }
     const data: SubscriptionInput = {
@@ -149,17 +149,11 @@ export function SubscriptionModal({
       if (mode === "new") await createSubscription(data);
       else if (mode === "edit") await updateSubscription(s!.id, data);
       else await reactivateSubscription(s!.id, data);
-      toast(
-        mode === "new"
-          ? "Assinatura adicionada."
-          : mode === "edit"
-            ? "Assinatura atualizada."
-            : "Assinatura reativada.",
-      );
+      toast(mode === "new" ? t("added") : mode === "edit" ? t("updated") : t("reactivated"));
       router.refresh();
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível salvar. Tente novamente.");
+      setError(cause instanceof Error ? cause.message : ts("saveFailed"));
       setPending(false);
     }
   };
@@ -171,13 +165,13 @@ export function SubscriptionModal({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className={field}>
               <label className={fieldLabel} htmlFor="sub-name">
-                Nome
+                {t("name")}
               </label>
               <div className={inputWrap}>
                 <input
                   id="sub-name"
                   className={input}
-                  placeholder="Ex.: Netflix, domínio do site"
+                  placeholder={t("namePlaceholder")}
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   maxLength={60}
@@ -187,13 +181,13 @@ export function SubscriptionModal({
             </div>
             <div className={field}>
               <label className={fieldLabel} htmlFor="sub-plan">
-                Plano (opcional)
+                {t("plan")}
               </label>
               <div className={inputWrap}>
                 <input
                   id="sub-plan"
                   className={input}
-                  placeholder="Ex.: Premium família"
+                  placeholder={t("planPlaceholder")}
                   value={plan}
                   onChange={(event) => setPlan(event.target.value)}
                   maxLength={60}
@@ -206,18 +200,18 @@ export function SubscriptionModal({
           <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
             <CurrencyInput
               id="sub-amount"
-              label="Valor normal da cobrança"
+              label={t("amount")}
               value={amount}
               onValueChange={setAmount}
               min={0.01}
               required
             />
             <div className={field}>
-              <span className={fieldLabel}>Cobrada a cada</span>
+              <span className={fieldLabel}>{t("every")}</span>
               <div className="flex items-center gap-2">
                 <div className={`${inputWrap} w-18 flex-none`}>
                   <input
-                    aria-label="Quantidade"
+                    aria-label={t("quantity")}
                     className={`${input} text-center`}
                     type="number"
                     min={1}
@@ -229,13 +223,15 @@ export function SubscriptionModal({
                 <Segmented value={unit} options={unitOptions} onChange={setUnit} />
               </div>
               <span className="text-xs text-faint">
-                {value > 0 ? `${fmt(value)} ${intervalLabel(unit, countValue)}` : intervalLabel(unit, countValue)}
+                {value > 0
+                  ? `${fmt(value)} ${intervalLabel(unit, countValue, locale)}`
+                  : intervalLabel(unit, countValue, locale)}
               </span>
             </div>
           </div>
 
           <div className={field}>
-            <span className={fieldLabel}>Condição especial</span>
+            <span className={fieldLabel}>{t("special")}</span>
             <div className="flex flex-wrap">
               <Segmented value={intro} options={introOptions} onChange={setIntro} />
             </div>
@@ -245,7 +241,7 @@ export function SubscriptionModal({
             {intro === "DISCOUNT" && (
               <CurrencyInput
                 id="sub-intro-amount"
-                label="Valor promocional"
+                label={t("introAmount")}
                 value={introAmount}
                 onValueChange={setIntroAmount}
                 min={0}
@@ -255,7 +251,7 @@ export function SubscriptionModal({
             {intro !== "NONE" && (
               <div className={field}>
                 <label className={fieldLabel} htmlFor="sub-intro-end">
-                  {intro === "FREE" ? "Grátis até" : intro === "PREPAID" ? "Pago até" : "Promoção até"}
+                  {t(`introUntil.${intro}`)}
                 </label>
                 <DatePicker id="sub-intro-end" value={introEndsAt} onChange={setIntroEndsAt} required />
               </div>
@@ -263,7 +259,7 @@ export function SubscriptionModal({
             {!startsLater && (
               <div className={field}>
                 <label className={fieldLabel} htmlFor="sub-next">
-                  Próxima cobrança
+                  {t("nextCharge")}
                 </label>
                 <DatePicker id="sub-next" value={nextChargeDate} onChange={setNextChargeDate} required />
               </div>
@@ -271,18 +267,14 @@ export function SubscriptionModal({
           </div>
           {intro !== "NONE" && introEndsAt && (
             <p className="rounded-lg bg-accent-soft px-3 py-2.5 text-xs leading-relaxed text-accent-soft-text">
-              {intro === "FREE"
-                ? `Sem cobrança até ${fullDate(introEndsAt)}. A primeira cobrança de ${fmt(value)} será nesse dia.`
-                : intro === "PREPAID"
-                  ? `Já está pago até ${fullDate(introEndsAt)}. A renovação de ${fmt(value)} será nesse dia.`
-                  : `As cobranças até ${fullDate(introEndsAt)} saem pelo valor promocional. Depois voltam a ${fmt(value)}.`}
+              {t(`introNote.${intro}`, { date: fullDate(introEndsAt, locale), amount: fmt(value) })}
             </p>
           )}
 
           <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
             <SearchableSelect
               id="sub-category"
-              label="Categoria"
+              label={t("category")}
               value={categoryId}
               options={categories.map((category) => ({
                 value: category.id,
@@ -290,10 +282,10 @@ export function SubscriptionModal({
                 hue: category.hue,
               }))}
               onChange={setCategoryId}
-              emptyLabel="Sem categoria"
+              emptyLabel={ts("uncategorized")}
             />
             <div className={field}>
-              <span className={fieldLabel}>Pago com</span>
+              <span className={fieldLabel}>{t("paidWith")}</span>
               <Segmented
                 value={payment}
                 options={paymentOptions.filter(
@@ -308,7 +300,7 @@ export function SubscriptionModal({
           {payment === "card" && cards.length > 0 && (
             <SearchableSelect
               id="sub-card"
-              label="Cartão"
+              label={t("card")}
               value={cardId}
               options={cards.map((card) => ({
                 value: card.id,
@@ -322,7 +314,7 @@ export function SubscriptionModal({
           {payment === "account" && accounts.length > 0 && (
             <SearchableSelect
               id="sub-account"
-              label="Conta"
+              label={t("account")}
               value={accountId}
               options={accounts.map((account) => ({ value: account.id, label: account.name, sublabel: account.bank }))}
               onChange={setAccountId}
@@ -338,22 +330,20 @@ export function SubscriptionModal({
               className="mt-0.5 size-4 shrink-0 accent-accent"
             />
             <span className="min-w-0 text-sm">
-              <span className="block font-semibold text-text">Quero cancelar antes da próxima cobrança</span>
-              <span className="mt-0.5 block text-xs text-muted">
-                Ela aparece em “Para cancelar” e você recebe um aviso perto da data.
-              </span>
+              <span className="block font-semibold text-text">{t("wantToCancel")}</span>
+              <span className="mt-0.5 block text-xs text-muted">{t("wantToCancelHint")}</span>
             </span>
           </label>
 
           <div className={field}>
             <label className={fieldLabel} htmlFor="sub-notes">
-              Observações (opcional)
+              {t("notes")}
             </label>
             <div className={`${inputWrap} h-auto py-2.5`}>
               <textarea
                 id="sub-notes"
                 className={`${input} min-h-14 resize-y`}
-                placeholder="Ex.: conta compartilhada com a família"
+                placeholder={t("notesPlaceholder")}
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
                 maxLength={500}
@@ -370,13 +360,13 @@ export function SubscriptionModal({
 
         <div className="flex items-center justify-end gap-2.25 border-t border-border pt-4">
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tc("actions.cancel")}
           </button>
           <button type="submit" className={`${btnAccent} disabled:opacity-65`} disabled={pending}>
             {pending && (
               <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
             )}
-            {mode === "new" ? "Adicionar assinatura" : mode === "edit" ? "Salvar alterações" : "Reativar"}
+            {mode === "new" ? t("submitNew") : mode === "edit" ? tc("actions.saveChanges") : t("submitReactivate")}
           </button>
         </div>
       </form>

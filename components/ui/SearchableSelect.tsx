@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useLocale, useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 import { hueColor } from "@/lib/colors";
 import { field, fieldLabel } from "@/lib/ui";
@@ -31,14 +32,17 @@ type SearchableSelectProps = BaseProps &
     | { multiple: true; value: string[]; onChange: (value: string[]) => void }
   );
 
-const normalize = (value: string) =>
+const normalize = (value: string, locale: string) =>
   value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("pt-BR");
+    .toLocaleLowerCase(locale);
 
 export function SearchableSelect(props: SearchableSelectProps) {
-  const { id, label, options, emptyLabel, required, disabled, placeholder = "Selecione…", hint } = props;
+  const { id, label, options, emptyLabel, required, disabled, placeholder: placeholderProp, hint } = props;
+  const t = useTranslations("shell.select");
+  const locale = useLocale();
+  const placeholder = placeholderProp ?? t("choose");
   const value = props.multiple ? "" : props.value;
   const isSelected = (option: SearchableOption) =>
     props.multiple ? props.value.includes(option.value) : props.value === option.value;
@@ -61,7 +65,7 @@ export function SearchableSelect(props: SearchableSelectProps) {
   const selected = allOptions.find((option) => option.value === value);
   const selectedMany = props.multiple ? options.filter((option) => props.value.includes(option.value)) : [];
   const filtered = allOptions.filter((option) =>
-    normalize(`${option.label} ${option.sublabel ?? ""}`).includes(normalize(query.trim())),
+    normalize(`${option.label} ${option.sublabel ?? ""}`, locale).includes(normalize(query.trim(), locale)),
   );
   const active = Math.min(activeIndex, filtered.length - 1);
 
@@ -244,7 +248,7 @@ export function SearchableSelect(props: SearchableSelectProps) {
           }}
           className="sr-only"
         >
-          <option value="">Selecione…</option>
+          <option value="">{t("choose")}</option>
           {options
             .filter((option) => option.value)
             .map((option) => (
@@ -261,7 +265,7 @@ export function SearchableSelect(props: SearchableSelectProps) {
             id={`${triggerId}-popup`}
             data-searchable-select-popover
             role="dialog"
-            aria-label={`Selecionar ${label.toLowerCase()}`}
+            aria-label={t("selectLabel", { label: label.toLowerCase() })}
             style={position}
             className="fixed z-[350] flex flex-col overflow-hidden rounded-[18px] bg-surface font-ui text-text shadow-popover ring-1 ring-border/70 motion-safe:animate-pop"
           >
@@ -270,7 +274,7 @@ export function SearchableSelect(props: SearchableSelectProps) {
               <input
                 autoFocus
                 role="combobox"
-                aria-label={`Pesquisar ${label.toLowerCase()}`}
+                aria-label={t("searchLabel", { label: label.toLowerCase() })}
                 aria-expanded="true"
                 aria-controls={listId}
                 aria-autocomplete="list"
@@ -281,7 +285,7 @@ export function SearchableSelect(props: SearchableSelectProps) {
                   setActiveIndex(0);
                 }}
                 onKeyDown={onSearchKey}
-                placeholder="Pesquisar…"
+                placeholder={t("search")}
                 className="min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-faint"
               />
             </div>
@@ -335,21 +339,19 @@ export function SearchableSelect(props: SearchableSelectProps) {
               ))}
               {!filtered.length && (
                 <p role="status" className="px-3 py-6 text-center text-xs text-muted">
-                  Nenhum resultado para “{query}”.
+                  {t("noResults", { query })}
                 </p>
               )}
             </div>
             {props.multiple && (
               <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted">
-                <span>
-                  {props.value.length} {props.value.length === 1 ? "selecionado" : "selecionados"}
-                </span>
+                <span>{t("selected", { count: props.value.length })}</span>
                 <button
                   type="button"
                   onClick={() => close()}
                   className="cursor-pointer rounded-md px-2 py-1 font-semibold text-accent-soft-text hover:bg-surface-hover"
                 >
-                  Concluir
+                  {t("done")}
                 </button>
               </div>
             )}

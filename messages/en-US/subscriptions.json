@@ -1,0 +1,212 @@
+{
+  "meta": {
+    "title": "Subscriptions"
+  },
+  "saveFailed": "Couldn't save. Please try again.",
+  "uncategorized": "Uncategorized",
+  "badges": {
+    "freeUntil": "Free until {date}",
+    "paidUntil": "Paid until {date}",
+    "priceUntil": "{price} until {date}"
+  },
+  "view": {
+    "title": "Subscriptions",
+    "subtitle": "Recurring charges, free trials and renewals.",
+    "new": "New subscription",
+    "empty": {
+      "title": "No subscriptions yet",
+      "description": "Add streaming, apps, domains and annual plans to see how much you spend per month and when the next charge comes. You can flag free trials and the ones you want to cancel.",
+      "add": "Add subscription"
+    },
+    "stats": {
+      "monthly": "Monthly cost",
+      "monthlyFoot": "Monthly average, regular price",
+      "yearly": "Yearly cost",
+      "yearlyFoot": "12-month projection",
+      "next30": "Next 30 days",
+      "next30Foot": "{count, plural, =1 {1 charge expected} other {# charges expected}}",
+      "paidYear": "Paid in {year}",
+      "paidYearFoot": "Recorded charges"
+    },
+    "banner": {
+      "title": "{count, plural, =1 {1 subscription to cancel.} other {# subscriptions to cancel.}}",
+      "item": "{name} charges {when}",
+      "show": "Show which"
+    },
+    "active": {
+      "title": "Active ({count})",
+      "filterAll": "All",
+      "filterCancel": "To cancel ({count})",
+      "empty": "No active subscriptions. Canceled ones are saved right below so you can reactivate them anytime."
+    },
+    "upcoming": {
+      "title": "Upcoming charges",
+      "range": "Next 60 days",
+      "empty": "Nothing expected in the next 60 days.",
+      "accessEnds": "Access ends {when}",
+      "awaiting": "Awaiting confirmation",
+      "alreadyPaid": "already paid",
+      "promo": "promo",
+      "canceled": "Canceled",
+      "free": "Free"
+    },
+    "withAccess": {
+      "title": "Canceled, still with access ({count})",
+      "description": "Already canceled with no new charges. Benefits continue until the date shown."
+    },
+    "canceled": {
+      "title": "Canceled ({count})",
+      "description": "They stay saved so you can reactivate them with the same plan or a new one."
+    },
+    "row": {
+      "accessUntilBadge": "Access until {date}",
+      "canceledOn": "canceled on {date}",
+      "accessUntil": "access until {date}",
+      "reactivate": "Reactivate",
+      "forCancel": "To cancel",
+      "notConfirmed": "not confirmed",
+      "free": "free",
+      "alreadyCanceled": "I already canceled",
+      "confirm": "Confirm"
+    },
+    "delete": {
+      "title": "Delete {name}?",
+      "description": "The subscription and its charge history will be deleted. Statement and card entries stay where they are."
+    }
+  },
+  "detail": {
+    "perMonthAverage": "{amount}/month on average",
+    "canceledAccessUntil": "Canceled · access until {date}",
+    "canceledOn": "Canceled on {date}",
+    "forCancel": "To cancel",
+    "nextCharge": "Next charge",
+    "noCost": "No cost",
+    "rule": "Rule",
+    "paidWith": "Paid with",
+    "notSet": "Not set",
+    "category": "Category",
+    "totalPaid": "Total paid so far",
+    "notes": "Notes",
+    "wantToCancel": "I want to cancel before the next charge",
+    "markedToCancel": "Marked to cancel.",
+    "removedFromToCancel": "Removed from “To cancel”.",
+    "history": "Charge history",
+    "noCharges": "No charges recorded yet.",
+    "noLinked": "No linked entry",
+    "removeCharge": "Remove charge",
+    "removeChargeOf": "Remove charge from {date}",
+    "chargeRemoved": "Charge removed.",
+    "deleteSubscription": "Delete subscription",
+    "cancelSubscription": "Cancel subscription",
+    "recordCharge": "Record charge",
+    "reactivate": "Reactivate"
+  },
+  "cancel": {
+    "title": "Cancel {name}",
+    "description": "No new charges will be expected. You can reactivate it later.",
+    "question": "Do you still have access?",
+    "keepAccess": "I canceled, but I keep access until a date",
+    "keepAccessHint": "It's marked as canceled with access and moves to canceled once the date passes.",
+    "accessUntilLabel": "Access until",
+    "noAccess": "I canceled and no longer have access",
+    "noAccessHint": "Goes straight to canceled.",
+    "pickDate": "Pick a date from today onward.",
+    "doneWithAccess": "Canceled. Access until {date}.",
+    "done": "Subscription canceled.",
+    "failed": "Couldn't cancel. Please try again.",
+    "confirm": "Confirm cancellation"
+  },
+  "charge": {
+    "title": "Record charge",
+    "description": "{name} · charge expected on {date}",
+    "amount": "Amount charged",
+    "link": "Link to an entry",
+    "searching": "Looking for entries…",
+    "groupLabel": "Charge entry",
+    "unlinked": "Record without linking",
+    "noneMatch": "None of these is the charge.",
+    "noneFound": "No similar entry in your statement or cards near this date.",
+    "skip": "There was no charge",
+    "skipped": "Charge skipped. Next date updated.",
+    "recorded": "Charge recorded.",
+    "submit": "Record charge"
+  },
+  "form": {
+    "titleNew": "New subscription",
+    "titleEdit": "Edit subscription",
+    "titleReactivate": "Reactivate subscription",
+    "descriptionReactivate": "Keep the previous plan or adjust the amount, frequency and date before reactivating.",
+    "descriptionDefault": "Track how much it costs and when it will be charged.",
+    "name": "Name",
+    "namePlaceholder": "E.g. Netflix, website domain",
+    "plan": "Plan (optional)",
+    "planPlaceholder": "E.g. Premium family",
+    "amount": "Regular charge amount",
+    "every": "Charged every",
+    "quantity": "Quantity",
+    "units": {
+      "MONTH": "Month",
+      "YEAR": "Year",
+      "WEEK": "Week"
+    },
+    "special": "Special offer",
+    "intro": {
+      "NONE": "None",
+      "FREE": "Free",
+      "PREPAID": "Prepaid",
+      "DISCOUNT": "Promo"
+    },
+    "introAmount": "Promo amount",
+    "introUntil": {
+      "FREE": "Free until",
+      "PREPAID": "Paid until",
+      "DISCOUNT": "Promo until"
+    },
+    "introNote": {
+      "FREE": "No charge until {date}. The first charge of {amount} will happen that day.",
+      "PREPAID": "Already paid until {date}. The renewal of {amount} will happen that day.",
+      "DISCOUNT": "Charges until {date} use the promo amount. After that they go back to {amount}."
+    },
+    "nextCharge": "Next charge",
+    "category": "Category",
+    "paidWith": "Paid with",
+    "payment": {
+      "none": "Not set",
+      "card": "Card",
+      "account": "Account"
+    },
+    "card": "Card",
+    "account": "Account",
+    "wantToCancel": "I want to cancel before the next charge",
+    "wantToCancelHint": "It shows up in “To cancel” and you get a reminder close to the date.",
+    "notes": "Notes (optional)",
+    "notesPlaceholder": "E.g. account shared with family",
+    "dateRequired": "Enter the next charge date.",
+    "added": "Subscription added.",
+    "updated": "Subscription updated.",
+    "reactivated": "Subscription reactivated.",
+    "submitNew": "Add subscription",
+    "submitReactivate": "Reactivate"
+  },
+  "errors": {
+    "nameRequired": "Enter the subscription name (up to 60 characters).",
+    "amountRequired": "Enter the charge amount.",
+    "invalidInterval": "Invalid frequency.",
+    "intervalRange": "The frequency must be between 1 and 36.",
+    "introEndsRequired": "Enter until when the special offer applies.",
+    "introAmountRequired": "Enter the promo amount.",
+    "introAmountTooHigh": "The promo amount must be lower than the regular amount.",
+    "categoryNotFound": "Category not found.",
+    "cardNotFound": "Card not found.",
+    "accountNotFound": "Account not found.",
+    "notFound": "Subscription not found.",
+    "alreadyActive": "This subscription is already active.",
+    "alreadyCanceled": "This subscription is already canceled.",
+    "reactivateToCharge": "Reactivate the subscription to record charges.",
+    "chargedAmountRequired": "Enter the amount charged.",
+    "transactionUnavailable": "The chosen entry is no longer available.",
+    "cardExpenseUnavailable": "The chosen purchase is no longer available.",
+    "isCanceled": "This subscription is canceled.",
+    "chargeNotFound": "Charge not found."
+  }
+}

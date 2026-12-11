@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { FieldSelect } from "@/components/ui/FieldSelect";
 import { Modal } from "@/components/ui/Modal";
 import { Money } from "@/components/ui/Money";
@@ -18,6 +19,8 @@ interface SettleDebtModalProps {
 
 export function SettleDebtModal({ debt, accounts, onClose }: SettleDebtModalProps) {
   const router = useRouter();
+  const t = useTranslations("debts.settleModal");
+  const tc = useTranslations("common");
   const [accountId, setAccountId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -34,13 +37,13 @@ export function SettleDebtModal({ debt, accounts, onClose }: SettleDebtModalProp
       router.refresh();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Algo deu errado. Tente novamente.");
+      setError(err instanceof Error ? err.message : tc("errors.generic"));
       setPending(false);
     }
   };
 
   return (
-    <Modal title={receiving ? "Marcar como recebido" : "Marcar como pago"} onClose={onClose}>
+    <Modal title={receiving ? t("titleReceived") : t("titlePaid")} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <div className="flex items-center justify-between rounded-field bg-surface-2 px-3.5 py-3">
           <span className="min-w-0 truncate text-[13px] font-semibold text-muted">{debt.counterpart}</span>
@@ -49,16 +52,14 @@ export function SettleDebtModal({ debt, accounts, onClose }: SettleDebtModalProp
 
         <FieldSelect
           id="settle-account"
-          label={receiving ? "Creditar na conta (opcional)" : "Debitar da conta (opcional)"}
+          label={receiving ? t("creditAccount") : t("debitAccount")}
           value={accountId}
           onChange={setAccountId}
-          emptyLabel={`Só marcar como ${receiving ? "recebido" : "pago"}`}
+          emptyLabel={receiving ? t("onlyMarkReceived") : t("onlyMarkPaid")}
           options={accounts.map((account) => ({ value: account.id, label: account.name }))}
           hint={
             <span className="text-[11.5px] text-faint">
-              {accountId
-                ? `Lança uma movimentação ${receiving ? "de entrada" : "de saída"} na conta.`
-                : "Não movimenta nenhuma conta."}
+              {accountId ? (receiving ? t("hintIncoming") : t("hintOutgoing")) : t("hintNone")}
             </span>
           }
         />
@@ -74,7 +75,7 @@ export function SettleDebtModal({ debt, accounts, onClose }: SettleDebtModalProp
 
         <div className="mt-1.5 flex items-center justify-end gap-2.25">
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tc("actions.cancel")}
           </button>
           <button
             type="submit"
@@ -84,7 +85,7 @@ export function SettleDebtModal({ debt, accounts, onClose }: SettleDebtModalProp
             {pending && (
               <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
             )}
-            Confirmar
+            {tc("actions.confirm")}
           </button>
         </div>
       </form>

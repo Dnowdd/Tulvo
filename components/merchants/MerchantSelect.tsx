@@ -2,12 +2,13 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import * as Popover from "@radix-ui/react-popover";
+import { useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "motion/react";
 import { MerchantLogo } from "@/components/merchants/MerchantLogo";
 import { Icon } from "@/components/ui/Icon";
 import { dialogContainer } from "@/components/ui/portal-container";
 import { createMerchant, searchMerchants, suggestMerchant } from "@/lib/actions/merchants";
-import { resizeLogo } from "@/lib/merchants/resize-image";
+import { LogoError, resizeLogo } from "@/lib/merchants/resize-image";
 import type { MerchantDTO } from "@/lib/merchants/types";
 import { btnAccent, field, fieldLabel, inputWrap } from "@/lib/ui";
 
@@ -21,7 +22,9 @@ interface MerchantSelectProps {
 const triggerCls =
   "flex min-h-11.5 w-full cursor-pointer items-center gap-2.5 rounded-field bg-surface-2 px-3 py-2 text-left text-[14.5px] font-medium text-text outline-none ring-1 ring-transparent transition hover:ring-border focus-visible:bg-surface focus-visible:ring-accent focus-visible:shadow-[0_0_0_4px_var(--accent-soft)] data-[state=open]:bg-surface data-[state=open]:ring-accent";
 
-export function MerchantSelect({ value, onChange, description, label = "Empresa" }: MerchantSelectProps) {
+export function MerchantSelect({ value, onChange, description, label }: MerchantSelectProps) {
+  const t = useTranslations("merchants.select");
+  const tCommon = useTranslations("common");
   const id = useId();
   const listId = `${id}-list`;
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -136,7 +139,7 @@ export function MerchantSelect({ value, onChange, description, label = "Empresa"
   return (
     <div className={field}>
       <span className={fieldLabel}>
-        <label htmlFor={id}>{label}</label>
+        <label htmlFor={id}>{label ?? t("label")}</label>
         <AnimatePresence>
           {auto && value && (
             <motion.span
@@ -179,7 +182,7 @@ export function MerchantSelect({ value, onChange, description, label = "Empresa"
               )}
             </AnimatePresence>
             <span className={`min-w-0 flex-1 truncate ${value ? "" : "font-normal text-faint"}`}>
-              {value?.name ?? "Escolha ou cadastre uma empresa"}
+              {value?.name ?? t("placeholder")}
             </span>
             <span className="shrink-0 rotate-90 text-faint">
               <Icon name="chevron" size={13} sw={2} />
@@ -208,8 +211,8 @@ export function MerchantSelect({ value, onChange, description, label = "Empresa"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={onKey}
-                    placeholder="Buscar empresa"
-                    aria-label="Buscar empresa"
+                    placeholder={t("search")}
+                    aria-label={t("search")}
                     aria-controls={listId}
                     aria-activedescendant={items[active] ? `${listId}-${active}` : undefined}
                     className="w-full bg-transparent text-[14px] text-text outline-none placeholder:text-faint"
@@ -218,7 +221,7 @@ export function MerchantSelect({ value, onChange, description, label = "Empresa"
                     <span className="size-3.5 flex-none animate-spin rounded-full border-2 border-border border-t-accent" />
                   )}
                 </div>
-                <ul id={listId} role="listbox" aria-label="Empresas" className="mt-1.5 max-h-64 overflow-y-auto">
+                <ul id={listId} role="listbox" aria-label={t("listLabel")} className="mt-1.5 max-h-64 overflow-y-auto">
                   {items.map((merchant, i) => {
                     const selected = merchant.id === value?.id;
                     return (
@@ -237,7 +240,7 @@ export function MerchantSelect({ value, onChange, description, label = "Empresa"
                         <span className="min-w-0 flex-1 truncate">{merchant.name}</span>
                         {merchant.custom && (
                           <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-muted">
-                            Sua
+                            {t("mine")}
                           </span>
                         )}
                         {selected && <Icon name="check" size={15} sw={2.2} />}
@@ -245,7 +248,7 @@ export function MerchantSelect({ value, onChange, description, label = "Empresa"
                     );
                   })}
                   {!loading && items.length === 0 && (
-                    <li className="px-3 py-4 text-center text-[13px] text-muted">Nenhuma empresa encontrada</li>
+                    <li className="px-3 py-4 text-center text-[13px] text-muted">{t("empty")}</li>
                   )}
                 </ul>
                 {hasMore && (
@@ -255,7 +258,7 @@ export function MerchantSelect({ value, onChange, description, label = "Empresa"
                     disabled={loading}
                     className="mt-1 h-9 w-full cursor-pointer rounded-[12px] text-[13px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
                   >
-                    Mostrar mais
+                    {tCommon("actions.showMore")}
                   </button>
                 )}
                 <div className="mt-1.5 flex gap-1.5 border-t border-border pt-1.5">
@@ -265,7 +268,7 @@ export function MerchantSelect({ value, onChange, description, label = "Empresa"
                     className="flex h-9.5 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[12px] px-2.5 text-[13px] font-semibold text-accent-soft-text transition-colors hover:bg-accent-soft"
                   >
                     <Icon name="plus" size={14} sw={2.2} />
-                    <span className="truncate">{query.trim() ? `Cadastrar “${query.trim()}”` : "Nova empresa"}</span>
+                    <span className="truncate">{query.trim() ? t("register", { name: query.trim() }) : t("new")}</span>
                   </button>
                   {value && (
                     <button
@@ -273,7 +276,7 @@ export function MerchantSelect({ value, onChange, description, label = "Empresa"
                       onClick={() => choose(null)}
                       className="h-9.5 cursor-pointer rounded-[12px] px-3 text-[13px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
                     >
-                      Remover
+                      {tCommon("actions.remove")}
                     </button>
                   )}
                 </div>
@@ -295,6 +298,8 @@ function CreateMerchantForm({
   onCancel: () => void;
   onCreated: (merchant: MerchantDTO) => void;
 }) {
+  const t = useTranslations("merchants");
+  const tCommon = useTranslations("common");
   const [name, setName] = useState(initialName.trim());
   const [image, setImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -307,7 +312,7 @@ function CreateMerchantForm({
     try {
       setImage(await resizeLogo(file));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível ler a imagem.");
+      setError(e instanceof LogoError ? t(`errors.${e.code}`) : t("errors.unreadable"));
     }
   };
 
@@ -317,7 +322,7 @@ function CreateMerchantForm({
     try {
       onCreated(await createMerchant({ name, image }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível salvar a empresa.");
+      setError(e instanceof Error ? e.message : t("errors.saveMerchant"));
       setSaving(false);
     }
   };
@@ -328,21 +333,21 @@ function CreateMerchantForm({
         <button
           type="button"
           onClick={onCancel}
-          aria-label="Voltar para a lista"
+          aria-label={t("select.backToList")}
           className="flex size-8 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-surface-2"
         >
           <span className="rotate-180">
             <Icon name="chevron" size={13} sw={2} />
           </span>
         </button>
-        <span className="text-[14px] font-semibold text-text">Nova empresa</span>
+        <span className="text-[14px] font-semibold text-text">{t("select.new")}</span>
       </div>
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
           className="group relative flex size-16 flex-none cursor-pointer items-center justify-center overflow-hidden rounded-full bg-surface-2 text-faint ring-1 ring-border transition hover:ring-accent"
-          aria-label={image ? "Trocar imagem" : "Escolher imagem"}
+          aria-label={image ? t("select.changeImage") : t("select.chooseImage")}
         >
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -353,7 +358,7 @@ function CreateMerchantForm({
             <Icon name="plus" size={18} />
           )}
           <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-[11px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
-            Imagem
+            {t("select.image")}
           </span>
         </button>
         <input
@@ -375,8 +380,8 @@ function CreateMerchantForm({
                 if (name.trim() && !saving) save();
               }
             }}
-            placeholder="Nome da empresa"
-            aria-label="Nome da empresa"
+            placeholder={t("select.namePlaceholder")}
+            aria-label={t("select.namePlaceholder")}
             className="w-full bg-transparent text-[14px] text-text outline-none placeholder:text-faint"
           />
         </div>
@@ -387,12 +392,12 @@ function CreateMerchantForm({
           onClick={() => setImage(null)}
           className="-mt-1 self-start text-[12px] font-semibold text-muted hover:text-text"
         >
-          Remover imagem
+          {t("manager.removeImage")}
         </button>
       )}
       {error && <p className="text-[12.5px] text-neg">{error}</p>}
       <button type="button" className={`${btnAccent} w-full`} disabled={!name.trim() || saving} onClick={save}>
-        {saving ? "Salvando…" : "Salvar empresa"}
+        {saving ? tCommon("actions.saving") : t("select.save")}
       </button>
     </div>
   );

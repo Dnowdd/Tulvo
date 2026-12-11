@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
@@ -21,6 +22,8 @@ interface GoalModalProps {
 
 export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
   const router = useRouter();
+  const t = useTranslations("goals.modal");
+  const tc = useTranslations("common");
   const [name, setName] = useState(goal?.name ?? "");
   const [target, setTarget] = useState(goal ? String(goal.target) : "");
   const [monthly, setMonthly] = useState(goal ? String(goal.monthly) : "");
@@ -38,7 +41,7 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
       router.refresh();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Algo deu errado. Tente novamente.");
+      setError(e instanceof Error ? e.message : tc("errors.generic"));
       setPending(false);
     }
   };
@@ -67,7 +70,7 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
       value: cofrinho.id,
       label: cofrinho.name,
       hue: cofrinho.hue,
-      sublabel: elsewhere ? "Vinculado a outra meta" : fmt(cofrinho.balance),
+      sublabel: elsewhere ? t("linkedElsewhere") : fmt(cofrinho.balance),
       disabled: elsewhere,
     };
   });
@@ -78,8 +81,8 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
   if (confirmDelete && goal) {
     return (
       <ConfirmDialog
-        title="Excluir meta?"
-        description={<>A meta “{goal.name}” será excluída.</>}
+        title={t("deleteTitle")}
+        description={<>{t("deleteDescription", { name: goal.name })}</>}
         onClose={() => setConfirmDelete(false)}
         onConfirm={async () => {
           await deleteGoal(goal.id);
@@ -91,17 +94,17 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
   }
 
   return (
-    <Modal title={goal ? "Editar meta" : "Nova meta"} onClose={onClose}>
+    <Modal title={goal ? t("editTitle") : t("newTitle")} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <div className={field}>
           <label className={fieldLabel} htmlFor="goal-name">
-            <span>Nome da meta</span>
+            <span>{t("fields.name")}</span>
           </label>
           <div className={inputWrap}>
             <input
               className={input}
               id="goal-name"
-              placeholder="Viagem Europa"
+              placeholder={t("fields.namePlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -113,37 +116,35 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
         <div className="grid grid-cols-2 gap-3">
           <CurrencyInput
             id="goal-target"
-            label="Objetivo"
+            label={t("fields.target")}
             value={target}
             onValueChange={setTarget}
             min={0.01}
             required
           />
-          <CurrencyInput id="goal-monthly" label="Aporte mensal" value={monthly} onValueChange={setMonthly} />
+          <CurrencyInput id="goal-monthly" label={t("fields.monthly")} value={monthly} onValueChange={setMonthly} />
         </div>
 
         {cofrinhos.length > 0 && (
           <SearchableSelect
             multiple
             id="goal-cofrinho"
-            label="Cofrinhos vinculados (opcional)"
+            label={t("fields.cofrinhos")}
             value={cofrinhoIds}
             options={cofrinhoOptions}
             onChange={setCofrinhoIds}
-            placeholder="Acompanhar manualmente"
+            placeholder={t("fields.cofrinhosPlaceholder")}
             disabled={pending}
             hint={
               <span className="text-[11.5px] text-faint">
-                {cofrinhoIds.length
-                  ? `O guardado vem da soma dos cofrinhos: ${fmt(linkedTotal)}.`
-                  : "Sem cofrinho, você registra o guardado manualmente."}
+                {cofrinhoIds.length ? t("fields.linkedHint", { total: fmt(linkedTotal) }) : t("fields.manualHint")}
               </span>
             }
           />
         )}
 
         {!goal && !cofrinhoIds.length && (
-          <CurrencyInput id="goal-current" label="Já guardado (opcional)" value={current} onValueChange={setCurrent} />
+          <CurrencyInput id="goal-current" label={t("fields.current")} value={current} onValueChange={setCurrent} />
         )}
 
         {error && (
@@ -158,12 +159,12 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
         <div className="mt-1.5 flex items-center gap-2.25">
           {goal && (
             <button type="button" className={`${btn} text-neg`} onClick={handleDelete} disabled={pending}>
-              Excluir
+              {tc("actions.delete")}
             </button>
           )}
           <div className="flex-1" />
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tc("actions.cancel")}
           </button>
           <button
             type="submit"
@@ -173,7 +174,7 @@ export function GoalModal({ goal, cofrinhos, onClose }: GoalModalProps) {
             {pending && (
               <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
             )}
-            {goal ? "Salvar" : "Criar meta"}
+            {goal ? tc("actions.save") : t("create")}
           </button>
         </div>
       </form>

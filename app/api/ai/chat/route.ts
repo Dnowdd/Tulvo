@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import * as z from "zod/v4";
 import { runAssistant } from "@/lib/ai/assistant";
 import { describeAiError, getAiClient } from "@/lib/ai/client";
@@ -14,14 +15,15 @@ const Body = z.object({
 });
 
 export async function POST(request: Request) {
+  const t = await getTranslations("ai.errors");
   const session = await auth.api.getSession({ headers: request.headers });
-  if (!session) return Response.json({ error: "Faça login para usar o assistente." }, { status: 401 });
+  if (!session) return Response.json({ error: t("loginRequired") }, { status: 401 });
 
   const parsed = Body.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Mensagem inválida." }, { status: 400 });
+  if (!parsed.success) return Response.json({ error: t("invalidMessage") }, { status: 400 });
 
   const ai = await getAiClient(session.user);
-  if (!ai) return Response.json({ error: "Configure a IA em Minha conta para usar o assistente." }, { status: 409 });
+  if (!ai) return Response.json({ error: t("configureAssistant") }, { status: 409 });
 
   try {
     const result = await runAssistant(ai.client, ai.model, session.user, parsed.data.messages);
@@ -29,6 +31,6 @@ export async function POST(request: Request) {
     return Response.json({ reply: result.text });
   } catch (error) {
     console.error("assistant failed", error);
-    return Response.json({ error: describeAiError(error) }, { status: 502 });
+    return Response.json({ error: await describeAiError(error) }, { status: 502 });
   }
 }

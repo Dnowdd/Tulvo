@@ -1,0 +1,123 @@
+{
+  "header": {
+    "greeting": "Olá, {name}",
+    "importStatement": "Importar extrato"
+  },
+  "uncategorized": "Sem categoria",
+  "accounts": {
+    "title": "Contas",
+    "viewAll": "Ver todas",
+    "empty": "Nenhuma conta cadastrada ainda",
+    "summary": "em {count, plural, =1 {# conta} other {# contas}}",
+    "add": "Adicionar conta"
+  },
+  "cards": {
+    "title": "Cartões",
+    "manage": "Gerenciar",
+    "empty": "Nenhum cartão cadastrado ainda",
+    "add": "Adicionar cartão",
+    "openInvoices": "em faturas abertas",
+    "dueDay": "dia {day}",
+    "ofLimit": "de {limit}"
+  },
+  "categories": {
+    "title": "Gastos por categoria",
+    "reports": "Relatórios",
+    "empty": "Nenhum gasto categorizado neste mês ainda",
+    "monthSpend": "Gasto no mês"
+  },
+  "debts": {
+    "title": "Dívidas",
+    "action": "Dívidas",
+    "empty": "Nada a receber ou pagar",
+    "register": "Registrar dívida",
+    "toReceive": "A receber",
+    "toPay": "A pagar",
+    "net": "Saldo líquido",
+    "overdue": "Vencida"
+  },
+  "recent": {
+    "title": "Últimos lançamentos",
+    "action": "Ver extrato",
+    "empty": "Nenhum lançamento ainda. Registre o primeiro no botão Adicionar."
+  },
+  "investments": {
+    "title": "Investimentos",
+    "action": "Carteira",
+    "empty": "Sua carteira está vazia",
+    "add": "Adicionar ativo"
+  },
+  "goals": {
+    "title": "Metas e cofrinhos",
+    "action": "Metas",
+    "empty": "Nenhuma meta ainda",
+    "create": "Criar meta",
+    "done": "Concluída",
+    "monthsLeft": "Faltam {count, plural, =1 {# mês} other {# meses}}",
+    "noContribution": "Sem aporte definido",
+    "ofTarget": "de {target}",
+    "noGoals": "Você ainda não definiu metas. Comece pelos cofrinhos.",
+    "savingsBoxes": "Cofrinhos",
+    "reserves": "{count, plural, =1 {# reserva rendendo 100% do CDI} other {# reservas rendendo 100% do CDI}}"
+  },
+  "onboarding": {
+    "title": "Boas-vindas, {name}! Vamos montar seu panorama.",
+    "progress": "{completed} de {total} passos concluídos. Leva poucos minutos.",
+    "hide": "Ocultar",
+    "progressLabel": "Progresso dos primeiros passos",
+    "step": "Passo {number}",
+    "steps": {
+      "account": {
+        "title": "Cadastre sua primeira conta",
+        "description": "Conta corrente, poupança ou carteira, com o saldo de hoje.",
+        "cta": "Adicionar conta"
+      },
+      "transactions": {
+        "title": "Traga seus lançamentos",
+        "description": "Importe o extrato do banco em CSV ou registre à mão.",
+        "cta": "Importar extrato"
+      },
+      "cards": {
+        "title": "Adicione seus cartões",
+        "description": "Acompanhe faturas, limite e vencimentos.",
+        "cta": "Adicionar cartão"
+      },
+      "goal": {
+        "title": "Defina um objetivo",
+        "description": "Crie uma meta ou um cofrinho para guardar dinheiro.",
+        "cta": "Criar meta"
+      }
+    }
+  },
+  "netWorth": {
+    "title": "Patrimônio total",
+    "periods": {
+      "month": "Mês",
+      "year": "Ano",
+      "all": "Tudo"
+    },
+    "captions": {
+      "month": "nos últimos 30 dias",
+      "year": "nos últimos 12 meses",
+      "all": "desde o início"
+    },
+    "historyHint": "O histórico aparece conforme você usa o app",
+    "noChart": "Sem histórico suficiente para o gráfico ainda",
+    "splits": {
+      "accounts": "Contas",
+      "savingsBoxes": "Cofrinhos",
+      "investments": "Investimentos",
+      "cards": "Cartões"
+    }
+  },
+  "month": {
+    "title": "Resumo do mês",
+    "action": "Extrato",
+    "overspent": "de gastos acima da renda este mês",
+    "saved": "da renda ficou com você este mês",
+    "noIncome": "Registre receitas para ver quanto sobra",
+    "income": "Receitas",
+    "expense": "Despesas",
+    "free": "Saldo livre"
+  }
+}

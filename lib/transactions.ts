@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/config";
 import { dayLabel, isoDay, weekdayLabel } from "@/lib/dates";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import type { CategoryKind, TransactionKind } from "@/lib/generated/prisma/enums";
@@ -81,6 +82,7 @@ export async function fetchStatementEntries(
   userId: string,
   filters: StatementFilters,
   skip: number,
+  locale: Locale,
   take = STATEMENT_PAGE,
 ): Promise<StatementEntryDTO[]> {
   const rows = await prisma.transaction.findMany({
@@ -98,8 +100,8 @@ export async function fetchStatementEntries(
   return rows.map((row) => ({
     id: row.id,
     date: isoDay(row.date),
-    dayLabel: dayLabel(row.date),
-    weekday: weekdayLabel(row.date),
+    dayLabel: dayLabel(row.date, locale),
+    weekday: weekdayLabel(row.date, locale),
     description: row.description,
     notes: row.notes,
     categoryName: row.category?.name ?? null,
@@ -116,10 +118,10 @@ export async function fetchStatementEntries(
   }));
 }
 
-export async function getStatement(userId: string, filters: StatementFilters = {}) {
+export async function getStatement(userId: string, filters: StatementFilters, locale: Locale) {
   const where = buildWhere(userId, filters);
   const [entries, incomeAgg, expenseAgg, netAgg, count] = await Promise.all([
-    fetchStatementEntries(userId, filters, 0, STATEMENT_PAGE),
+    fetchStatementEntries(userId, filters, 0, locale, STATEMENT_PAGE),
     prisma.transaction.aggregate({ where: { AND: [where, { amount: { gt: 0 } }] }, _sum: { amount: true } }),
     prisma.transaction.aggregate({
       where: { AND: [where, { amount: { lt: 0 }, kind: { not: "MOVIMENTACAO" } }] },

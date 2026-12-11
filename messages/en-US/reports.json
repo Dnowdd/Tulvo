@@ -1,0 +1,57 @@
+{
+  "meta": {
+    "title": "Reports"
+  },
+  "data": {
+    "uncategorized": "Uncategorized",
+    "periodSameYear": "{start} – {end} {year}"
+  },
+  "view": {
+    "title": "Reports",
+    "periods": {
+      "6m": "Last 6 months",
+      "ano": "This year",
+      "ano-1": "Previous year"
+    },
+    "csv": {
+      "month": "Month",
+      "income": "Income",
+      "expense": "Expenses",
+      "balance": "Balance"
+    },
+    "stats": {
+      "avgIncome": "Average income / month",
+      "avgExpense": "Average expenses / month",
+      "saveRate": "Savings rate",
+      "saveRateFoot": "How much of your income you save"
+    },
+    "cashflow": {
+      "title": "Cash flow",
+      "income": "Income",
+      "expense": "Expenses",
+      "empty": "No transactions in this period"
+    },
+    "categories": {
+      "title": "Categories vs previous month",
+      "empty": "No expenses in {month}"
+    }
+  },
+  "pdf": {
+    "title": "Financial report",
+    "avgIncome": "Average income / month",
+    "avgExpense": "Average expenses / month",
+    "saveRate": "Savings rate",
+    "columns": {
+      "month": "Month",
+      "income": "Income",
+      "expense": "Expenses",
+      "balance": "Balance",
+      "category": "Category",
+      "spent": "Spent",
+      "vsPrevious": "vs previous month"
+    },
+    "cashflow": "Cash flow",
+    "categories": "Categories · {month}",
+    "generatedOn": "Generated on {date} · Tulvo"
+  }
+}

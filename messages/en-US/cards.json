@@ -1,0 +1,99 @@
+{
+  "meta": {
+    "title": "Cards"
+  },
+  "view": {
+    "title": "Credit cards",
+    "empty": "No cards yet — add your first one",
+    "summary": "{count, plural, =1 {# card} other {# cards}} · next due date on day {day}",
+    "add": "Add card",
+    "stats": {
+      "current": "Current bill",
+      "currentFoot": "Sum of open bills",
+      "available": "Available limit",
+      "availableFoot": "of {limit} in total",
+      "usage": "Limit usage",
+      "usageFoot": "Recommended below 30%"
+    },
+    "holder": "Cardholder",
+    "currentInvoice": "Current bill",
+    "due": "Due date",
+    "dueDay": "day {day}",
+    "closesDay": "closes day {day}",
+    "editTitle": "Edit card",
+    "invoices": "Bills",
+    "addExpense": "Add expense",
+    "payInvoice": "Pay bill",
+    "limitUsed": "Limit used · {pct}%",
+    "usedOf": "{used} of {limit}",
+    "openInvoice": "Open bill",
+    "noOpen": "No open expenses — bill is at zero.",
+    "uncategorized": "Uncategorized",
+    "deleteExpense": "Delete expense",
+    "deleteTitle": "Delete expense?",
+    "deleteDescription": "The expense “{description}” will be removed from the bill.",
+    "addFirst": "Add your first card",
+    "addAnother": "Add another card",
+    "addHint": "Limit, closing and due dates are up to you"
+  },
+  "modal": {
+    "titleEdit": "Edit card",
+    "titleNew": "Add card",
+    "name": "Name",
+    "namePlaceholder": "Platinum",
+    "brand": "Network",
+    "brandPlaceholder": "Visa, Mastercard…",
+    "limit": "Limit",
+    "last4": "Last 4 digits",
+    "closingDay": "Closing day",
+    "dueDay": "Due day",
+    "color": "Color",
+    "colorTitle": "Color {hue}",
+    "archive": "Archive",
+    "archiveConfirm": "Archive the card \"{name}\"? It disappears from the lists, but nothing is deleted."
+  },
+  "expense": {
+    "title": "Add expense · {card}",
+    "description": "Description",
+    "descriptionPlaceholder": "Restaurant, subscription…",
+    "amount": "Amount",
+    "date": "Date",
+    "category": "Category",
+    "uncategorized": "Uncategorized",
+    "submit": "Add"
+  },
+  "history": {
+    "title": "Paid bills · {card}",
+    "empty": "No paid bills yet.",
+    "paidOn": "Paid on {date}",
+    "count": "{count, plural, =1 {# entry} other {# entries}}",
+    "uncategorized": "Uncategorized"
+  },
+  "pay": {
+    "title": "Pay bill",
+    "titleCard": "Pay bill · {card}",
+    "needAccount": "To pay the bill you need an account for the money to come out of.",
+    "createAccount": "Create my first account",
+    "openInvoice": "Open bill",
+    "payWith": "Pay with",
+    "date": "Date",
+    "note": "Open entries will be marked as paid and an outflow of <amount></amount> will be recorded in the chosen account.",
+    "submit": "Pay bill"
+  },
+  "errors": {
+    "nameLength": "The name must be between 1 and 40 characters.",
+    "brandLength": "The network must be between 1 and 20 characters.",
+    "last4": "The last digits must be 4 numbers.",
+    "invalidLimit": "Invalid limit.",
+    "invalidDays": "Closing and due days must be between 1 and 28.",
+    "invalidColor": "Invalid color.",
+    "descriptionLength": "The description must be between 1 and 80 characters.",
+    "invalidAmount": "Invalid amount.",
+    "cardNotFound": "Card not found.",
+    "categoryNotFound": "Category not found.",
+    "accountNotFound": "Account not found.",
+    "expenseNotFound": "Entry not found.",
+    "expensePaid": "This entry is already part of a paid bill.",
+    "emptyInvoice": "This card's bill is at zero."
+  }
+}

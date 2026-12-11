@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "motion/react";
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "@/components/brand/Logo";
@@ -26,6 +27,7 @@ const pop = {
 const floating = "bg-surface shadow-card ring-1 ring-border/60 hover:bg-surface";
 
 export function TopBar({ user }: { user: SessionUser }) {
+  const t = useTranslations("shell");
   const { mode, toggleMode } = useTheme();
   const { openAdd, openAssistant, data } = useShell();
   const router = useRouter();
@@ -52,10 +54,10 @@ export function TopBar({ user }: { user: SessionUser }) {
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (!menuRef.current?.contains(t)) setMenuOpen(false);
-      if (!bellRef.current?.contains(t)) setBellOpen(false);
-      if (!searchRef.current?.contains(t)) setSearchOpen(false);
+      const target = e.target as Node;
+      if (!menuRef.current?.contains(target)) setMenuOpen(false);
+      if (!bellRef.current?.contains(target)) setBellOpen(false);
+      if (!searchRef.current?.contains(target)) setSearchOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -113,7 +115,7 @@ export function TopBar({ user }: { user: SessionUser }) {
 
   return (
     <header className="relative z-30 flex flex-none items-center gap-2 px-4 pt-3 pb-1 md:gap-2.5 md:px-6 lg:px-8">
-      <Link href="/" className="md:hidden" aria-label="Visão geral">
+      <Link href="/" className="md:hidden" aria-label={t("nav.items.overview")}>
         <Logo size={34} />
       </Link>
 
@@ -127,9 +129,9 @@ export function TopBar({ user }: { user: SessionUser }) {
             <input
               ref={inputRef}
               className="w-full min-w-0 bg-transparent text-[14px] text-text outline-none placeholder:text-faint"
-              placeholder="Buscar lançamentos, contas, metas…"
+              placeholder={t("search.placeholder")}
               value={query}
-              aria-label="Buscar"
+              aria-label={t("search.aria")}
               onChange={(e) => {
                 const value = e.target.value;
                 setQuery(value);
@@ -162,14 +164,14 @@ export function TopBar({ user }: { user: SessionUser }) {
             type="button"
             onClick={() => (mobileSearch ? setMobileSearch(false) : openAdd())}
             className="flex h-9 flex-none cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 text-[13.5px] font-semibold text-ink-text transition-[transform,filter] hover:brightness-110 active:scale-95 max-md:px-2.5"
-            aria-label={mobileSearch ? "Fechar busca" : "Adicionar lançamento"}
+            aria-label={mobileSearch ? t("search.close") : t("search.add")}
           >
             <span className="md:hidden">
               <Icon name="close" size={16} sw={2.2} />
             </span>
             <span className="flex items-center gap-1.5 max-md:hidden">
               <Icon name="plus" size={16} sw={2.2} />
-              Adicionar
+              {t("search.addShort")}
             </span>
           </button>
         </div>
@@ -182,11 +184,11 @@ export function TopBar({ user }: { user: SessionUser }) {
               {searching && results.length === 0 ? (
                 <div className="flex items-center justify-center gap-2 px-3 py-7 text-[13px] text-faint">
                   <span className="size-3.5 animate-spin rounded-full border-2 border-border border-t-accent" />
-                  Buscando…
+                  {t("search.searching")}
                 </div>
               ) : results.length === 0 ? (
                 <div className="px-3 py-7 text-center text-[13px] text-faint">
-                  Nada encontrado para &ldquo;{query.trim()}&rdquo;
+                  {t("search.none", { query: query.trim() })}
                 </div>
               ) : (
                 results.map((r, index) => (
@@ -221,7 +223,7 @@ export function TopBar({ user }: { user: SessionUser }) {
           setMobileSearch(true);
           requestAnimationFrame(() => inputRef.current?.focus());
         }}
-        aria-label="Buscar"
+        aria-label={t("search.aria")}
       >
         <Icon name="search" size={18} />
       </button>
@@ -231,8 +233,8 @@ export function TopBar({ user }: { user: SessionUser }) {
         whileTap={{ scale: 0.92 }}
         className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-accent text-accent-text shadow-[0_8px_18px_-10px_var(--accent)] max-md:hidden"
         onClick={openAssistant}
-        title="Assistente"
-        aria-label="Abrir assistente"
+        title={t("assistant.title")}
+        aria-label={t("assistant.open")}
         aria-haspopup="dialog"
       >
         <Icon name="sparkle" size={18} />
@@ -242,7 +244,7 @@ export function TopBar({ user }: { user: SessionUser }) {
         <button
           className={`${iconBtn} ${floating}`}
           onClick={() => setBellOpen((v) => !v)}
-          aria-label="Notificações"
+          aria-label={t("notifications.title")}
           aria-expanded={bellOpen}
         >
           <motion.span
@@ -265,7 +267,7 @@ export function TopBar({ user }: { user: SessionUser }) {
               className={`${popover} absolute top-[calc(100%+8px)] right-3 w-84 max-w-[calc(100vw-1.5rem)] origin-top-right md:right-0`}
             >
               <div className="flex items-center justify-between px-2.5 py-2">
-                <span className="text-[14px] font-semibold">Notificações</span>
+                <span className="text-[14px] font-semibold">{t("notifications.title")}</span>
                 {notifications.length > 0 && (
                   <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-muted">
                     {notifications.length}
@@ -277,7 +279,7 @@ export function TopBar({ user }: { user: SessionUser }) {
                   <span className="flex size-10 items-center justify-center rounded-full bg-pos-soft text-pos">
                     <Icon name="check" size={18} />
                   </span>
-                  Tudo em dia por aqui
+                  {t("notifications.empty")}
                 </div>
               ) : (
                 notifications.map((n, index) => (
@@ -310,7 +312,7 @@ export function TopBar({ user }: { user: SessionUser }) {
 
       <div ref={menuRef} className="md:relative">
         <button
-          aria-label="Conta do usuário"
+          aria-label={t("user.accountMenu")}
           aria-expanded={menuOpen}
           className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-surface shadow-card ring-1 ring-border/60 transition-transform active:scale-95"
           onClick={() => setMenuOpen((v) => !v)}
@@ -332,11 +334,11 @@ export function TopBar({ user }: { user: SessionUser }) {
               </div>
               <Link href="/conta" onClick={() => setMenuOpen(false)} className={menuItem}>
                 <Icon name="gear" size={16} />
-                Minha conta
+                {t("user.account")}
               </Link>
               <button className={menuItem} onClick={toggleMode}>
                 <Icon name={mode === "dark" ? "sun" : "moon"} size={16} />
-                {mode === "dark" ? "Tema claro" : "Tema escuro"}
+                {mode === "dark" ? t("theme.light") : t("theme.dark")}
               </button>
               <button
                 className={`${menuItem} md:hidden`}
@@ -346,7 +348,7 @@ export function TopBar({ user }: { user: SessionUser }) {
                 }}
               >
                 <Icon name="sparkle" size={16} />
-                Assistente
+                {t("assistant.title")}
               </button>
               <button
                 className={`${menuItem} text-neg hover:bg-neg-soft disabled:cursor-default disabled:opacity-60`}
@@ -354,7 +356,7 @@ export function TopBar({ user }: { user: SessionUser }) {
                 disabled={signingOut}
               >
                 <Icon name="arrow" size={16} />
-                {signingOut ? "Saindo…" : "Sair da conta"}
+                {signingOut ? t("user.signingOut") : t("user.signOut")}
               </button>
             </motion.div>
           )}

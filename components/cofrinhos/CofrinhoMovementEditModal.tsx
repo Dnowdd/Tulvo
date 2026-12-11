@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/Modal";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -9,7 +10,9 @@ import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { Money } from "@/components/ui/Money";
 import { useToast } from "@/components/ui/ToastProvider";
 import { deleteCofrinhoMovement, updateCofrinhoMovement } from "@/lib/actions/cofrinhos";
-import { COFRINHO_MOVEMENT_LABELS, cofrinhoMovementDelta, type CofrinhoMovementDTO } from "@/lib/cofrinho-types";
+import type { Locale } from "@/i18n/config";
+import { cofrinhoMovementDelta, type CofrinhoMovementDTO } from "@/lib/cofrinho-types";
+import { dayLabel } from "@/lib/dates";
 import { btn, btnAccent } from "@/lib/ui";
 
 interface CofrinhoMovementEditModalProps {
@@ -20,6 +23,10 @@ interface CofrinhoMovementEditModalProps {
 
 export function CofrinhoMovementEditModal({ movement, cofrinhoName, onClose }: CofrinhoMovementEditModalProps) {
   const router = useRouter();
+  const t = useTranslations("cofrinhos.movementModal");
+  const tKinds = useTranslations("cofrinhos.movementKinds");
+  const tc = useTranslations("common");
+  const locale = useLocale() as Locale;
   const toast = useToast();
   const inFlight = useRef(false);
   const [amount, setAmount] = useState(String(movement.amount));
@@ -35,18 +42,18 @@ export function CofrinhoMovementEditModal({ movement, cofrinhoName, onClose }: C
     setError(null);
     const value = Number(amount);
     if (!Number.isFinite(value) || value <= 0) {
-      setError("Informe um valor maior que zero.");
+      setError(t("errors.amountPositive"));
       return;
     }
     inFlight.current = true;
     setPending(true);
     try {
       await updateCofrinhoMovement(movement.id, value, date);
-      toast("Movimento atualizado.");
+      toast(t("toast.updated"));
       router.refresh();
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Algo deu errado. Tente novamente.");
+      setError(cause instanceof Error ? cause.message : tc("errors.generic"));
       setPending(false);
       inFlight.current = false;
     }
@@ -55,18 +62,21 @@ export function CofrinhoMovementEditModal({ movement, cofrinhoName, onClose }: C
   if (confirmDelete)
     return (
       <ConfirmDialog
-        title="Excluir movimento?"
+        title={t("delete.title")}
         description={
           <>
-            {COFRINHO_MOVEMENT_LABELS[movement.kind]} de <Money value={Math.abs(movement.amount)} size={14} /> será
-            removido do extrato de {cofrinhoName}. O saldo do cofrinho será recalculado.
-            {movement.accountName && <> A transferência em {movement.accountName} também será desfeita.</>}
+            {t.rich("delete.description", {
+              kind: tKinds(movement.kind),
+              name: cofrinhoName,
+              amount: () => <Money value={Math.abs(movement.amount)} size={14} />,
+            })}
+            {movement.accountName && <> {t("delete.transfer", { account: movement.accountName })}</>}
           </>
         }
         onClose={() => setConfirmDelete(false)}
         onConfirm={async () => {
           await deleteCofrinhoMovement(movement.id);
-          toast("Movimento excluído.");
+          toast(t("toast.deleted"));
           router.refresh();
           onClose();
         }}
@@ -75,8 +85,8 @@ export function CofrinhoMovementEditModal({ movement, cofrinhoName, onClose }: C
 
   return (
     <Modal
-      title={isAdjustment ? "Detalhes do ajuste" : "Editar movimento"}
-      description={`${COFRINHO_MOVEMENT_LABELS[movement.kind]} · ${cofrinhoName}`}
+      title={isAdjustment ? t("adjustmentTitle") : t("editTitle")}
+      description={`${tKinds(movement.kind)} · ${cofrinhoName}`}
       onClose={onClose}
       busy={pending}
     >
@@ -85,13 +95,13 @@ export function CofrinhoMovementEditModal({ movement, cofrinhoName, onClose }: C
           <>
             <div className="space-y-3 rounded-xl bg-surface-2 p-3 text-xs">
               <div className="flex justify-between gap-3">
-                <span className="text-muted">Data do ajuste</span>
+                <span className="text-muted">{t("adjustment.date")}</span>
                 <span className="text-text">
-                  {movement.dayLabel} {movement.date.slice(0, 4)}
+                  {dayLabel(new Date(`${movement.date}T00:00:00.000Z`), locale)} {movement.date.slice(0, 4)}
                 </span>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-muted">Diferença registrada</span>
+                <span className="text-muted">{t("adjustment.difference")}</span>
                 <Money
                   value={cofrinhoMovementDelta(movement.kind, movement.amount)}
                   size={15}
@@ -99,21 +109,18 @@ export function CofrinhoMovementEditModal({ movement, cofrinhoName, onClose }: C
                 />
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-muted">Saldo após ajuste</span>
+                <span className="text-muted">{t("adjustment.balanceAfter")}</span>
                 <Money value={movement.balanceAfter} size={15} />
               </div>
             </div>
-            <p className="text-xs leading-relaxed text-muted">
-              Para atualizar o valor atual da reserva, use “Ajustar saldo” no cofrinho. Você também pode excluir este
-              ajuste para desfazer a diferença registrada.
-            </p>
+            <p className="text-xs leading-relaxed text-muted">{t("adjustment.hint")}</p>
           </>
         ) : (
           <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3 disabled:opacity-70">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <CurrencyInput
                 id="mov-amount"
-                label="Valor"
+                label={t("fields.amount")}
                 value={amount}
                 onValueChange={setAmount}
                 min={0.01}
@@ -121,18 +128,18 @@ export function CofrinhoMovementEditModal({ movement, cofrinhoName, onClose }: C
               />
               <div className="flex flex-col gap-2">
                 <label className="text-[13px] font-semibold text-muted" htmlFor="mov-date">
-                  Data
+                  {t("fields.date")}
                 </label>
                 <DatePicker id="mov-date" value={date} onChange={setDate} required variant="compact" />
               </div>
             </div>
             {movement.accountName ? (
               <p className="text-xs text-muted">
-                {movement.kind === "GUARDAR" ? "Debitado de" : "Creditado em"}:{" "}
+                {movement.kind === "GUARDAR" ? t("debitedFrom") : t("creditedTo")}:{" "}
                 <span className="font-medium text-text">{movement.accountName}</span>
               </p>
             ) : (
-              <p className="text-xs text-faint">Este rendimento altera apenas o saldo do cofrinho.</p>
+              <p className="text-xs text-faint">{t("yieldOnly")}</p>
             )}
           </fieldset>
         )}
@@ -148,14 +155,14 @@ export function CofrinhoMovementEditModal({ movement, cofrinhoName, onClose }: C
             onClick={() => setConfirmDelete(true)}
             disabled={pending}
           >
-            Excluir
+            {tc("actions.delete")}
           </button>
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            {isAdjustment ? "Fechar" : "Cancelar"}
+            {isAdjustment ? tc("actions.close") : tc("actions.cancel")}
           </button>
           {!isAdjustment && (
             <button type="submit" className={`${btnAccent} disabled:opacity-60`} disabled={pending}>
-              {pending ? "Salvando…" : "Salvar"}
+              {pending ? tc("actions.saving") : tc("actions.save")}
             </button>
           )}
         </div>

@@ -1,0 +1,85 @@
+{
+  "meta": {
+    "title": "Debts"
+  },
+  "errors": {
+    "invalidKind": "Invalid debt type.",
+    "invalidCounterpart": "Enter who owes you / whom you owe (up to 60 characters).",
+    "invalidAmount": "Invalid amount.",
+    "notFound": "Debt not found.",
+    "accountNotFound": "Account not found."
+  },
+  "transactions": {
+    "received": "Received: {name}",
+    "paid": "Paid: {name}"
+  },
+  "modal": {
+    "kinds": {
+      "A_RECEBER": "To receive",
+      "A_PAGAR": "To pay"
+    },
+    "newTitle": "New debt",
+    "editTitle": "Edit debt",
+    "deleteTitle": "Delete debt?",
+    "deleteDescription": "The debt with {name} will be deleted.",
+    "deleteSettled": "The settlement posted to the account will also be reversed.",
+    "fields": {
+      "owedToYou": "Who owes you",
+      "youOwe": "Whom you owe",
+      "counterpartPlaceholder": "E.g., John (loan)",
+      "amount": "Amount",
+      "dueDate": "Due date (optional)",
+      "note": "Note (optional)",
+      "notePlaceholder": "Debt details"
+    }
+  },
+  "settleModal": {
+    "titleReceived": "Mark as received",
+    "titlePaid": "Mark as paid",
+    "creditAccount": "Credit to account (optional)",
+    "debitAccount": "Debit from account (optional)",
+    "onlyMarkReceived": "Just mark as received",
+    "onlyMarkPaid": "Just mark as paid",
+    "hintIncoming": "Posts an incoming transaction to the account.",
+    "hintOutgoing": "Posts an outgoing transaction to the account.",
+    "hintNone": "Doesn't move any account."
+  },
+  "view": {
+    "title": "Debts",
+    "subtitle": "Pending amounts to receive and to pay",
+    "newDebt": "New debt",
+    "reopenConfirm": "Reopen the debt with {name}? If it was settled to an account, that will be reversed.",
+    "kinds": {
+      "A_RECEBER": "To receive",
+      "A_PAGAR": "To pay"
+    },
+    "empty": {
+      "title": "No debts recorded",
+      "description": "Record amounts you are owed (you lent) or owe (you borrowed) to keep track of what's pending.",
+      "action": "Record debt"
+    },
+    "stats": {
+      "toReceive": "To receive",
+      "toReceiveFoot": "Pending in your favor",
+      "toPay": "To pay",
+      "toPayFoot": "Pending that you owe",
+      "net": "Net balance",
+      "netFoot": "To receive − to pay"
+    },
+    "debt": {
+      "edit": "Edit debt",
+      "editNamed": "Edit debt with {name}",
+      "overdue": "Was due {date}",
+      "due": "Due {date}",
+      "noDue": "No due date",
+      "markReceived": "Mark received",
+      "markPaid": "Mark paid"
+    },
+    "settled": {
+      "title": "Settled",
+      "received": "Received · settled on {date}",
+      "paid": "Paid · settled on {date}",
+      "reopen": "Reopen"
+    }
+  }
+}

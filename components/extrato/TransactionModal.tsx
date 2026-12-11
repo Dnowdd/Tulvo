@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { motion } from "motion/react";
 import { MerchantSelect } from "@/components/merchants/MerchantSelect";
 import { Modal } from "@/components/ui/Modal";
@@ -33,20 +34,6 @@ import { btn, btnAccent, field, fieldLabel, inputWrap, link } from "@/lib/ui";
 const input = "min-w-0 w-full flex-1 bg-transparent text-sm font-medium text-text outline-none placeholder:text-faint";
 type Mode = "ENTRADA" | "SAIDA" | "TRANSFERENCIA";
 type TransferKind = "accounts" | "deposit" | "withdraw";
-const modeOptions = [
-  { value: "SAIDA", label: "Despesa", icon: "arrow" },
-  { value: "ENTRADA", label: "Receita", icon: "arrow-down" },
-  { value: "TRANSFERENCIA", label: "Transferência", icon: "transfer" },
-] as const;
-const paymentOptions = [
-  { value: "account", label: "Na conta" },
-  { value: "card", label: "No cartão" },
-] as const;
-const transferOptions = [
-  { value: "accounts", label: "Entre contas" },
-  { value: "deposit", label: "Guardar" },
-  { value: "withdraw", label: "Resgatar" },
-] as const;
 
 export interface EditableEntry {
   id: string;
@@ -87,8 +74,24 @@ export function TransactionModal({
   onSuccess,
   ai = false,
 }: TransactionModalProps) {
+  const t = useTranslations("extrato.modal");
+  const tc = useTranslations("common");
   const router = useRouter();
   const toast = useToast();
+  const modeOptions = [
+    { value: "SAIDA", label: t("modes.expense"), icon: "arrow" },
+    { value: "ENTRADA", label: t("modes.income"), icon: "arrow-down" },
+    { value: "TRANSFERENCIA", label: t("modes.transfer"), icon: "transfer" },
+  ] as const;
+  const paymentOptions = [
+    { value: "account", label: t("payment.account") },
+    { value: "card", label: t("payment.card") },
+  ] as const;
+  const transferOptions = [
+    { value: "accounts", label: t("transferKinds.accounts") },
+    { value: "deposit", label: t("transferKinds.deposit") },
+    { value: "withdraw", label: t("transferKinds.withdraw") },
+  ] as const;
   const initial = editing ?? duplicating;
   const [mode, setMode] = useState<Mode>(initial?.kind ?? "SAIDA");
   const [payment, setPayment] = useState<"account" | "card">(
@@ -171,28 +174,16 @@ export function TransactionModal({
       clearTimeout(timer);
     };
   }, [editing, converting, otherAccountId, fromId, toId, amount, date]);
-  const title = editing ? "Editar lançamento" : duplicating ? "Duplicar lançamento" : "Novo lançamento";
+  const title = editing ? t("title.edit") : duplicating ? t("title.duplicate") : t("title.new");
   const missing =
     isCard && !cards.length
-      ? { text: "Cadastre um cartão para adicionar compras à fatura.", href: "/cartoes", action: "Cadastrar cartão" }
+      ? { text: t("missing.card.text"), href: "/cartoes", action: t("missing.card.action") }
       : !isCard && !accounts.length
-        ? {
-            text: "Crie uma conta para registrar suas movimentações.",
-            href: "/contas",
-            action: "Criar minha primeira conta",
-          }
+        ? { text: t("missing.account.text"), href: "/contas", action: t("missing.account.action") }
         : isTransfer && transferKind === "accounts" && accounts.length < 2
-          ? {
-              text: "Adicione outra conta para transferir entre contas, ou escolha Guardar para enviar a uma caixinha.",
-              href: "/contas",
-              action: "Adicionar conta",
-            }
+          ? { text: t("missing.transfer.text"), href: "/contas", action: t("missing.transfer.action") }
           : isTransfer && transferKind !== "accounts" && !cofrinhos.length
-            ? {
-                text: "Crie uma caixinha para guardar ou resgatar dinheiro.",
-                href: "/cofrinhos",
-                action: "Criar caixinha",
-              }
+            ? { text: t("missing.cofrinho.text"), href: "/cofrinhos", action: t("missing.cofrinho.action") }
             : null;
 
   const handleSubmit = async (event: FormEvent) => {
@@ -201,15 +192,15 @@ export function TransactionModal({
     setError(null);
     const value = Number(amount.replace(",", "."));
     if (!Number.isFinite(value) || value < 0.01 || value > 999_999_999) {
-      setError("Informe um valor entre R$ 0,01 e R$ 999.999.999,00.");
+      setError(t("validation.amountRange"));
       return;
     }
     if (!isTransfer && !description.trim()) {
-      setError("Descreva o lançamento para encontrá-lo depois.");
+      setError(t("validation.description"));
       return;
     }
     if (isCard ? !cards.some((card) => card.id === cardId) : !accounts.some((account) => account.id === accountId)) {
-      setError(isCard ? "Selecione um cartão disponível." : "Selecione uma conta disponível.");
+      setError(isCard ? t("validation.card") : t("validation.account"));
       return;
     }
     if (
@@ -219,15 +210,15 @@ export function TransactionModal({
         !accounts.some((account) => account.id === fromId) ||
         !accounts.some((account) => account.id === toId))
     ) {
-      setError("Escolha duas contas diferentes e disponíveis.");
+      setError(t("validation.differentAccounts"));
       return;
     }
     if (isTransfer && transferKind !== "accounts" && !cofrinhos.some((cofrinho) => cofrinho.id === cofrinhoId)) {
-      setError("Selecione uma caixinha disponível.");
+      setError(t("validation.cofrinho"));
       return;
     }
     if (!isTransfer && categoryId && !categories.some((category) => category.id === categoryId)) {
-      setError("Selecione uma categoria disponível ou escolha Sem categoria.");
+      setError(t("validation.category"));
       return;
     }
     submitLock.current = true;
@@ -242,7 +233,7 @@ export function TransactionModal({
           date,
           counterpartId: counterparts.some((item) => item.id === counterpartId) ? counterpartId : undefined,
         });
-        message = "Lançamento convertido em transferência.";
+        message = t("toast.converted");
       } else if (editing) {
         await updateTransaction(editing.id, {
           accountId,
@@ -253,7 +244,7 @@ export function TransactionModal({
           date,
           merchantId: merchant?.id ?? null,
         });
-        message = "Lançamento atualizado.";
+        message = t("toast.updated");
       } else if (isCard) {
         await createCardExpense({
           cardId,
@@ -263,17 +254,17 @@ export function TransactionModal({
           date,
           merchantId: merchant?.id ?? null,
         });
-        message = "Compra adicionada à fatura.";
+        message = t("toast.cardAdded");
       } else if (isTransfer) {
         if (transferKind === "deposit") await guardarCofrinho(cofrinhoId, value, accountId, date);
         else if (transferKind === "withdraw") await resgatarCofrinho(cofrinhoId, value, accountId, date);
         else await createTransfer({ fromAccountId: accountId, toAccountId, amount: value, date });
         message =
           transferKind === "deposit"
-            ? "Dinheiro guardado na caixinha."
+            ? t("toast.deposited")
             : transferKind === "withdraw"
-              ? "Resgate enviado para a conta."
-              : "Transferência registrada.";
+              ? t("toast.withdrawn")
+              : t("toast.transferred");
       } else {
         await createTransaction({
           accountId,
@@ -284,14 +275,14 @@ export function TransactionModal({
           date,
           merchantId: merchant?.id ?? null,
         });
-        message = duplicating ? "Lançamento duplicado." : "Lançamento registrado.";
+        message = duplicating ? t("toast.duplicated") : t("toast.created");
       }
       toast(message);
       onClose();
       onSuccess?.(message, isCard ? "card" : "tx");
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível salvar. Tente novamente.");
+      setError(cause instanceof Error ? cause.message : t("saveFailed"));
       submitLock.current = false;
       setPending(false);
     }
@@ -305,8 +296,8 @@ export function TransactionModal({
   if (accountId && !accounts.some((account) => account.id === accountId))
     accountOptions.unshift({
       value: accountId,
-      label: "Conta original indisponível",
-      sublabel: "Selecione outra conta",
+      label: t("unavailable.account"),
+      sublabel: t("unavailable.accountHint"),
     });
   const categoryOptions: SearchableOption[] = categories.map((category) => ({
     value: category.id,
@@ -314,32 +305,26 @@ export function TransactionModal({
     hue: category.hue,
   }));
   if (categoryId && !categories.some((category) => category.id === categoryId))
-    categoryOptions.unshift({ value: categoryId, label: "Categoria indisponível" });
+    categoryOptions.unshift({ value: categoryId, label: t("unavailable.category") });
   const availableModes = modeOptions.filter((option) => option.value !== "TRANSFERENCIA" || !duplicating);
   const submitLabel = editing
-    ? "Salvar alterações"
+    ? tc("actions.saveChanges")
     : isCard
-      ? "Adicionar à fatura"
+      ? t("submit.card")
       : duplicating
-        ? "Salvar duplicação"
+        ? t("submit.duplicate")
         : isTransfer
           ? transferKind === "deposit"
-            ? "Guardar na caixinha"
+            ? t("submit.deposit")
             : transferKind === "withdraw"
-              ? "Resgatar para conta"
-              : "Confirmar transferência"
-          : "Salvar lançamento";
+              ? t("submit.withdraw")
+              : t("submit.transfer")
+          : t("submit.create");
 
   return (
     <Modal
       title={title}
-      description={
-        duplicating
-          ? "Revise os dados da cópia antes de salvar."
-          : editing
-            ? "Ajuste os dados do lançamento."
-            : "Contas, cartões e caixinhas em um só lugar."
-      }
+      description={duplicating ? t("description.duplicate") : editing ? t("description.edit") : t("description.new")}
       onClose={onClose}
       busy={pending}
       wide
@@ -348,7 +333,7 @@ export function TransactionModal({
         {ai && !initial && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="tx-ai" className="text-[13px] font-semibold text-muted">
-              Escreva do seu jeito e a IA preenche
+              {t("ai.label")}
             </label>
             <div className="flex gap-2">
               <div className={`${inputWrap} flex-1`}>
@@ -358,7 +343,7 @@ export function TransactionModal({
                 <input
                   id="tx-ai"
                   className={input}
-                  placeholder="Ex.: almoço 42 reais ontem no cartão"
+                  placeholder={t("ai.placeholder")}
                   value={aiText}
                   maxLength={300}
                   onChange={(event) => setAiText(event.target.value)}
@@ -376,7 +361,7 @@ export function TransactionModal({
                 onClick={() => void fillWithAi()}
                 disabled={aiPending || aiText.trim().length < 3}
               >
-                {aiPending ? "Lendo…" : "Preencher"}
+                {aiPending ? t("ai.reading") : t("ai.fill")}
               </button>
             </div>
             {aiError && (
@@ -387,7 +372,7 @@ export function TransactionModal({
           </div>
         )}
         <fieldset disabled={pending} className="flex min-w-0 flex-col gap-4 disabled:opacity-70">
-          <div className="flex gap-1 rounded-full bg-surface-2 p-1" role="group" aria-label="Tipo de lançamento">
+          <div className="flex gap-1 rounded-full bg-surface-2 p-1" role="group" aria-label={t("typeGroup")}>
             {availableModes.map((option) => (
               <button
                 key={option.value}
@@ -420,7 +405,7 @@ export function TransactionModal({
           </div>
           {mode === "SAIDA" && !editing && (
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted">Onde lançar?</span>
+              <span className="text-xs text-muted">{t("whereToPost")}</span>
               <Segmented
                 value={payment}
                 options={paymentOptions}
@@ -433,7 +418,7 @@ export function TransactionModal({
           )}
           {isTransfer && !editing && (
             <div className="flex flex-col items-start gap-2">
-              <span className="text-xs text-muted">Tipo de transferência</span>
+              <span className="text-xs text-muted">{t("transferType")}</span>
               <Segmented
                 value={transferKind}
                 options={transferOptions}
@@ -457,14 +442,18 @@ export function TransactionModal({
               {!isTransfer && (
                 <div className={field}>
                   <label className={fieldLabel} htmlFor="tx-desc">
-                    Descrição
+                    {t("fields.description")}
                   </label>
                   <div className={inputWrap}>
                     <input
                       data-autofocus
                       className={input}
                       id="tx-desc"
-                      placeholder={mode === "ENTRADA" ? "Ex.: salário" : "Ex.: compras do mercado"}
+                      placeholder={
+                        mode === "ENTRADA"
+                          ? t("fields.descriptionPlaceholderIncome")
+                          : t("fields.descriptionPlaceholderExpense")
+                      }
                       value={description}
                       onChange={(event) => setDescription(event.target.value)}
                       required
@@ -476,7 +465,7 @@ export function TransactionModal({
               {!isTransfer && <MerchantSelect value={merchant} onChange={setMerchant} description={description} />}
               {editing?.notes && (
                 <dl className="rounded-field bg-surface-2 px-3.5 py-3">
-                  <dt className="text-sm font-semibold text-text">Observações</dt>
+                  <dt className="text-sm font-semibold text-text">{t("fields.notes")}</dt>
                   <dd className="mt-1 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-muted">
                     {editing.notes}
                   </dd>
@@ -485,7 +474,7 @@ export function TransactionModal({
               <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
                 <CurrencyInput
                   id="tx-amount"
-                  label="Valor"
+                  label={t("fields.amount")}
                   value={amount}
                   onValueChange={setAmount}
                   min={0.01}
@@ -493,7 +482,7 @@ export function TransactionModal({
                 />
                 <div className={field}>
                   <label className={fieldLabel} htmlFor="tx-date">
-                    Data do lançamento
+                    {t("fields.date")}
                   </label>
                   <DatePicker id="tx-date" value={date} onChange={setDate} required />
                 </div>
@@ -501,7 +490,9 @@ export function TransactionModal({
               {converting ? (
                 <ConvertFields
                   outgoing={editingOutgoing}
-                  accountName={accounts.find((account) => account.id === editing!.accountId)?.name ?? "Conta original"}
+                  accountName={
+                    accounts.find((account) => account.id === editing!.accountId)?.name ?? t("convert.originalAccount")
+                  }
                   otherAccountId={editingOutgoing ? toAccountId : accountId}
                   accountOptions={accountOptions.filter((option) => option.value !== editing!.accountId)}
                   onOtherAccount={(next) => (editingOutgoing ? setToAccountId(next) : setAccountId(next))}
@@ -515,7 +506,7 @@ export function TransactionModal({
                     {transferKind === "withdraw" && (
                       <SearchableSelect
                         id="tx-box"
-                        label="Caixinha de origem"
+                        label={t("fields.sourceCofrinho")}
                         value={cofrinhoId}
                         options={cofrinhos.map((cofrinho) => ({ value: cofrinho.id, label: cofrinho.name }))}
                         onChange={setCofrinhoId}
@@ -524,7 +515,7 @@ export function TransactionModal({
                     )}
                     <SearchableSelect
                       id="tx-from"
-                      label={transferKind === "withdraw" ? "Conta de destino" : "Conta de origem"}
+                      label={transferKind === "withdraw" ? t("fields.destinationAccount") : t("fields.sourceAccount")}
                       value={accountId}
                       options={accountOptions}
                       onChange={(next) => {
@@ -537,7 +528,7 @@ export function TransactionModal({
                     {transferKind === "accounts" ? (
                       <SearchableSelect
                         id="tx-to"
-                        label="Conta de destino"
+                        label={t("fields.destinationAccount")}
                         value={toAccountId}
                         options={accountOptions.filter((option) => option.value !== accountId)}
                         onChange={setToAccountId}
@@ -547,7 +538,7 @@ export function TransactionModal({
                       transferKind === "deposit" && (
                         <SearchableSelect
                           id="tx-box"
-                          label="Caixinha de destino"
+                          label={t("fields.destinationCofrinho")}
                           value={cofrinhoId}
                           options={cofrinhos.map((cofrinho) => ({ value: cofrinho.id, label: cofrinho.name }))}
                           onChange={setCofrinhoId}
@@ -558,11 +549,10 @@ export function TransactionModal({
                   </div>
                   <p className="rounded-lg bg-accent-soft px-3 py-2.5 text-xs leading-relaxed text-accent-soft-text">
                     {transferKind === "deposit"
-                      ? "O valor sai da conta e fica guardado na caixinha."
+                      ? t("hints.deposit")
                       : transferKind === "withdraw"
-                        ? "O valor sai da caixinha e volta para a conta."
-                        : "O valor sai da conta de origem e entra na conta de destino."}{" "}
-                    A movimentação não conta como receita ou despesa.
+                        ? t("hints.withdraw")
+                        : t("hints.accounts")}
                   </p>
                 </>
               ) : (
@@ -571,7 +561,7 @@ export function TransactionModal({
                     {isCard ? (
                       <SearchableSelect
                         id="tx-card"
-                        label="Cartão"
+                        label={t("fields.card")}
                         value={cardId}
                         options={cards.map((card) => ({
                           value: card.id,
@@ -584,7 +574,7 @@ export function TransactionModal({
                     ) : (
                       <SearchableSelect
                         id="tx-account"
-                        label="Conta"
+                        label={t("fields.account")}
                         value={accountId}
                         options={accountOptions}
                         onChange={setAccountId}
@@ -593,16 +583,16 @@ export function TransactionModal({
                     )}
                     <SearchableSelect
                       id="tx-category"
-                      label="Categoria"
+                      label={t("fields.category")}
                       value={categoryId}
                       options={categoryOptions}
                       onChange={setCategoryId}
-                      emptyLabel="Sem categoria"
+                      emptyLabel={t("fields.noCategory")}
                     />
                   </div>
                   {isCard && (
                     <p className="rounded-lg bg-surface-2 px-3 py-2.5 text-xs leading-relaxed text-muted">
-                      A compra entra na fatura em aberto. O saldo da conta só muda quando a fatura é paga.
+                      {t("hints.card")}
                     </p>
                   )}
                 </>
@@ -617,7 +607,7 @@ export function TransactionModal({
         )}
         <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
           <button type="button" className={`${btn} disabled:opacity-60`} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tc("actions.cancel")}
           </button>
           {!missing && (
             <button
@@ -630,7 +620,7 @@ export function TransactionModal({
               ) : (
                 <Icon name="check" size={15} />
               )}
-              {pending ? "Salvando…" : submitLabel}
+              {pending ? tc("actions.saving") : submitLabel}
             </button>
           )}
         </div>
@@ -658,17 +648,22 @@ function ConvertFields({
   counterpartId: string;
   onCounterpart: (id: string) => void;
 }) {
-  const dateLabel = (iso: string) => iso.split("-").reverse().join("/");
+  const t = useTranslations("extrato.modal");
+  const locale = useLocale();
+  const dateLabel = (iso: string) => {
+    const [year, month, day] = iso.split("-");
+    return locale === "en-US" ? `${month}/${day}/${year}` : `${day}/${month}/${year}`;
+  };
   return (
     <>
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
         <div className={field}>
-          <span className={fieldLabel}>{outgoing ? "Conta de origem" : "Conta de destino"}</span>
+          <span className={fieldLabel}>{outgoing ? t("fields.sourceAccount") : t("fields.destinationAccount")}</span>
           <div className={`${inputWrap} text-sm font-medium text-muted`}>{accountName}</div>
         </div>
         <SearchableSelect
           id="tx-other"
-          label={outgoing ? "Conta de destino" : "Conta de origem"}
+          label={outgoing ? t("fields.destinationAccount") : t("fields.sourceAccount")}
           value={otherAccountId}
           options={accountOptions}
           onChange={onOtherAccount}
@@ -678,7 +673,7 @@ function ConvertFields({
       {counterparts.length > 0 && (
         <SearchableSelect
           id="tx-counterpart"
-          label={outgoing ? "Entrada na conta de destino" : "Saída na conta de origem"}
+          label={outgoing ? t("convert.incomingOnDestination") : t("convert.outgoingOnSource")}
           value={counterpartId}
           options={[
             ...counterparts.map((item) => ({
@@ -686,17 +681,16 @@ function ConvertFields({
               label: item.description,
               sublabel: `${dateLabel(item.date)} · ${fmt(item.amount)}`,
             })),
-            { value: "", label: "Criar um lançamento novo na outra conta" },
+            { value: "", label: t("convert.createNew") },
           ]}
           onChange={onCounterpart}
-          hint="Encontramos um lançamento com o mesmo valor na outra conta. Usá-lo evita contar o dinheiro duas vezes."
+          hint={t("convert.hint")}
         />
       )}
       <p className="rounded-lg bg-accent-soft px-3 py-2.5 text-xs leading-relaxed text-accent-soft-text">
         {counterpartId && counterparts.some((item) => item.id === counterpartId)
-          ? "Os dois lançamentos viram as duas pontas da mesma transferência."
-          : "Será criado o lançamento correspondente na outra conta."}{" "}
-        A movimentação deixa de contar como receita ou despesa.
+          ? t("convert.joinNote")
+          : t("convert.createNote")}
       </p>
     </>
   );

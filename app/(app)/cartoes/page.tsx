@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 import { CartoesView } from "@/components/views/CartoesView";
 import { getBankAccounts } from "@/lib/bank-accounts";
 import { getCreditCards } from "@/lib/cards";
 import { getCategories } from "@/lib/categories";
 import { requireUser } from "@/lib/session";
 
-export const metadata: Metadata = {
-  title: "Cartões",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("cards");
+  return { title: t("meta.title") };
+}
 
 export default async function CartoesPage() {
   const user = await requireUser();
+  const locale = await getLocale();
   const [cards, accounts, categories] = await Promise.all([
-    getCreditCards(user.id),
+    getCreditCards(user.id, locale),
     getBankAccounts(user.id),
     getCategories(user.id),
   ]);

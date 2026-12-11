@@ -1,0 +1,86 @@
+{
+  "meta": {
+    "title": "Calculators"
+  },
+  "errors": {
+    "invalidKind": "Invalid simulation type.",
+    "invalidName": "The name must be between 1 and 40 characters."
+  },
+  "view": {
+    "title": "Calculators",
+    "subtitle": "Simulate scenarios before you decide",
+    "tabs": {
+      "juros": "Compound interest",
+      "financiamento": "Financing",
+      "reserva": "Ideal reserve"
+    }
+  },
+  "simulations": {
+    "namePrompt": "Simulation name:",
+    "saved": "Saved simulations",
+    "saveCurrent": "Save current",
+    "empty": "Save scenarios to compare later.",
+    "load": "Load simulation",
+    "delete": "Delete simulation",
+    "deleteNamed": "Delete simulation {name}",
+    "deleteTitle": "Delete simulation?",
+    "deleteDescription": "The simulation “{name}” will be deleted."
+  },
+  "reserva": {
+    "params": "Parameters",
+    "monthsSuffix": " months",
+    "fields": {
+      "monthlyExpense": "Essential monthly expenses",
+      "months": "Months of safety"
+    },
+    "recommendation": "Recommendation: salaried employees (CLT) usually aim for 6 months; self-employed people, 9 to 12 months of essential expenses.",
+    "result": {
+      "title": "Your ideal reserve",
+      "cover": "To cover {months} months",
+      "alreadyHave": "You already have {pct}%",
+      "saved": "Already saved",
+      "missing": "Still missing",
+      "hint": "Create a savings box with “emergency” or “reserve” in its name in <link>Savings boxes</link> to track your progress here."
+    }
+  },
+  "financiamento": {
+    "params": "Parameters",
+    "monthsSuffix": " months",
+    "fields": {
+      "propertyValue": "Property value",
+      "downPayment": "Down payment",
+      "rate": "Interest rate (monthly)",
+      "term": "Term"
+    },
+    "result": {
+      "title": "Result · Price table",
+      "payment": "Monthly payment",
+      "financed": "Amount financed",
+      "totalPaid": "Total paid at the end",
+      "totalInterest": "Total interest",
+      "downPayment": "Down payment",
+      "composition": "Breakdown of total paid",
+      "interestShare": "{pct}% interest",
+      "principal": "Principal",
+      "interest": "Interest"
+    }
+  },
+  "juros": {
+    "params": "Parameters",
+    "yearsSuffix": " years",
+    "fields": {
+      "initial": "Initial amount",
+      "monthly": "Monthly contribution",
+      "rate": "Interest rate (annual)",
+      "period": "Period"
+    },
+    "result": {
+      "title": "Projection",
+      "accumulated": "{years, plural, one {Accumulated amount in # year} other {Accumulated amount in # years}}",
+      "withInterest": "With interest",
+      "contributionsOnly": "Contributions only",
+      "invested": "Total invested",
+      "earned": "Interest earned"
+    }
+  }
+}

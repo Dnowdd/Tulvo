@@ -1,0 +1,272 @@
+{
+  "meta": {
+    "title": "Savings boxes"
+  },
+  "movementKinds": {
+    "GUARDAR": "Amount saved",
+    "RESGATAR": "Withdrawal",
+    "RENDIMENTO": "Yield",
+    "AJUSTE": "Balance adjustment"
+  },
+  "transactions": {
+    "deposit": "Saved: {name}",
+    "withdrawal": "Withdrawal: {name}"
+  },
+  "errors": {
+    "invalidAmount": "Invalid {label}.",
+    "labels": {
+      "value": "amount",
+      "target": "target",
+      "yield": "yield",
+      "newBalance": "new balance",
+      "previousBalance": "previous balance",
+      "grossBalance": "gross balance"
+    },
+    "invalidName": "The name must be between 1 and 60 characters.",
+    "invalidColor": "Invalid color.",
+    "conflict": "The balance was changed by another operation. Refresh the page and try again.",
+    "notFound": "Savings box not found.",
+    "negativeBalance": "This operation would leave the savings box with a negative balance. Review the later transactions.",
+    "balanceLimit": "Balance exceeds the allowed limit.",
+    "archiveBalance": "Withdraw the entire balance before archiving the savings box.",
+    "accountNotFound": "Account not found.",
+    "withdrawTooHigh": "Withdrawal is greater than the savings box balance.",
+    "grossBelowNet": "The gross balance can't be lower than the net balance.",
+    "balanceChanged": "The balance changed since you opened the form. Refresh the page before adjusting.",
+    "sameBalance": "Enter a balance different from the current one.",
+    "movementNotFound": "Transaction not found.",
+    "adjustmentLocked": "Record a new adjustment to correct the balance, or delete this one from the statement.",
+    "linkedNotFound": "Linked transaction not found."
+  },
+  "view": {
+    "title": "Savings boxes",
+    "subtitle": "Your money set aside by goal.",
+    "newCofrinho": "New savings box",
+    "empty": {
+      "title": "Start your next reserve",
+      "description": "Set money aside, track your target and record the yield of each savings box.",
+      "action": "Create savings box"
+    },
+    "stats": {
+      "total": "Total set aside",
+      "totalFoot": "Sum of all savings boxes",
+      "net": "net",
+      "yield": "Recorded yield",
+      "yieldFoot": "Since each savings box was created",
+      "active": "Active savings boxes",
+      "activeFoot": "Reserves with a balance or target"
+    },
+    "card": {
+      "goal": "Goal: {name}",
+      "personal": "Personal reserve",
+      "edit": "Edit savings box",
+      "editNamed": "Edit {name}",
+      "netBalance": "Net balance",
+      "helpLabel": "What are net and gross balance?",
+      "helpText": "Net is what you receive if you withdraw today. Gross is the amount before income tax, IOF and fees; update it in “Adjust balance”.",
+      "gross": "Gross",
+      "ofTarget": "{pct}% of target",
+      "noTarget": "No target amount",
+      "recordedYield": "Recorded yield",
+      "deposit": "Save",
+      "withdraw": "Withdraw",
+      "ledger": "Statement",
+      "yield": "Yield",
+      "adjust": "Adjust balance",
+      "adjustHint": "Edit the savings box's current value"
+    }
+  },
+  "actionsModal": {
+    "actions": {
+      "deposit": "Save",
+      "withdraw": "Withdraw"
+    },
+    "errors": {
+      "amountPositive": "Enter an amount greater than zero.",
+      "withdrawTooHigh": "The withdrawal amount exceeds the available balance.",
+      "accountRequired": "Select an account for the transfer."
+    },
+    "toast": {
+      "deposited": "Amount saved to the savings box.",
+      "withdrawn": "Withdrawal recorded."
+    },
+    "noAccounts": {
+      "description": "Add an account to transfer money to the savings box or receive a withdrawal.",
+      "action": "Add account"
+    },
+    "availableBalance": "Available balance",
+    "noBalance": "This savings box has no balance to withdraw yet. You can save some money first.",
+    "fields": {
+      "depositAmount": "How much to save",
+      "withdrawAmount": "How much to withdraw",
+      "date": "Date",
+      "debitAccount": "Debit from account",
+      "creditAccount": "Credit to account"
+    },
+    "balanceAfterDeposit": "Balance after deposit",
+    "balanceAfterWithdraw": "Balance after withdrawal"
+  },
+  "balanceModal": {
+    "options": {
+      "yield": "Record yield",
+      "adjust": "Adjust balance"
+    },
+    "toast": {
+      "yield": "Yield recorded.",
+      "gross": "Gross balance updated.",
+      "adjusted": "Savings box balance adjusted."
+    },
+    "errors": {
+      "saveFailed": "Couldn't save. Try again.",
+      "yieldPositive": "Enter a yield greater than zero.",
+      "balanceNonNegative": "Enter a balance of zero or more.",
+      "grossBelowNet": "The gross balance must be equal to or greater than the net balance.",
+      "sameBalance": "The balance you entered is already the current balance."
+    },
+    "confirm": {
+      "title": "Confirm balance adjustment?",
+      "description": "The balance of {name} will be updated to the amount you entered.",
+      "currentNet": "Current net balance",
+      "newNet": "New net balance",
+      "newGross": "New gross balance",
+      "ledgerAdjustment": "Statement adjustment",
+      "note": "The net balance difference will be recorded as an adjustment. Your account balances stay the same.",
+      "adjusting": "Adjusting…",
+      "submit": "Confirm adjustment"
+    },
+    "description": "Update the values of your reserve.",
+    "hints": {
+      "adjust": "Enter the values shown in your bank today. The net difference will be recorded in the statement.",
+      "yield": "Enter how much it earned in reais, after taxes. This amount will be added to the savings box."
+    },
+    "fields": {
+      "date": "Date",
+      "net": "Net balance",
+      "gross": "Gross balance",
+      "yieldNet": "Net yield"
+    },
+    "help": {
+      "netLabel": "What is net balance?",
+      "netText": "What you receive if you withdraw today, after taxes and fees. This is the value used in the app's totals.",
+      "grossLabel": "What is gross balance?",
+      "grossText": "Amount before income tax, IOF and fees. It is equal to or above the net balance. Update it when your bank shows a different gross amount."
+    },
+    "summary": {
+      "current": "Current balance",
+      "afterAdjust": "Balance after adjustment",
+      "afterYield": "Balance after yield",
+      "gross": "Gross",
+      "netDifference": "Net difference"
+    },
+    "submit": {
+      "saveGross": "Save gross",
+      "review": "Review adjustment",
+      "yield": "Record yield"
+    }
+  },
+  "ledgerModal": {
+    "title": "Statement · {name}",
+    "description": "Deposits, withdrawals, yields and adjustments of your reserve.",
+    "loadFailed": "Couldn't load the statement. Try again.",
+    "retry": "Try again",
+    "loading": "Loading statement",
+    "currentBalance": "Current balance",
+    "recordedYield": "Recorded yield",
+    "empty": {
+      "title": "Your history starts here",
+      "description": "When you save money or record a yield, the transaction will appear in this statement."
+    },
+    "filterLabel": "Filter transactions",
+    "filters": {
+      "ALL": "All",
+      "GUARDAR": "Deposits",
+      "RESGATAR": "Withdrawals",
+      "RENDIMENTO": "Yields",
+      "AJUSTE": "Adjustments"
+    },
+    "count": "{count, plural, one {# transaction} other {# transactions}}",
+    "columns": "Amount / balance after",
+    "viewMovement": "{kind}, {date}, view transaction",
+    "noneOfType": "No transactions of this type.",
+    "footer": "Tap a transaction to see its details. Yields and adjustments only change the savings box balance."
+  },
+  "movementModal": {
+    "errors": {
+      "amountPositive": "Enter an amount greater than zero."
+    },
+    "toast": {
+      "updated": "Transaction updated.",
+      "deleted": "Transaction deleted."
+    },
+    "delete": {
+      "title": "Delete transaction?",
+      "description": "{kind} of <amount></amount> will be removed from the statement of {name}. The savings box balance will be recalculated.",
+      "transfer": "The transfer in {account} will also be undone."
+    },
+    "adjustmentTitle": "Adjustment details",
+    "editTitle": "Edit transaction",
+    "adjustment": {
+      "date": "Adjustment date",
+      "difference": "Recorded difference",
+      "balanceAfter": "Balance after adjustment",
+      "hint": "To update the current value of the reserve, use “Adjust balance” on the savings box. You can also delete this adjustment to undo the recorded difference."
+    },
+    "fields": {
+      "amount": "Amount",
+      "date": "Date"
+    },
+    "debitedFrom": "Debited from",
+    "creditedTo": "Credited to",
+    "yieldOnly": "This yield only changes the savings box balance."
+  },
+  "modal": {
+    "newTitle": "New savings box",
+    "editTitle": "Edit savings box",
+    "create": "Create savings box",
+    "errors": {
+      "nameRequired": "Enter the savings box name.",
+      "targetPositive": "The target must be greater than zero. Leave it blank to not set a target.",
+      "archiveBalance": "Withdraw the entire balance before archiving the savings box."
+    },
+    "toast": {
+      "created": "Savings box created.",
+      "updated": "Savings box updated.",
+      "archived": "Savings box archived."
+    },
+    "archive": {
+      "action": "Archive",
+      "title": "Archive savings box?",
+      "description": "“{name}” will no longer appear among your active savings boxes. Its history will be kept.",
+      "archiving": "Archiving…",
+      "submit": "Archive savings box"
+    },
+    "preview": {
+      "defaultName": "My savings box",
+      "withTarget": "A reserve with a goal",
+      "withoutTarget": "Your money neatly set aside"
+    },
+    "fields": {
+      "name": "Name",
+      "namePlaceholder": "Emergency fund",
+      "target": "Target amount (optional)",
+      "description": "Description (optional)",
+      "descriptionPlaceholder": "Save R$ 800 per month",
+      "icon": "Icon",
+      "color": "Color"
+    },
+    "icons": {
+      "coin": "Coin",
+      "shield": "Protection",
+      "plane": "Travel",
+      "gift": "Gift"
+    },
+    "hues": {
+      "violet": "Violet",
+      "blue": "Blue",
+      "green": "Green",
+      "purple": "Purple",
+      "orange": "Orange"
+    },
+    "note": "The description is a personal reminder. Deposits and yields are recorded by you."
+  }
+}

@@ -2,26 +2,13 @@
 
 import * as Popover from "@radix-ui/react-popover";
 import { useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 import { dialogContainer } from "@/components/ui/portal-container";
-import { todayIso } from "@/lib/dates";
+import type { Locale } from "@/i18n/config";
+import { monthName, todayIso } from "@/lib/dates";
 
-const MONTHS = [
-  "Janeiro",
-  "Fevereiro",
-  "Março",
-  "Abril",
-  "Maio",
-  "Junho",
-  "Julho",
-  "Agosto",
-  "Setembro",
-  "Outubro",
-  "Novembro",
-  "Dezembro",
-];
-const SHORT_MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
+const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 const pad = (value: number) => String(value).padStart(2, "0");
 const toIso = (year: number, month: number, day: number) => `${year}-${pad(month + 1)}-${pad(day)}`;
@@ -30,6 +17,18 @@ function parse(value: string) {
   const match = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(value);
   if (!match) return null;
   return { year: Number(match[1]), month: Number(match[2]) - 1, day: match[3] ? Number(match[3]) : 1 };
+}
+
+function useCalendarNames() {
+  const locale = useLocale() as Locale;
+  const longMonth = (month: number) => capitalize(monthName(month, locale, "long"));
+  const shortMonth = (month: number) => monthName(month, locale, "short");
+  const weekdays = Array.from({ length: 7 }, (_, day) =>
+    new Date(Date.UTC(2023, 0, 1 + day)).toLocaleDateString(locale, { weekday: "narrow", timeZone: "UTC" }),
+  );
+  const fullDate = (year: number, month: number, day: number) =>
+    new Date(Date.UTC(year, month, day)).toLocaleDateString(locale, { dateStyle: "long", timeZone: "UTC" });
+  return { longMonth, shortMonth, weekdays, fullDate };
 }
 
 const variants = {
@@ -122,13 +121,15 @@ export function DatePicker({
   onChange,
   required,
   disabled,
-  placeholder = "Escolher data",
+  placeholder,
   ariaLabel,
   variant = "field",
   clearable,
   min,
   max,
 }: BaseProps & { min?: string; max?: string }) {
+  const t = useTranslations("shell.datePicker");
+  const { longMonth, shortMonth, weekdays, fullDate } = useCalendarNames();
   const today = todayIso();
   const selected = parse(value);
   const initial = selected ?? parse(today)!;
@@ -139,7 +140,7 @@ export function DatePicker({
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const container = dialogContainer(anchor);
 
-  const label = selected ? `${pad(selected.day)} ${SHORT_MONTHS[selected.month]} ${selected.year}` : null;
+  const label = selected ? `${pad(selected.day)} ${shortMonth(selected.month)} ${selected.year}` : null;
 
   const openChange = (next: boolean) => {
     if (next) {
@@ -195,7 +196,7 @@ export function DatePicker({
         <Trigger
           id={id}
           label={label}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t("chooseDate")}
           disabled={disabled}
           ariaLabel={ariaLabel}
           variant={variant}
@@ -215,20 +216,20 @@ export function DatePicker({
           }}
         >
           <div className="mb-2 flex items-center justify-between">
-            <button type="button" className={navBtn} onClick={() => shift(-1)} aria-label="Mês anterior">
+            <button type="button" className={navBtn} onClick={() => shift(-1)} aria-label={t("previousMonth")}>
               <span className="rotate-180">
                 <Icon name="chevron" size={14} sw={2} />
               </span>
             </button>
             <span className="text-sm font-bold text-text" aria-live="polite">
-              {MONTHS[view.month]} {view.year}
+              {longMonth(view.month)} {view.year}
             </span>
-            <button type="button" className={navBtn} onClick={() => shift(1)} aria-label="Próximo mês">
+            <button type="button" className={navBtn} onClick={() => shift(1)} aria-label={t("nextMonth")}>
               <Icon name="chevron" size={14} sw={2} />
             </button>
           </div>
           <div className="grid grid-cols-7 gap-0.5 pb-1" aria-hidden="true">
-            {WEEKDAYS.map((day, index) => (
+            {weekdays.map((day, index) => (
               <span key={index} className="flex h-7 items-center justify-center text-[11px] font-bold text-faint">
                 {day}
               </span>
@@ -250,7 +251,7 @@ export function DatePicker({
                   disabled={blocked}
                   tabIndex={tabbable ? 0 : -1}
                   aria-pressed={isSelected}
-                  aria-label={`${day} de ${MONTHS[view.month]} de ${view.year}`}
+                  aria-label={fullDate(view.year, view.month, day)}
                   onClick={() => pick(iso)}
                   className={`relative flex h-9 cursor-pointer items-center justify-center rounded-field text-[13px] font-semibold tabular-nums transition outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-30 ${
                     isSelected
@@ -273,7 +274,7 @@ export function DatePicker({
                 className="cursor-pointer rounded-field px-2.5 py-1.5 text-[12.5px] font-semibold text-muted transition hover:bg-surface-hover hover:text-text"
                 onClick={() => pick("")}
               >
-                Limpar
+                {t("clear")}
               </button>
             ) : (
               <span />
@@ -284,7 +285,7 @@ export function DatePicker({
               className="cursor-pointer rounded-field px-2.5 py-1.5 text-[12.5px] font-semibold text-accent-soft-text transition hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40"
               onClick={() => pick(today)}
             >
-              Hoje
+              {t("today")}
             </button>
           </div>
         </Popover.Content>
@@ -298,11 +299,13 @@ export function MonthPicker({
   value,
   onChange,
   disabled,
-  placeholder = "Escolher mês",
+  placeholder,
   ariaLabel,
   variant = "filter",
   clearable,
 }: BaseProps) {
+  const t = useTranslations("shell.datePicker");
+  const { longMonth, shortMonth } = useCalendarNames();
   const current = parse(todayIso())!;
   const selected = parse(value);
   const [open, setOpen] = useState(false);
@@ -311,7 +314,7 @@ export function MonthPicker({
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const container = dialogContainer(anchor);
 
-  const label = selected ? `${MONTHS[selected.month]} ${selected.year}` : null;
+  const label = selected ? `${longMonth(selected.month)} ${selected.year}` : null;
 
   const pick = (next: string) => {
     onChange(next);
@@ -331,7 +334,7 @@ export function MonthPicker({
         <Trigger
           id={id}
           label={label}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t("chooseMonth")}
           disabled={disabled}
           ariaLabel={ariaLabel}
           variant={variant}
@@ -341,7 +344,12 @@ export function MonthPicker({
       <Popover.Portal container={container}>
         <Popover.Content align="start" sideOffset={6} collisionPadding={12} className={`${contentCls} !w-[252px]`}>
           <div className="mb-2 flex items-center justify-between">
-            <button type="button" className={navBtn} onClick={() => setYear((y) => y - 1)} aria-label="Ano anterior">
+            <button
+              type="button"
+              className={navBtn}
+              onClick={() => setYear((y) => y - 1)}
+              aria-label={t("previousYear")}
+            >
               <span className="rotate-180">
                 <Icon name="chevron" size={14} sw={2} />
               </span>
@@ -349,12 +357,12 @@ export function MonthPicker({
             <span className="text-sm font-bold text-text tabular-nums" aria-live="polite">
               {year}
             </span>
-            <button type="button" className={navBtn} onClick={() => setYear((y) => y + 1)} aria-label="Próximo ano">
+            <button type="button" className={navBtn} onClick={() => setYear((y) => y + 1)} aria-label={t("nextYear")}>
               <Icon name="chevron" size={14} sw={2} />
             </button>
           </div>
           <div className="grid grid-cols-3 gap-1">
-            {SHORT_MONTHS.map((short, month) => {
+            {Array.from({ length: 12 }, (_, month) => {
               const iso = `${year}-${pad(month + 1)}`;
               const isSelected = iso === value;
               const isCurrent = year === current.year && month === current.month;
@@ -363,13 +371,13 @@ export function MonthPicker({
                   key={iso}
                   type="button"
                   aria-pressed={isSelected}
-                  aria-label={`${MONTHS[month]} de ${year}`}
+                  aria-label={`${longMonth(month)} ${year}`}
                   onClick={() => pick(iso)}
                   className={`relative h-10 cursor-pointer rounded-field text-[13px] font-semibold capitalize transition outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                     isSelected ? "bg-accent text-accent-text" : "text-text hover:bg-surface-hover"
                   }`}
                 >
-                  {short}
+                  {shortMonth(month)}
                   {isCurrent && !isSelected && (
                     <span className="absolute bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-accent" />
                   )}
@@ -384,7 +392,7 @@ export function MonthPicker({
                 className="cursor-pointer rounded-field px-2.5 py-1.5 text-[12.5px] font-semibold text-muted transition hover:bg-surface-hover hover:text-text"
                 onClick={() => pick("")}
               >
-                Todo o período
+                {t("allPeriod")}
               </button>
             ) : (
               <span />
@@ -394,7 +402,7 @@ export function MonthPicker({
               className="cursor-pointer rounded-field px-2.5 py-1.5 text-[12.5px] font-semibold text-accent-soft-text transition hover:bg-accent-soft"
               onClick={() => pick(`${current.year}-${pad(current.month + 1)}`)}
             >
-              Este mês
+              {t("thisMonth")}
             </button>
           </div>
         </Popover.Content>

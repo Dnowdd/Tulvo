@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
+import { createTranslator } from "use-intl/core";
 import ts from "typescript";
 
 function loadModule(path, dependencies = {}) {
@@ -25,6 +26,22 @@ function loadModule(path, dependencies = {}) {
   );
   return exports;
 }
+
+const messagesDir = new URL("../messages/pt-BR/", import.meta.url);
+const messages = Object.fromEntries(
+  readdirSync(messagesDir)
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => [file.slice(0, -5), JSON.parse(readFileSync(new URL(file, messagesDir), "utf8"))]),
+);
+const intl = {
+  async getTranslations(input) {
+    const namespace = typeof input === "string" ? input : input?.namespace;
+    return createTranslator({ locale: "pt-BR", messages, namespace });
+  },
+  async getLocale() {
+    return "pt-BR";
+  },
+};
 
 const types = loadModule("lib/cofrinho-types.ts");
 const dates = loadModule("lib/dates.ts");
@@ -157,6 +174,7 @@ function setup({
   };
   const dependencies = {
     "next/cache": { revalidatePath() {} },
+    "next-intl/server": intl,
     "@/lib/cofrinho-types": types,
     "@/lib/cofrinhos": {},
     "@/lib/dates": dates,
@@ -364,6 +382,7 @@ test("extrato reconstrói saldos com ajustes assinados e saldo legado", async ()
     movement("GUARDAR", 20),
   ].map((row) => ({ ...row, amount: decimal(row.amount), date: new Date(day) }));
   const data = loadModule("lib/cofrinhos.ts", {
+    "next-intl/server": intl,
     "@/lib/cofrinho-types": types,
     "@/lib/dates": dates,
     "@/lib/prisma": {
@@ -391,6 +410,7 @@ test("extrato reconstrói saldos com ajustes assinados e saldo legado", async ()
 
 test("resumo usa rendimentos reais e não conta ajustes positivos como rendimento", async () => {
   const data = loadModule("lib/cofrinhos.ts", {
+    "next-intl/server": intl,
     "@/lib/cofrinho-types": types,
     "@/lib/dates": dates,
     "@/lib/prisma": {

@@ -1,0 +1,86 @@
+{
+  "meta": {
+    "title": "Calculadoras"
+  },
+  "errors": {
+    "invalidKind": "Tipo de simulação inválido.",
+    "invalidName": "O nome deve ter entre 1 e 40 caracteres."
+  },
+  "view": {
+    "title": "Calculadoras",
+    "subtitle": "Simule cenários antes de decidir",
+    "tabs": {
+      "juros": "Juros compostos",
+      "financiamento": "Financiamento",
+      "reserva": "Reserva ideal"
+    }
+  },
+  "simulations": {
+    "namePrompt": "Nome da simulação:",
+    "saved": "Simulações salvas",
+    "saveCurrent": "Salvar atual",
+    "empty": "Salve cenários para comparar depois.",
+    "load": "Carregar simulação",
+    "delete": "Excluir simulação",
+    "deleteNamed": "Excluir simulação {name}",
+    "deleteTitle": "Excluir simulação?",
+    "deleteDescription": "A simulação “{name}” será excluída."
+  },
+  "reserva": {
+    "params": "Parâmetros",
+    "monthsSuffix": " meses",
+    "fields": {
+      "monthlyExpense": "Gasto mensal essencial",
+      "months": "Meses de segurança"
+    },
+    "recommendation": "Recomendação: trabalhadores CLT costumam mirar 6 meses; autônomos, de 9 a 12 meses de gastos essenciais.",
+    "result": {
+      "title": "Sua reserva ideal",
+      "cover": "Para cobrir {months} meses",
+      "alreadyHave": "Você já tem {pct}%",
+      "saved": "Já guardado",
+      "missing": "Ainda falta",
+      "hint": "Crie um cofrinho com “emergência” ou “reserva” no nome em <link>Cofrinhos</link> para acompanhar seu progresso aqui."
+    }
+  },
+  "financiamento": {
+    "params": "Parâmetros",
+    "monthsSuffix": " meses",
+    "fields": {
+      "propertyValue": "Valor do imóvel",
+      "downPayment": "Entrada",
+      "rate": "Taxa de juros (a.m.)",
+      "term": "Prazo"
+    },
+    "result": {
+      "title": "Resultado · Tabela Price",
+      "payment": "Parcela mensal",
+      "financed": "Valor financiado",
+      "totalPaid": "Total pago ao final",
+      "totalInterest": "Total em juros",
+      "downPayment": "Entrada",
+      "composition": "Composição do total pago",
+      "interestShare": "{pct}% em juros",
+      "principal": "Principal",
+      "interest": "Juros"
+    }
+  },
+  "juros": {
+    "params": "Parâmetros",
+    "yearsSuffix": " anos",
+    "fields": {
+      "initial": "Valor inicial",
+      "monthly": "Aporte mensal",
+      "rate": "Taxa de juros (a.a.)",
+      "period": "Período"
+    },
+    "result": {
+      "title": "Projeção",
+      "accumulated": "{years, plural, one {Valor acumulado em # ano} other {Valor acumulado em # anos}}",
+      "withInterest": "Com juros",
+      "contributionsOnly": "Só aportes",
+      "invested": "Total investido",
+      "earned": "Juros ganhos"
+    }
+  }
+}

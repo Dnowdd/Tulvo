@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 import { useToast } from "@/components/ui/ToastProvider";
 import { removePluggySettings, savePluggySettings } from "@/lib/actions/pluggy";
@@ -14,6 +15,7 @@ const link = "text-[12.5px] font-semibold text-accent-soft-text hover:underline"
 export function PluggySettingsForm({ status }: { status: PluggyStatus }) {
   const router = useRouter();
   const toast = useToast();
+  const t = useTranslations("pluggy.settings");
   const [clientId, setClientId] = useState(status.clientId ?? "");
   const [clientSecret, setClientSecret] = useState("");
   const [itemIds, setItemIds] = useState(status.itemIds.join("\n"));
@@ -29,11 +31,7 @@ export function PluggySettingsForm({ status }: { status: PluggyStatus }) {
     setPending(false);
     if (!result.ok) return setError(result.error);
     setClientSecret("");
-    toast(
-      result.data.accounts === 1
-        ? "Meu Pluggy conectado. 1 conta encontrada."
-        : `Meu Pluggy conectado. ${result.data.accounts} contas encontradas.`,
-    );
+    toast(t("connectedToast", { count: result.data.accounts }));
     router.refresh();
   };
 
@@ -43,7 +41,7 @@ export function PluggySettingsForm({ status }: { status: PluggyStatus }) {
     setPending(false);
     setClientId("");
     setItemIds("");
-    toast("Meu Pluggy desconectado.");
+    toast(t("disconnectedToast"));
     router.refresh();
   };
 
@@ -54,25 +52,22 @@ export function PluggySettingsForm({ status }: { status: PluggyStatus }) {
       >
         <Icon name="plug" size={16} />
         {status.configured ? (
-          <span>
-            Conectado a {status.itemIds.length} {status.itemIds.length === 1 ? "conexão" : "conexões"}. Importe em
-            Extrato, Importar extrato.
-          </span>
+          <span>{t("connected", { count: status.itemIds.length })}</span>
         ) : (
-          <span>Desconectado. Uso pessoal: até 5 conexões com o seu próprio CPF.</span>
+          <span>{t("disconnected")}</span>
         )}
       </div>
 
       <div className={field}>
         <label className={fieldLabel} htmlFor="pluggy-client-id">
-          Client ID
+          {t("clientId")}
           <a
             href="https://docs.pluggy.ai/docs/guides/meu-pluggy-personal-use"
             target="_blank"
             rel="noreferrer"
             className={link}
           >
-            Como conseguir
+            {t("howToGet")}
           </a>
         </label>
         <div className={inputWrap}>
@@ -91,7 +86,7 @@ export function PluggySettingsForm({ status }: { status: PluggyStatus }) {
 
       <div className={field}>
         <label className={fieldLabel} htmlFor="pluggy-secret">
-          {status.configured ? "Trocar Client Secret" : "Client Secret"}
+          {status.configured ? t("changeSecret") : t("clientSecret")}
         </label>
         <div className={inputWrap}>
           <input
@@ -100,7 +95,7 @@ export function PluggySettingsForm({ status }: { status: PluggyStatus }) {
             autoComplete="off"
             spellCheck={false}
             className={input}
-            placeholder={status.configured ? "Deixe em branco para manter" : ""}
+            placeholder={status.configured ? t("keepBlank") : ""}
             value={clientSecret}
             onChange={(event) => setClientSecret(event.target.value)}
             required={!status.configured}
@@ -110,9 +105,9 @@ export function PluggySettingsForm({ status }: { status: PluggyStatus }) {
 
       <div className={field}>
         <label className={fieldLabel} htmlFor="pluggy-items">
-          IDs das conexões
+          {t("itemIds")}
           <a href="https://meu.pluggy.ai" target="_blank" rel="noreferrer" className={link}>
-            Abrir o Meu Pluggy
+            {t("openMeuPluggy")}
           </a>
         </label>
         <div className={`${inputWrap} h-auto py-2.5`}>
@@ -121,16 +116,13 @@ export function PluggySettingsForm({ status }: { status: PluggyStatus }) {
             rows={3}
             spellCheck={false}
             className={`${input} min-h-18 resize-y tabular-nums`}
-            placeholder="Um ID por linha"
+            placeholder={t("itemIdsPlaceholder")}
             value={itemIds}
             onChange={(event) => setItemIds(event.target.value)}
             required
           />
         </div>
-        <p className="text-[12.5px] leading-relaxed text-faint">
-          Cada banco conectado no Meu Pluggy gera um ID de conexão (item). O secret fica criptografado e os lançamentos
-          só entram depois que você revisar a importação.
-        </p>
+        <p className="text-[12.5px] leading-relaxed text-faint">{t("itemIdsHelp")}</p>
       </div>
 
       {error && (
@@ -141,11 +133,11 @@ export function PluggySettingsForm({ status }: { status: PluggyStatus }) {
 
       <div className="flex flex-wrap gap-2.5">
         <button type="submit" className={btnAccent} disabled={pending}>
-          {pending ? "Verificando…" : "Salvar e testar"}
+          {pending ? t("verifying") : t("saveAndTest")}
         </button>
         {status.configured && (
           <button type="button" className={btn} onClick={remove} disabled={pending}>
-            Desconectar
+            {t("disconnect")}
           </button>
         )}
       </div>

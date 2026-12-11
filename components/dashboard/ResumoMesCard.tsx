@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { motion } from "motion/react";
 import { CardLabel } from "@/components/ui/CardLabel";
 import { Delta } from "@/components/ui/Delta";
@@ -15,6 +16,7 @@ interface ResumoMesCardProps {
 const ease = [0.22, 1, 0.36, 1] as const;
 
 export function ResumoMesCard({ month }: ResumoMesCardProps) {
+  const t = useTranslations("dashboard.month");
   const savedPct = month.income > 0 ? Math.round((month.free / month.income) * 100) : null;
   const base = Math.max(month.income, month.expense, 1);
   const spentW = (Math.min(month.expense, base) / base) * 100;
@@ -22,15 +24,15 @@ export function ResumoMesCard({ month }: ResumoMesCardProps) {
   const over = month.expense > month.income;
 
   const rows: [string, number, number | null, string, boolean][] = [
-    ["Receitas", month.income, month.incomeDeltaPct, "var(--pos)", false],
-    ["Despesas", month.expense, month.expenseDeltaPct, "var(--ink)", true],
-    ["Saldo livre", month.free, null, "var(--accent)", false],
+    [t("income"), month.income, month.incomeDeltaPct, "var(--pos)", false],
+    [t("expense"), month.expense, month.expenseDeltaPct, "var(--ink)", true],
+    [t("free"), month.free, null, "var(--accent)", false],
   ];
 
   return (
     <section className={`${card} h-full`}>
-      <CardLabel action="Extrato" href="/extrato" icon={<Icon name="calendar" size={15} />}>
-        Resumo do mês
+      <CardLabel action={t("action")} href="/extrato" icon={<Icon name="calendar" size={15} />}>
+        {t("title")}
       </CardLabel>
       <div className="flex items-baseline gap-2">
         <span
@@ -40,11 +42,7 @@ export function ResumoMesCard({ month }: ResumoMesCardProps) {
         </span>
       </div>
       <p className="mt-1.5 text-[13px] text-muted">
-        {savedPct == null
-          ? "Registre receitas para ver quanto sobra"
-          : over
-            ? "de gastos acima da renda este mês"
-            : "da renda ficou com você este mês"}
+        {savedPct == null ? t("noIncome") : over ? t("overspent") : t("saved")}
       </p>
       <div className="mt-4 flex h-10 gap-1 overflow-hidden rounded-[14px] bg-hatch p-1">
         <motion.div

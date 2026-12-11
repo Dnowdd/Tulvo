@@ -1,0 +1,354 @@
+{
+  "titles": {
+    "file": "Importar extrato",
+    "review": "Conferir lançamentos",
+    "balance": "Conferir o saldo",
+    "done": "Importação concluída"
+  },
+  "steps": {
+    "ariaLabel": "Etapas da importação",
+    "file": "Arquivo",
+    "entries": "Lançamentos",
+    "balance": "Saldo"
+  },
+  "closeWindow": "Fechar janela",
+  "discard": {
+    "title": "Sair da importação?",
+    "description": "As escolhas feitas nesta revisão serão descartadas. Você poderá abrir o arquivo novamente.",
+    "confirm": "Descartar e sair",
+    "continue": "Continuar revisão"
+  },
+  "intro": {
+    "pluggy": "Escolha a conta do app e o período. Os lançamentos vêm do seu banco pelo Meu Pluggy, e você confere tudo antes de salvar.",
+    "file": "Escolha a conta e o arquivo que você baixou do banco. Você vai conferir os lançamentos antes de salvar."
+  },
+  "fields": {
+    "saveToAccount": "Salvar na conta",
+    "statementAccount": "Conta do extrato",
+    "selectAccount": "Selecione uma conta"
+  },
+  "source": {
+    "ariaLabel": "Origem dos lançamentos",
+    "pluggy": "Meu Pluggy",
+    "file": "Arquivo CSV"
+  },
+  "fileFormat": "Formato do arquivo",
+  "profiles": {
+    "santander": "Santander",
+    "nubank": "Nubank",
+    "custom": "CSV personalizado"
+  },
+  "noAccounts": "Cadastre uma conta bancária para escolher onde os lançamentos serão salvos.",
+  "backToStatement": "Voltar ao extrato",
+  "goToAccounts": "Ir para contas",
+  "actions": {
+    "reading": "Lendo arquivo…",
+    "review": "Conferir lançamentos",
+    "confirm": "Confirmar importação",
+    "checkBalance": "Conferir saldo",
+    "finishUnchanged": "Concluir sem alterações",
+    "closeReview": "Fechar revisão"
+  },
+  "footer": {
+    "awaiting": "{count, plural, one {# linha aguardando decisão} other {# linhas aguardando decisão}}",
+    "projectedBalance": "Saldo previsto"
+  },
+  "errors": {
+    "pickFile": "Escolha um arquivo .csv de até {size} KB.",
+    "headerNotDetected": "Não foi possível detectar o cabeçalho. Abra Mapear colunas do CSV para escolher o separador e a linha do cabeçalho.",
+    "readFile": "Não foi possível ler este CSV.",
+    "checkStructure": "Confira o separador e a linha do cabeçalho.",
+    "chooseFileAndAccount": "Escolha o arquivo CSV e a conta do extrato.",
+    "preview": "Não foi possível preparar a prévia. Tente abrir o CSV novamente.",
+    "transferAccount": "Escolha a outra conta da transferência na linha {line}.",
+    "existingEntry": "Escolha um lançamento existente para a linha {line}.",
+    "description": "Preencha a descrição na linha {line}.",
+    "commit": "Não foi possível confirmar a importação. Tente novamente.",
+    "incompleteData": "Os dados da importação estão incompletos.",
+    "invalidData": "Os dados da importação são inválidos. Abra a prévia novamente.",
+    "chooseAccount": "Escolha uma conta bancária.",
+    "chooseFile": "Selecione um arquivo CSV de até 512 KB.",
+    "checkMapping": "Confira o mapeamento de colunas do CSV.",
+    "readFailed": "Não foi possível ler o CSV.",
+    "tooManyRows": "Selecione um extrato com até 1.500 linhas.",
+    "chooseAtLeastOne": "Escolha ao menos um lançamento para importar ou vincular.",
+    "invalidChoice": "Uma das escolhas é inválida. Abra a prévia novamente.",
+    "checkSplit": "Confira a divisão da linha {line}.",
+    "checkLineChoices": "Confira as escolhas da linha {line}.",
+    "checkSelectedEntries": "Confira os lançamentos selecionados na linha {line}.",
+    "checkRenameEntries": "Confira os lançamentos escolhidos para atualizar o nome.",
+    "invalidRename": "Uma escolha de atualização de nome é inválida.",
+    "accountUnavailable": "Esta conta não está disponível.",
+    "previewFailed": "Não foi possível gerar a prévia do extrato. Tente novamente.",
+    "entryUnavailable": "O lançamento selecionado na linha {line} não está disponível ou foi usado em outra linha. Revise o extrato.",
+    "statementChanged": "O arquivo ou o mapeamento de colunas mudou. Abra a prévia novamente.",
+    "linkChanged": "O vínculo da linha {line} mudou. Abra a prévia novamente.",
+    "conflictingNames": "Duas linhas indicam nomes diferentes para o mesmo lançamento. Confira a linha {line}.",
+    "splitSameChoice": "As linhas que somam o mesmo lançamento precisam da mesma escolha. Confira a linha {line}.",
+    "alreadyLinked": "O lançamento selecionado na linha {line} já está vinculado a outra linha de extrato.",
+    "checkTransferAccounts": "Confira as contas da transferência na linha {line}.",
+    "counterpartInTransfer": "A contrapartida escolhida na linha {line} já faz parte de uma movimentação.",
+    "invalidCategory": "Escolha uma categoria válida na linha {line}.",
+    "invalidAction": "Escolha uma ação válida na linha {line}.",
+    "splitMismatch": "As linhas {lines} não somam mais o lançamento escolhido. Revise o extrato.",
+    "accountsUnavailable": "Uma das contas selecionadas não está disponível.",
+    "balanceLimit": "O saldo projetado ultrapassa o limite da conta.",
+    "concurrentChanges": "Houve alterações no extrato durante a importação. Abra a prévia novamente.",
+    "saveFailed": "Não foi possível salvar a importação. Revise o extrato e tente novamente.",
+    "csv": {
+      "invalidText": "O CSV contém texto inválido.",
+      "notCsv": "Selecione um arquivo CSV.",
+      "headerNotFound": "Confira o separador e a linha do cabeçalho do CSV.",
+      "invalidOptions": "As opções do CSV são inválidas.",
+      "invalidDelimiter": "Escolha um separador compatível com o CSV.",
+      "invalidHeaderRow": "Informe uma linha de cabeçalho válida.",
+      "invalidDateFormat": "Escolha um formato de data compatível.",
+      "invalidAmountFormat": "Escolha um formato de valor compatível.",
+      "invalidOrder": "Escolha a ordem dos lançamentos no extrato.",
+      "invalidMapping": "Confira o mapeamento das colunas do CSV.",
+      "missingMappedColumns": "Uma ou mais colunas mapeadas estão ausentes no CSV.",
+      "mapDateDescription": "Mapeie as colunas de data e descrição.",
+      "mapAmount": "Mapeie a coluna de valor ou as colunas de débito e crédito.",
+      "mapAmountExclusive": "Escolha entre uma única coluna de valor ou colunas separadas de débito e crédito."
+    }
+  },
+  "issues": {
+    "summary": "{count, plural, one {# linha precisa de atenção} other {# linhas precisam de atenção}}",
+    "line": "Linha {line}",
+    "codes": {
+      "malformedRow": "A linha tem aspas inválidas ou um número de colunas diferente do cabeçalho.",
+      "invalidDate": "A data está ausente, inválida ou ambígua. Confira o formato de data.",
+      "missingDescription": "A descrição está ausente.",
+      "invalidAmount": "O valor do lançamento está ausente, zerado, inválido ou ambíguo. Confira o formato de valor.",
+      "invalidBalance": "O saldo do lançamento é inválido.",
+      "idTooLong": "O ID do lançamento excede 255 caracteres.",
+      "idConflict": "Este ID aparece em lançamentos diferentes. Confira a coluna de ID.",
+      "idRepeated": "ID repetido. A primeira linha idêntica foi mantida."
+    }
+  },
+  "notes": {
+    "previousName": "Nome anterior:"
+  },
+  "file": {
+    "inputLabel": "Arquivo CSV do extrato",
+    "choose": "Escolher arquivo CSV",
+    "chooseAnother": "Selecionar outro arquivo",
+    "dropHint": "Clique aqui ou arraste seu extrato (.csv, até 512 KB)"
+  },
+  "mapping": {
+    "title": "Mapear colunas do CSV",
+    "delimiter": "Separador",
+    "headerRow": "Linha do cabeçalho",
+    "dateFormat": "Formato da data",
+    "decimalSeparator": "Separador decimal",
+    "order": "Ordem dos lançamentos",
+    "detect": "Detectar pelo CSV",
+    "delimiters": {
+      "semicolon": "Ponto e vírgula (;)",
+      "comma": "Vírgula (,)",
+      "tab": "Tabulação",
+      "pipe": "Barra vertical (|)"
+    },
+    "dateFormats": {
+      "dmy": "Dia / mês / ano",
+      "mdy": "Mês / dia / ano",
+      "ymd": "Ano / mês / dia"
+    },
+    "amountFormats": {
+      "comma": "Vírgula (1.234,56)",
+      "point": "Ponto (1,234.56)"
+    },
+    "orders": {
+      "oldestFirst": "Mais antigos primeiro",
+      "newestFirst": "Mais recentes primeiro"
+    },
+    "help": "Associe as colunas de data, descrição e valor. Se o CSV tiver colunas separadas para débito e crédito, deixe o valor com sinal sem coluna. Use o ID bancário se ele for o mesmo em diferentes exportações.",
+    "columns": {
+      "date": "Data",
+      "description": "Descrição",
+      "amount": "Valor com sinal",
+      "debit": "Débito",
+      "credit": "Crédito",
+      "direction": "Indicador de débito ou crédito",
+      "detail": "Detalhe",
+      "balance": "Saldo após o lançamento",
+      "externalId": "ID bancário da transação",
+      "category": "Categoria ou etiqueta"
+    },
+    "noColumn": "Sem coluna",
+    "unnamedColumn": "Coluna sem nome"
+  },
+  "pluggy": {
+    "setup": "Conecte o Meu Pluggy com o Client ID, o Client Secret e os IDs das suas conexões para buscar os lançamentos direto do banco.",
+    "configure": "Configurar em Minha conta",
+    "noEntries": "Nenhum lançamento confirmado nesse período.",
+    "bankAccount": "Conta no banco",
+    "selectAccount": "Selecione a conta conectada",
+    "loadingAccounts": "Carregando contas…",
+    "from": "De",
+    "to": "Até",
+    "fetching": "Buscando…",
+    "fetch": "Buscar lançamentos",
+    "fetchAgain": "Buscar de novo",
+    "ready": "{count, plural, one {# lançamento pronto para conferir} other {# lançamentos prontos para conferir}}"
+  },
+  "summary": {
+    "balanceAria": "Saldo da conta",
+    "currentBalance": "Saldo atual",
+    "newEntriesTotal": "Total dos novos lançamentos",
+    "balanceAfter": "Saldo após importar",
+    "csvClosingBalance": "Saldo final informado no CSV",
+    "otherAccounts": "Saldo das outras contas após as transferências",
+    "entriesAria": "Resumo dos lançamentos",
+    "fileEntries": "Lançamentos do arquivo",
+    "counts": {
+      "add": "Adicionar ao extrato",
+      "link": "Vincular a lançamentos existentes",
+      "recorded": "Já importados antes",
+      "skip": "Deixar de fora"
+    },
+    "linkNote": "Ao vincular, você associa a linha do arquivo ao lançamento que já está no extrato. O valor é contado uma vez."
+  },
+  "names": {
+    "title": "Atualizar os nomes dos lançamentos encontrados?",
+    "description": "{count, plural, one {1 lançamento encontrado está com um nome diferente do CSV.} other {# lançamentos encontrados estão com nomes diferentes do CSV.}} Se nada for marcado, os nomes atuais continuam como estão.",
+    "rename": "Trocar pelos nomes do CSV",
+    "keepPrevious": "Guardar o nome antigo nas observações",
+    "keepPreviousHint": "Cada lançamento renomeado recebe “Nome anterior: …” nas observações.",
+    "compare": "Comparar os nomes ({count})",
+    "compareAria": "Comparação dos nomes",
+    "currentName": "Nome atual",
+    "csvName": "Nome no CSV"
+  },
+  "complete": {
+    "balanceOf": "Saldo de {name}",
+    "added": "Adicionados ao extrato",
+    "linked": "Vinculados a lançamentos existentes",
+    "alreadyImported": "Já importados antes",
+    "divided": "Lançamentos divididos",
+    "renamed": "Nomes atualizados"
+  },
+  "review": {
+    "reasons": {
+      "sameDateAndAmount": "Mesma data e mesmo valor",
+      "sameAmountDaysApart": "Mesmo valor, com {days, plural, one {# dia} other {# dias}} de diferença",
+      "similarDescription": "Descrição parecida",
+      "linkedElsewhere": "Já vinculado a outro extrato",
+      "consecutive": "{count} valores consecutivos",
+      "oppositeSameDate": "Mesmo valor com sinal oposto na mesma data",
+      "oppositeDaysApart": "Mesmo valor com sinal oposto, com {days, plural, one {# dia} other {# dias}} de diferença",
+      "onlyEntryForDateAmount": "Único lançamento com esse valor nessa data",
+      "anotherPossibleMatch": "Há outra correspondência possível"
+    },
+    "ai": {
+      "noneSure": "A IA não teve certeza sobre nenhuma linha. Escolha as categorias manualmente.",
+      "categorized": "{done} de {total} lançamentos categorizados. Confira antes de salvar.",
+      "missing": "{count, plural, one {1 lançamento novo está} other {# lançamentos novos estão}} sem categoria.",
+      "working": "Categorizando…",
+      "action": "Categorizar com IA"
+    },
+    "lineKeyword": "linha {line}",
+    "filters": {
+      "all": "Todos",
+      "review": "Para revisar",
+      "found": "Encontrados",
+      "new": "Novos",
+      "recorded": "Já importados"
+    },
+    "help": {
+      "all": "Verde: já existe no seu extrato e não será duplicado. Amarelo: precisa da sua decisão antes de continuar.",
+      "found": "Estas linhas já existem no seu extrato com o mesmo valor e data próxima. Elas serão vinculadas, sem duplicar o valor.",
+      "review": "Estas linhas precisam da sua decisão: podem já existir no extrato, somar um lançamento seu ou ser transferências entre as suas contas.",
+      "new": "Nenhum lançamento parecido foi encontrado. Estas linhas serão adicionadas como novas.",
+      "recorded": "Estas linhas vieram de uma importação anterior. O valor já está registrado."
+    },
+    "ariaLabel": "Lançamentos do extrato",
+    "searchLabel": "Buscar lançamentos",
+    "pending": {
+      "title": "{count, plural, one {1 linha precisa} other {# linhas precisam}} da sua decisão.",
+      "description": "Elas podem já estar no seu extrato. Confira cada uma antes de continuar para não duplicar nem perder lançamentos.",
+      "action": "Revisar agora"
+    },
+    "filterGroup": "Filtrar lançamentos",
+    "table": {
+      "caption": "Prévia dos lançamentos e decisões para a importação",
+      "date": "Data",
+      "description": "Descrição",
+      "amount": "Valor",
+      "decision": "Ao confirmar"
+    },
+    "emptySearch": "Nenhum lançamento encontrado para essa busca.",
+    "emptyFilter": "Nenhum lançamento neste filtro.",
+    "pagination": {
+      "ariaLabel": "Páginas de revisão",
+      "page": "Página {current} de {total}",
+      "previous": "Anterior",
+      "next": "Próxima"
+    },
+    "decision": {
+      "recorded": "Já importado",
+      "undecided": "Decida esta linha",
+      "divide": "Dividir lançamento",
+      "sum": "Soma de linhas",
+      "skip": "Fica de fora",
+      "transfer": "Transferência",
+      "match": "Encontrado",
+      "import": "Adicionar como novo"
+    },
+    "options": {
+      "splitTitle": "Estas {count} linhas somam “{description}” de {amount}",
+      "splitDetail": "{date} · linhas {lines} do extrato. Você registrou um lançamento só e o banco mostra separado.",
+      "matchTitle": "É este: {label}",
+      "importTitle": "Adicionar como novo",
+      "importDetail": "Nenhum dos lançamentos acima é este.",
+      "skipTitle": "Deixar de fora",
+      "skipDetail": "Esta linha não será salva agora."
+    },
+    "confidence": "Confiança {score}/100",
+    "toggle": {
+      "close": "Fechar",
+      "details": "Detalhes",
+      "review": "Revisar"
+    },
+    "row": {
+      "inStatementAs": "No extrato como “{description}”",
+      "inOtherAccountAs": "Na outra conta como “{description}”",
+      "partOf": "Parte de “{description}” ({amount})",
+      "ownTransfer": "Pix para você mesmo · escolha a outra conta",
+      "mayExist": "Pode já existir · confira",
+      "toggleAria": "{action} · linha {line} · {decision}",
+      "possibleTransfer": "Possível transferência"
+    },
+    "details": {
+      "title": "Detalhes da linha {line}",
+      "bankId": "O identificador do banco confirma que este lançamento já foi importado.",
+      "previousImport": "Este lançamento já foi incluído em uma importação anterior.",
+      "currentName": "Nome atual na conta",
+      "similarLinked": "Os lançamentos parecidos já estão vinculados a outras linhas deste arquivo.",
+      "question": "Esta linha já está no seu extrato?",
+      "questionNoMatch": "O que fazer com esta linha?"
+    },
+    "divide": {
+      "label": "Dividir em {count} lançamentos, um para cada linha do extrato",
+      "on": "“{description}” deixa de ser um lançamento de {amount} e vira {count}, com os valores do banco, o mesmo nome e a mesma categoria. O saldo não muda.",
+      "off": "As {count} linhas ficam ligadas ao mesmo lançamento de {amount}, sem alterar nada."
+    },
+    "fields": {
+      "category": "Categoria",
+      "noCategory": "Sem categoria",
+      "description": "Descrição"
+    },
+    "transfer": {
+      "income": "Entrada",
+      "expense": "Saída",
+      "type": "Tipo de lançamento",
+      "keepType": "Manter o tipo atual",
+      "betweenAccounts": "Transferência entre contas",
+      "sourceAccount": "Conta de origem",
+      "destinationAccount": "Conta de destino",
+      "chooseAccount": "Escolha uma conta",
+      "counterpart": "Lançamento na outra conta",
+      "createCounterpart": "Criar lançamento na outra conta"
+    }
+  }
+}

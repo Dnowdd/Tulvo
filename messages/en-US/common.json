@@ -1,0 +1,45 @@
+{
+  "actions": {
+    "save": "Save",
+    "saving": "Saving…",
+    "saveChanges": "Save changes",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleting": "Deleting…",
+    "edit": "Edit",
+    "close": "Close",
+    "back": "Back",
+    "remove": "Remove",
+    "confirm": "Confirm",
+    "add": "Add",
+    "continue": "Continue",
+    "create": "Create",
+    "search": "Search",
+    "clear": "Clear",
+    "showMore": "Show more",
+    "tryAgain": "Try again"
+  },
+  "status": {
+    "loading": "Loading…",
+    "noResults": "No results",
+    "optional": "optional"
+  },
+  "confirm": {
+    "irreversible": "This can't be undone.",
+    "deleteFailed": "Couldn't delete. Try again."
+  },
+  "errors": {
+    "generic": "Something went wrong. Try again.",
+    "invalidDate": "Invalid date.",
+    "invalidAmount": "Enter a valid amount.",
+    "notFound": "Item not found.",
+    "demoLocked": "Not available in the demo account."
+  },
+  "language": {
+    "label": "Language",
+    "description": "Choose the interface language."
+  },
+  "metadata": {
+    "description": "Personal finance: net worth, accounts, cards and investments"
+  }
+}

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { FieldSelect } from "@/components/ui/FieldSelect";
 import { Icon } from "@/components/ui/Icon";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -14,6 +15,9 @@ const input = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text
 export function AiSettingsForm({ status }: { status: AiStatus }) {
   const router = useRouter();
   const toast = useToast();
+  const t = useTranslations("ai.settings");
+  const tModels = useTranslations("ai.models");
+  const tCommon = useTranslations("common");
   const [model, setModel] = useState<string>(status.model);
   const [apiKey, setApiKey] = useState("");
   const [pending, setPending] = useState(false);
@@ -24,15 +28,14 @@ export function AiSettingsForm({ status }: { status: AiStatus }) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (pending || !dirty) return;
-    if (!hasOwnKey && status.source !== "server" && !apiKey.trim())
-      return setError("Cole sua chave da API para ativar.");
+    if (!hasOwnKey && status.source !== "server" && !apiKey.trim()) return setError(t("pasteKey"));
     setPending(true);
     setError(null);
     const result = await saveAiSettings({ model, apiKey: apiKey.trim() || undefined });
     setPending(false);
     if (!result.ok) return setError(result.error);
     setApiKey("");
-    toast("IA configurada.");
+    toast(t("saved"));
     router.refresh();
   };
 
@@ -40,7 +43,7 @@ export function AiSettingsForm({ status }: { status: AiStatus }) {
     setPending(true);
     await removeAiKey();
     setPending(false);
-    toast("Chave removida.");
+    toast(t("keyRemoved"));
     router.refresh();
   };
 
@@ -50,30 +53,30 @@ export function AiSettingsForm({ status }: { status: AiStatus }) {
         className={`flex items-center gap-2.5 rounded-field px-3.5 py-3 text-[13.5px] ${status.available ? "bg-pos-soft text-pos" : "bg-surface-2 text-muted"}`}
       >
         <Icon name="sparkle" size={16} />
-        {status.source === "user" && <span>Ativa com a sua chave terminada em {status.keyHint}.</span>}
-        {status.source === "server" && <span>Ativa com a chave deste servidor.</span>}
-        {!status.available && <span>Desligada. Cole uma chave da API da Anthropic para ativar.</span>}
+        {status.source === "user" && <span>{t("statusUser", { hint: status.keyHint ?? "" })}</span>}
+        {status.source === "server" && <span>{t("statusServer")}</span>}
+        {!status.available && <span>{t("statusOff")}</span>}
       </div>
 
       <FieldSelect
         id="ai-model"
-        label="Modelo"
+        label={t("model")}
         value={model}
         onChange={setModel}
-        options={AI_MODELS.map((m) => ({ value: m.id, label: m.label, sublabel: m.description }))}
+        options={AI_MODELS.map((m) => ({ value: m.id, label: m.label, sublabel: tModels(m.id) }))}
       />
 
       {status.canEdit && (
         <div className={field}>
           <label className={fieldLabel} htmlFor="ai-key">
-            {hasOwnKey ? "Trocar chave da API" : "Chave da API"}
+            {hasOwnKey ? t("changeKey") : t("key")}
             <a
               href="https://console.anthropic.com/settings/keys"
               target="_blank"
               rel="noreferrer"
               className="text-[12.5px] font-semibold text-accent-soft-text hover:underline"
             >
-              Criar uma chave
+              {t("createKey")}
             </a>
           </label>
           <div className={inputWrap}>
@@ -88,10 +91,7 @@ export function AiSettingsForm({ status }: { status: AiStatus }) {
               onChange={(event) => setApiKey(event.target.value)}
             />
           </div>
-          <p className="text-[12.5px] leading-relaxed text-faint">
-            A chave fica criptografada no banco e só é usada para os seus pedidos. O custo vai para a sua conta da
-            Anthropic.
-          </p>
+          <p className="text-[12.5px] leading-relaxed text-faint">{t("keyHelp")}</p>
         </div>
       )}
 
@@ -103,11 +103,11 @@ export function AiSettingsForm({ status }: { status: AiStatus }) {
 
       <div className="flex flex-wrap gap-2.5">
         <button type="submit" className={btnAccent} disabled={pending || !dirty}>
-          {pending ? "Verificando…" : "Salvar"}
+          {pending ? t("verifying") : tCommon("actions.save")}
         </button>
         {hasOwnKey && (
           <button type="button" className={btn} onClick={remove} disabled={pending}>
-            Remover chave
+            {t("removeKey")}
           </button>
         )}
       </div>

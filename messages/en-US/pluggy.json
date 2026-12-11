@@ -1,0 +1,45 @@
+{
+  "settings": {
+    "connected": "Connected to {count, plural, =1 {# connection} other {# connections}}. Import under Statement, Import statement.",
+    "disconnected": "Disconnected. Personal use: up to 5 connections with your own CPF.",
+    "clientId": "Client ID",
+    "howToGet": "How to get it",
+    "clientSecret": "Client Secret",
+    "changeSecret": "Replace Client Secret",
+    "keepBlank": "Leave blank to keep it",
+    "itemIds": "Connection IDs",
+    "openMeuPluggy": "Open Meu Pluggy",
+    "itemIdsPlaceholder": "One ID per line",
+    "itemIdsHelp": "Each bank connected in Meu Pluggy generates a connection ID (item). The secret is stored encrypted and transactions only come in after you review the import.",
+    "verifying": "Verifying…",
+    "saveAndTest": "Save and test",
+    "disconnect": "Disconnect",
+    "connectedToast": "Meu Pluggy connected. {count, plural, =1 {1 account found.} other {# accounts found.}}",
+    "disconnectedToast": "Meu Pluggy disconnected."
+  },
+  "errors": {
+    "off": "The Meu Pluggy connection is turned off on this server.",
+    "invalidClientId": "The Client ID is in UUID format.",
+    "noItem": "Enter at least one connection ID.",
+    "tooManyItems": "Meu Pluggy allows up to 5 connections.",
+    "invalidItemId": "Each connection ID is a UUID.",
+    "secretTooLong": "The Client Secret is too long.",
+    "noSecret": "Enter the Client Secret.",
+    "validateFailed": "Couldn't validate the credentials with Pluggy.",
+    "configure": "Set up Meu Pluggy in My account.",
+    "loadAccounts": "Couldn't load your Pluggy accounts.",
+    "pickAccount": "Choose a Pluggy account.",
+    "checkPeriod": "Check the period.",
+    "periodTooLong": "Choose a period of up to 12 months.",
+    "notYours": "That account doesn't belong to your connections.",
+    "tooManyRows": "The period has too many transactions. Choose a shorter range.",
+    "fetchFailed": "Couldn't fetch transactions from Pluggy.",
+    "api": {
+      "network": "Couldn't reach Pluggy right now. Try again in a moment.",
+      "credentials": "Pluggy rejected the credentials. Check the Client ID and Client Secret.",
+      "notFound": "Pluggy couldn't find that connection. Check the connection IDs.",
+      "rateLimit": "Pluggy rate-limited the requests. Wait a moment and try again.",
+      "generic": "Pluggy returned an error. Try again in a moment."
+    }
+  }
+}

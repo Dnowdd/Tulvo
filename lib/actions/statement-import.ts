@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { isoDay, parseDay } from "@/lib/dates";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { incrementAccountBalances, transferEntries } from "@/lib/ledger-write";
@@ -9,7 +10,7 @@ import { loadMerchantCandidates } from "@/lib/merchants/data";
 import { guessMerchant } from "@/lib/merchants/match";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
-import { parseStatementCsv, type CsvOptions } from "@/lib/statement-csv";
+import { CsvError, parseStatementCsv, type CsvErrorCode, type CsvOptions } from "@/lib/statement-csv";
 import { canLinkPriorImport, identifyStatementRows, type IdentifiedStatementRow } from "@/lib/statement-identity";
 import {
   MAX_STATEMENT_BYTES,
@@ -41,40 +42,83 @@ const ledgerSelection = {
 type LedgerEntry = Prisma.TransactionGetPayload<{ select: typeof ledgerSelection }>;
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
-class ImportError extends Error {}
+type ImportErrorKey =
+  | `csv.${CsvErrorCode}`
+  | "incompleteData"
+  | "invalidData"
+  | "chooseAccount"
+  | "chooseFile"
+  | "checkMapping"
+  | "readFailed"
+  | "tooManyRows"
+  | "chooseAtLeastOne"
+  | "invalidChoice"
+  | "checkSplit"
+  | "checkLineChoices"
+  | "checkSelectedEntries"
+  | "checkRenameEntries"
+  | "invalidRename"
+  | "accountUnavailable"
+  | "previewFailed"
+  | "entryUnavailable"
+  | "statementChanged"
+  | "linkChanged"
+  | "conflictingNames"
+  | "splitSameChoice"
+  | "alreadyLinked"
+  | "checkTransferAccounts"
+  | "counterpartInTransfer"
+  | "invalidCategory"
+  | "invalidAction"
+  | "splitMismatch"
+  | "accountsUnavailable"
+  | "balanceLimit"
+  | "concurrentChanges"
+  | "saveFailed";
+
+class ImportError extends Error {
+  key: ImportErrorKey;
+  values?: Record<string, string | number>;
+
+  constructor(key: ImportErrorKey, values?: Record<string, string | number>) {
+    super(key);
+    this.key = key;
+    this.values = values;
+  }
+}
 
 function readJson(formData: FormData, key: string): unknown {
   const value = formData.get(key);
-  if (typeof value !== "string") throw new ImportError("Os dados da importação estão incompletos.");
+  if (typeof value !== "string") throw new ImportError("incompleteData");
   try {
     return JSON.parse(value);
   } catch {
-    throw new ImportError("Os dados da importação são inválidos. Abra a prévia novamente.");
+    throw new ImportError("invalidData");
   }
 }
 
 async function readStatement(formData: FormData) {
   const accountId = formData.get("accountId");
   if (typeof accountId !== "string" || !accountId || accountId.length > 255) {
-    throw new ImportError("Escolha uma conta bancária.");
+    throw new ImportError("chooseAccount");
   }
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0 || file.size > MAX_STATEMENT_BYTES) {
-    throw new ImportError("Selecione um arquivo CSV de até 512 KB.");
+    throw new ImportError("chooseFile");
   }
   const options = formData.has("options") ? readJson(formData, "options") : {};
   if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw new ImportError("Confira o mapeamento de colunas do CSV.");
+    throw new ImportError("checkMapping");
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   let parsed: ReturnType<typeof parseStatementCsv>;
   try {
     parsed = parseStatementCsv(bytes, options as CsvOptions);
   } catch (error) {
-    throw new ImportError(error instanceof Error ? error.message : "Não foi possível ler o CSV.");
+    throw new ImportError(error instanceof CsvError ? `csv.${error.code}` : "readFailed");
   }
   if (parsed.rows.length + parsed.issues.length > MAX_STATEMENT_ROWS) {
-    throw new ImportError("Selecione um extrato com até 1.500 linhas.");
+    throw new ImportError("tooManyRows");
   }
   const identified = identifyStatementRows(parsed.rows);
   return {
@@ -88,7 +132,7 @@ async function readStatement(formData: FormData) {
 function readDecisions(formData: FormData, allowEmpty: boolean) {
   const input = readJson(formData, "decisions");
   if (!Array.isArray(input) || (!input.length && !allowEmpty) || input.length > MAX_STATEMENT_ROWS) {
-    throw new ImportError("Escolha ao menos um lançamento para importar ou vincular.");
+    throw new ImportError("chooseAtLeastOne");
   }
   const decisions = new Map<number, ImportDecision>();
   for (const item of input) {
@@ -100,11 +144,11 @@ function readDecisions(formData: FormData, allowEmpty: boolean) {
       (item.action !== "import" && item.action !== "match" && item.action !== "split") ||
       decisions.has(item.line)
     ) {
-      throw new ImportError("Uma das escolhas é inválida. Abra a prévia novamente.");
+      throw new ImportError("invalidChoice");
     }
     const decision: ImportDecision = { line: item.line, action: item.action };
     if (item.action === "split") {
-      if (typeof item.divide !== "boolean") throw new ImportError(`Confira a divisão da linha ${item.line}.`);
+      if (typeof item.divide !== "boolean") throw new ImportError("checkSplit", { line: item.line });
       decision.divide = item.divide;
     }
     for (const key of [
@@ -117,7 +161,7 @@ function readDecisions(formData: FormData, allowEmpty: boolean) {
       const value: unknown = item[key];
       if (value === undefined) continue;
       if (typeof value !== "string" || value.length > (key === "description" ? 80 : 255)) {
-        throw new ImportError(`Confira as escolhas da linha ${item.line}.`);
+        throw new ImportError("checkLineChoices", { line: item.line });
       }
       decision[key] = value.trim();
     }
@@ -126,7 +170,7 @@ function readDecisions(formData: FormData, allowEmpty: boolean) {
       (decision.action === "split" && (decision.transferAccountId || decision.categoryId)) ||
       (decision.counterpartTransactionId && !decision.transferAccountId)
     ) {
-      throw new ImportError(`Confira os lançamentos selecionados na linha ${item.line}.`);
+      throw new ImportError("checkSelectedEntries", { line: item.line });
     }
     decisions.set(decision.line, decision);
   }
@@ -140,7 +184,7 @@ function readNameOptions(formData: FormData) {
   if (renameMatched && formData.has("recognizedNames")) {
     const input = readJson(formData, "recognizedNames");
     if (!Array.isArray(input) || input.length > MAX_STATEMENT_ROWS) {
-      throw new ImportError("Confira os lançamentos escolhidos para atualizar o nome.");
+      throw new ImportError("checkRenameEntries");
     }
     for (const item of input) {
       if (
@@ -152,7 +196,7 @@ function readNameOptions(formData: FormData) {
         !item.transactionId ||
         item.transactionId.length > 255
       ) {
-        throw new ImportError("Uma escolha de atualização de nome é inválida.");
+        throw new ImportError("invalidRename");
       }
       recognized.set(item.line, item.transactionId);
     }
@@ -181,8 +225,11 @@ function loadIdentities(
   });
 }
 
-function importFailure(error: unknown, fallback: string) {
-  return { ok: false as const, error: error instanceof ImportError ? error.message : fallback };
+async function importFailure(error: unknown, fallback: "previewFailed" | "saveFailed") {
+  const t = await getTranslations("statementImport.errors");
+  const key = error instanceof ImportError ? error.key : fallback;
+  const values = error instanceof ImportError ? error.values : undefined;
+  return { ok: false as const, error: t(key, values) };
 }
 
 export async function previewStatementImport(formData: FormData): Promise<Result<ImportPreview>> {
@@ -193,7 +240,7 @@ export async function previewStatementImport(formData: FormData): Promise<Result
       where: { id: accountId, userId: user.id, archivedAt: null },
       select: { balance: true },
     });
-    if (!account) throw new ImportError("Esta conta não está disponível.");
+    if (!account) throw new ImportError("accountUnavailable");
     const balanceCents = amountCents(account.balance);
     if (!rows.length) return { ok: true, data: { rows: [], issues, balanceCents, closingBalanceCents } };
 
@@ -250,7 +297,7 @@ export async function previewStatementImport(formData: FormData): Promise<Result
       },
     };
   } catch (error) {
-    return importFailure(error, "Não foi possível gerar a prévia do extrato. Tente novamente.");
+    return importFailure(error, "previewFailed");
   }
 }
 
@@ -268,9 +315,7 @@ function validateLedgerEntry(
     Math.abs(entry.date.getTime() - parseDay(row.date).getTime()) > MATCH_WINDOW_DAYS * DAY_MS ||
     used.has(entry.id)
   ) {
-    throw new ImportError(
-      `O lançamento selecionado na linha ${row.line} não está disponível ou foi usado em outra linha. Revise o extrato.`,
-    );
+    throw new ImportError("entryUnavailable", { line: row.line });
   }
   used.add(entry.id);
   return entry;
@@ -287,9 +332,10 @@ async function saveStatement(
   nameOptions: ReturnType<typeof readNameOptions>,
 ) {
   const { rows, accountId } = statement;
+  const previousNameLabel = (await getTranslations("statementImport.notes"))("previousName");
   const lineNumbers = new Set(rows.map((row) => row.line));
   if ([...decisions.keys(), ...nameOptions.recognized.keys()].some((line) => !lineNumbers.has(line))) {
-    throw new ImportError("O arquivo ou o mapeamento de colunas mudou. Abra a prévia novamente.");
+    throw new ImportError("statementChanged");
   }
   const selections = [...decisions.values()];
   const accountIds = new Set([accountId]);
@@ -324,7 +370,7 @@ async function saveStatement(
       const categoryById = new Map(categories.map((item) => [item.id, item]));
       const saved = new Map(previous.map((item) => [item.fingerprint, item]));
       const account = accountById.get(accountId);
-      if (!account) throw new ImportError("Esta conta não está disponível.");
+      if (!account) throw new ImportError("accountUnavailable");
 
       const used = new Set(previous.map((item) => item.transactionId));
       const balanceChanges = new Map<string, bigint>();
@@ -341,9 +387,7 @@ async function saveStatement(
       function queueName(id: string, row: IdentifiedStatementRow) {
         const next = statementDescription(row);
         if (names.has(id) && names.get(id) !== next) {
-          throw new ImportError(
-            `Duas linhas indicam nomes diferentes para o mesmo lançamento. Confira a linha ${row.line}.`,
-          );
+          throw new ImportError("conflictingNames", { line: row.line });
         }
         names.set(id, next);
       }
@@ -360,7 +404,7 @@ async function saveStatement(
         const existing = saved.get(row.fingerprint);
         const recognizedId = nameOptions.recognized.get(row.line);
         if (recognizedId && recognizedId !== existing?.transactionId) {
-          throw new ImportError(`O vínculo da linha ${row.line} mudou. Abra a prévia novamente.`);
+          throw new ImportError("linkChanged", { line: row.line });
         }
         if (existing) {
           if (nameOptions.renameMatched && (recognizedId || decision?.transactionId === existing.transactionId)) {
@@ -372,9 +416,7 @@ async function saveStatement(
         if (decision.action === "split") {
           const group = splits.get(decision.transactionId!) ?? { rows: [], divide: Boolean(decision.divide) };
           if (group.divide !== Boolean(decision.divide)) {
-            throw new ImportError(
-              `As linhas que somam o mesmo lançamento precisam da mesma escolha. Confira a linha ${row.line}.`,
-            );
+            throw new ImportError("splitSameChoice", { line: row.line });
           }
           group.rows.push(row);
           splits.set(decision.transactionId!, group);
@@ -384,9 +426,7 @@ async function saveStatement(
           ? validateLedgerEntry(row, ledgerById.get(decision.transactionId), accountId, row.amountCents, used)
           : null;
         if (picked?.statementImportIdentities.length && !canLinkPriorImport(row)) {
-          throw new ImportError(
-            `O lançamento selecionado na linha ${row.line} já está vinculado a outra linha de extrato.`,
-          );
+          throw new ImportError("alreadyLinked", { line: row.line });
         }
 
         const description = decision.description || statementDescription(row);
@@ -401,7 +441,7 @@ async function saveStatement(
             picked?.cofrinhoMovement ||
             picked?.transferGroupId
           ) {
-            throw new ImportError(`Confira as contas da transferência na linha ${row.line}.`);
+            throw new ImportError("checkTransferAccounts", { line: row.line });
           }
           const counterpart = decision.counterpartTransactionId
             ? validateLedgerEntry(
@@ -416,7 +456,7 @@ async function saveStatement(
             counterpart &&
             (counterpart.kind === "MOVIMENTACAO" || counterpart.transferGroupId || counterpart.cofrinhoMovement)
           ) {
-            throw new ImportError(`A contrapartida escolhida na linha ${row.line} já faz parte de uma movimentação.`);
+            throw new ImportError("counterpartInTransfer", { line: row.line });
           }
           const credit = row.amountCents > 0;
           const entries = transferEntries(
@@ -437,7 +477,7 @@ async function saveStatement(
           const kind = row.amountCents > 0 ? "ENTRADA" : "SAIDA";
           const category = decision.categoryId ? categoryById.get(decision.categoryId) : null;
           if (decision.categoryId && (!category || category.kind !== (kind === "ENTRADA" ? "RECEITA" : "DESPESA"))) {
-            throw new ImportError(`Escolha uma categoria válida na linha ${row.line}.`);
+            throw new ImportError("invalidCategory", { line: row.line });
           }
           transactionId = addEntry(
             { userId, accountId, date, description, kind, amount: row.amountCents / 100, categoryId: category?.id },
@@ -445,7 +485,7 @@ async function saveStatement(
           );
         }
 
-        if (!transactionId) throw new ImportError(`Escolha uma ação válida na linha ${row.line}.`);
+        if (!transactionId) throw new ImportError("invalidAction", { line: row.line });
         identities.push({ accountId, transactionId, fingerprint: row.fingerprint, externalId: row.externalId });
         if (picked) {
           matched++;
@@ -470,9 +510,7 @@ async function saveStatement(
             (part) => Math.abs(entry.date.getTime() - parseDay(part.date).getTime()) > MATCH_WINDOW_DAYS * DAY_MS,
           )
         ) {
-          throw new ImportError(
-            `As linhas ${parts.map((part) => part.line).join(", ")} não somam mais o lançamento escolhido. Revise o extrato.`,
-          );
+          throw new ImportError("splitMismatch", { lines: parts.map((part) => part.line).join(", ") });
         }
         used.add(id);
         matched += parts.length;
@@ -515,10 +553,10 @@ async function saveStatement(
       let balanceCents = amountCents(account.balance);
       for (const [id, delta] of balanceChanges) {
         const affectedAccount = accountById.get(id);
-        if (!affectedAccount) throw new ImportError("Uma das contas selecionadas não está disponível.");
+        if (!affectedAccount) throw new ImportError("accountsUnavailable");
         const projected = BigInt(amountCents(affectedAccount.balance)) + delta;
         if (projected > MAX_BALANCE_CENTS || projected < -MAX_BALANCE_CENTS) {
-          throw new ImportError("O saldo projetado ultrapassa o limite da conta.");
+          throw new ImportError("balanceLimit");
         }
         if (id === accountId) balanceCents = Number(projected);
         increments.set(id, Number(delta) / 100);
@@ -549,8 +587,8 @@ async function saveStatement(
           SET description = replacement.description,
               notes = CASE
                 WHEN ${nameOptions.keepPreviousName}::boolean
-                  AND strpos(chr(10) || coalesce(t.notes, '') || chr(10), chr(10) || 'Nome anterior: ' || t.description || chr(10)) = 0
-                THEN concat_ws(chr(10), nullif(t.notes, ''), 'Nome anterior: ' || t.description)
+                  AND strpos(chr(10) || coalesce(t.notes, '') || chr(10), chr(10) || ${previousNameLabel}::text || ' ' || t.description || chr(10)) = 0
+                THEN concat_ws(chr(10), nullif(t.notes, ''), ${previousNameLabel}::text || ' ' || t.description)
                 ELSE t.notes
               END,
               "updatedAt" = CURRENT_TIMESTAMP
@@ -587,14 +625,13 @@ export async function commitStatementImport(formData: FormData): Promise<Result<
       } catch (error) {
         const code = transactionErrorCode(error);
         if (code !== "P2034" && code !== "P2002") throw error;
-        if (attempt === 2)
-          throw new ImportError("Houve alterações no extrato durante a importação. Abra a prévia novamente.");
+        if (attempt === 2) throw new ImportError("concurrentChanges");
         continue;
       }
       revalidatePath("/", "layout");
       return { ok: true, data: result };
     }
   } catch (error) {
-    return importFailure(error, "Não foi possível salvar a importação. Revise o extrato e tente novamente.");
+    return importFailure(error, "saveFailed");
   }
 }

@@ -3,8 +3,10 @@
 import { Logo } from "@/components/brand/Logo";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Guilloche } from "@/components/ui/Guilloche";
 import { Icon } from "@/components/ui/Icon";
+import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { card, field, fieldLabel, inputWrap, label, num } from "@/lib/ui";
 
 export const authInput =
@@ -35,12 +37,13 @@ export function EyeIcon({ off }: { off: boolean }) {
 }
 
 function HeroPreview() {
+  const t = useTranslations("auth.shell.preview");
   return (
     <div className="relative z-1 mt-8.5">
       <div className={`${card} mf-note relative max-w-[440px] gap-3.5 overflow-hidden`}>
         <Guilloche />
         <div className="relative flex items-center justify-between">
-          <span className={label}>Patrimônio total</span>
+          <span className={label}>{t("netWorth")}</span>
           <span className="inline-flex items-center gap-0.75 rounded-[20px] bg-pos-soft px-2.25 py-0.75 text-[12.5px] font-semibold text-pos">
             <Icon name="arrow" size={12} sw={2.2} />
             2,4%
@@ -70,17 +73,18 @@ function HeroPreview() {
       </div>
       <div className="absolute -top-4.5 right-2 flex items-center gap-2 rounded-xl border border-border bg-surface px-3.25 py-2.25 text-[12.5px] font-semibold whitespace-nowrap text-pos shadow-popover motion-safe:animate-float">
         <Icon name="trend" size={15} sw={1.9} />
-        +R$ 6.680 este mês
+        {t("gain")}
       </div>
       <div className="absolute -bottom-4 left-5.5 flex items-center gap-2 rounded-xl border border-border bg-surface px-3.25 py-2.25 text-[12.5px] font-semibold whitespace-nowrap text-accent-soft-text shadow-popover motion-safe:animate-float motion-safe:[animation-delay:-2.7s]">
         <Icon name="target" size={15} sw={1.9} />
-        Reserva de emergência · 82%
+        {t("goal")}
       </div>
     </div>
   );
 }
 
 export function AuthShell({ children }: { children: ReactNode }) {
+  const t = useTranslations("auth.shell");
   return (
     <div className="grid h-full min-h-screen grid-cols-[1.05fr_1fr] max-[940px]:grid-cols-1">
       <aside className="relative flex flex-col overflow-hidden border-r border-border bg-panel px-13 py-11 transition-colors duration-400 max-[940px]:hidden">
@@ -91,12 +95,9 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
         <div className="relative z-1 my-auto flex max-w-[480px] flex-col gap-4.5">
           <h1 className="font-display text-[46px] leading-[1.04] font-semibold tracking-[-0.04em] text-balance text-text">
-            Seu dinheiro inteiro, num lugar só.
+            {t("heroTitle")}
           </h1>
-          <p className="max-w-[400px] text-[15px] leading-relaxed text-muted">
-            Contas, cartões, investimentos, metas e cofrinhos — acompanhe seu patrimônio crescer com um panorama claro e
-            bonito.
-          </p>
+          <p className="max-w-[400px] text-[15px] leading-relaxed text-muted">{t("heroText")}</p>
           <HeroPreview />
         </div>
 
@@ -108,14 +109,17 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <Logo className="min-[941px]:hidden" />
           {children}
         </div>
-        <nav className="mt-10 flex gap-4 text-xs text-faint">
-          <Link href="/termos" className="hover:text-text hover:underline">
-            Termos de uso
-          </Link>
-          <Link href="/privacidade" className="hover:text-text hover:underline">
-            Privacidade
-          </Link>
-        </nav>
+        <footer className="mt-10 flex flex-col items-center gap-5">
+          <LanguageSwitcher />
+          <nav className="flex gap-4 text-xs text-faint">
+            <Link href="/termos" className="hover:text-text hover:underline">
+              {t("terms")}
+            </Link>
+            <Link href="/privacidade" className="hover:text-text hover:underline">
+              {t("privacy")}
+            </Link>
+          </nav>
+        </footer>
       </main>
     </div>
   );
@@ -159,6 +163,7 @@ export function Spinner() {
 }
 
 export function MailNotice({ email, children }: { email: string; children?: ReactNode }) {
+  const t = useTranslations("auth.mailNotice");
   return (
     <div className={`${card} items-center gap-3 py-7 text-center`}>
       <span className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-text">
@@ -178,9 +183,12 @@ export function MailNotice({ email, children }: { email: string; children?: Reac
         </svg>
       </span>
       <p className="text-sm leading-relaxed text-muted">
-        Enviamos um link para <strong className="font-bold break-all text-text">{email}</strong>.
+        {t.rich("sent", {
+          email,
+          b: (chunks) => <strong className="font-bold break-all text-text">{chunks}</strong>,
+        })}
         <br />
-        Confira também a caixa de spam.
+        {t("spam")}
       </p>
       {children}
     </div>
@@ -204,6 +212,7 @@ export function PasswordField({
   placeholder: string;
   action?: ReactNode;
 }) {
+  const t = useTranslations("auth.fields");
   const [visible, setVisible] = useState(false);
   return (
     <div className={field}>
@@ -229,7 +238,7 @@ export function PasswordField({
           type="button"
           className="flex cursor-pointer rounded-md bg-transparent p-1 text-faint transition-colors hover:text-text"
           onClick={() => setVisible((current) => !current)}
-          aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
+          aria-label={visible ? t("hidePassword") : t("showPassword")}
           aria-pressed={visible}
         >
           <EyeIcon off={visible} />
@@ -240,10 +249,11 @@ export function PasswordField({
 }
 
 export function EmailField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const t = useTranslations("auth.fields");
   return (
     <div className={field}>
       <label className={fieldLabel} htmlFor="auth-email">
-        <span className="whitespace-nowrap">E-mail</span>
+        <span className="whitespace-nowrap">{t("email")}</span>
       </label>
       <div className={inputWrap}>
         <input
@@ -252,7 +262,7 @@ export function EmailField({ value, onChange }: { value: string; onChange: (valu
           name="email"
           type="email"
           required
-          placeholder="voce@exemplo.com"
+          placeholder={t("emailPlaceholder")}
           autoComplete="email"
           value={value}
           onChange={(event) => onChange(event.target.value)}

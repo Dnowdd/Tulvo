@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { decryptSecret, encryptSecret } from "@/lib/ai/crypto";
 import { todayIso } from "@/lib/dates";
 import { isDemoEmail } from "@/lib/demo-config";
@@ -21,10 +22,14 @@ export interface PluggyAccountOption {
 }
 
 const DAY_MS = 86_400_000;
-const off = { ok: false as const, error: "A conexão com o Meu Pluggy está desligada neste servidor." };
+async function off() {
+  const t = await getTranslations("pluggy.errors");
+  return { ok: false as const, error: t("off") };
+}
 
-function failure(error: unknown, fallback: string) {
-  return { ok: false as const, error: error instanceof PluggyError ? error.message : fallback };
+async function failure(error: unknown, fallback: string) {
+  const t = await getTranslations("pluggy.errors.api");
+  return { ok: false as const, error: error instanceof PluggyError ? t(error.code) : fallback };
 }
 
 async function allowedUser() {
@@ -51,26 +56,27 @@ export async function savePluggySettings(input: {
   itemIds: string;
 }): Promise<Result<{ accounts: number }>> {
   const user = await allowedUser();
-  if (!user) return off;
+  if (!user) return off();
+  const t = await getTranslations("pluggy.errors");
   const clientId = input.clientId.trim();
-  if (!UUID_PATTERN.test(clientId)) return { ok: false, error: "O Client ID tem o formato de um UUID." };
+  if (!UUID_PATTERN.test(clientId)) return { ok: false, error: t("invalidClientId") };
   const itemIds = [...new Set(input.itemIds.split(/[\s,;]+/).filter(Boolean))];
-  if (!itemIds.length) return { ok: false, error: "Informe ao menos o ID de uma conexão." };
-  if (itemIds.length > PLUGGY_MAX_ITEMS) return { ok: false, error: "O Meu Pluggy permite até 5 conexões." };
-  if (itemIds.some((id) => !UUID_PATTERN.test(id))) return { ok: false, error: "Cada ID de conexão é um UUID." };
+  if (!itemIds.length) return { ok: false, error: t("noItem") };
+  if (itemIds.length > PLUGGY_MAX_ITEMS) return { ok: false, error: t("tooManyItems") };
+  if (itemIds.some((id) => !UUID_PATTERN.test(id))) return { ok: false, error: t("invalidItemId") };
 
   const current = await prisma.pluggySettings.findUnique({ where: { userId: user.id } });
   const typed = input.clientSecret?.trim();
-  if (typed && typed.length > 500) return { ok: false, error: "O Client Secret é longo demais." };
+  if (typed && typed.length > 500) return { ok: false, error: t("secretTooLong") };
   const secret =
     typed || (current && current.clientId === clientId ? decryptSecret(current.clientSecretEncrypted) : "");
-  if (!secret) return { ok: false, error: "Informe o Client Secret." };
+  if (!secret) return { ok: false, error: t("noSecret") };
 
   let accounts: number;
   try {
     accounts = (await bankAccounts(await pluggyApiKey(clientId, secret), itemIds)).length;
   } catch (error) {
-    return failure(error, "Não foi possível validar as credenciais no Pluggy.");
+    return failure(error, t("validateFailed"));
   }
 
   const data = { clientId, clientSecretEncrypted: encryptSecret(secret), itemIds };
@@ -92,10 +98,11 @@ export async function removePluggySettings(): Promise<Result<null>> {
 
 export async function listPluggyAccounts(): Promise<Result<PluggyAccountOption[]>> {
   const user = await allowedUser();
-  if (!user) return off;
+  if (!user) return off();
+  const t = await getTranslations("pluggy.errors");
   try {
     const connection = await session(user.id);
-    if (!connection) return { ok: false, error: "Configure o Meu Pluggy em Minha conta." };
+    if (!connection) return { ok: false, error: t("configure") };
     const accounts = await bankAccounts(connection.apiKey, connection.itemIds);
     return {
       ok: true,
@@ -107,7 +114,7 @@ export async function listPluggyAccounts(): Promise<Result<PluggyAccountOption[]
       })),
     };
   } catch (error) {
-    return failure(error, "Não foi possível carregar as contas do Pluggy.");
+    return failure(error, t("loadAccounts"));
   }
 }
 
@@ -117,29 +124,30 @@ export async function fetchPluggyStatement(input: {
   to: string;
 }): Promise<Result<{ csv: string; count: number }>> {
   const user = await allowedUser();
-  if (!user) return off;
+  if (!user) return off();
+  const t = await getTranslations("pluggy.errors");
   const day = /^\d{4}-\d{2}-\d{2}$/;
-  if (!UUID_PATTERN.test(input.accountId)) return { ok: false, error: "Escolha uma conta do Pluggy." };
+  if (!UUID_PATTERN.test(input.accountId)) return { ok: false, error: t("pickAccount") };
   if (!day.test(input.from) || !day.test(input.to) || input.from > input.to || input.to > todayIso()) {
-    return { ok: false, error: "Confira o período." };
+    return { ok: false, error: t("checkPeriod") };
   }
   if ((Date.parse(input.to) - Date.parse(input.from)) / DAY_MS > PLUGGY_MAX_DAYS) {
-    return { ok: false, error: "Escolha um período de até 12 meses." };
+    return { ok: false, error: t("periodTooLong") };
   }
   try {
     const connection = await session(user.id);
-    if (!connection) return { ok: false, error: "Configure o Meu Pluggy em Minha conta." };
+    if (!connection) return { ok: false, error: t("configure") };
     const accounts = await bankAccounts(connection.apiKey, connection.itemIds);
     if (!accounts.some((account) => account.id === input.accountId)) {
-      return { ok: false, error: "Essa conta não pertence às suas conexões." };
+      return { ok: false, error: t("notYours") };
     }
     const transactions = await pluggyTransactions(connection.apiKey, input.accountId, input.from, input.to);
     const statement = pluggyStatementCsv(transactions);
     if (statement.count > MAX_STATEMENT_ROWS) {
-      return { ok: false, error: "O período tem lançamentos demais. Escolha um intervalo menor." };
+      return { ok: false, error: t("tooManyRows") };
     }
     return { ok: true, data: statement };
   } catch (error) {
-    return failure(error, "Não foi possível buscar os lançamentos no Pluggy.");
+    return failure(error, t("fetchFailed"));
   }
 }

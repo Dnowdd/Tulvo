@@ -1,0 +1,144 @@
+{
+  "assistant": {
+    "askTitle": "Ask about your money",
+    "askSub": "Answers based on your real numbers.",
+    "enableTitle": "Turn on the AI assistant",
+    "enableSub": "Use your own key and pay cents.",
+    "open": "Open assistant",
+    "title": "Assistant",
+    "menuSub": "Ask anything about your money"
+  },
+  "datePicker": {
+    "chooseDate": "Choose date",
+    "chooseMonth": "Choose month",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "clear": "Clear",
+    "today": "Today",
+    "allPeriod": "All time",
+    "thisMonth": "This month"
+  },
+  "demo": {
+    "message": "You're in a demo account with fictional data. Feel free to poke around.",
+    "createAccount": "Create my account",
+    "leaving": "Signing out…"
+  },
+  "modal": {
+    "close": "Close dialog"
+  },
+  "nav": {
+    "groups": {
+      "daily": "Day to day",
+      "tools": "Tools",
+      "wealth": "Net worth"
+    },
+    "items": {
+      "accounts": "Accounts",
+      "calculators": "Calculators",
+      "cards": "Cards",
+      "debts": "Debts",
+      "goals": "Goals",
+      "investments": "Investments",
+      "overview": "Overview",
+      "reports": "Reports",
+      "savingsBoxes": "Savings boxes",
+      "statement": "Statement",
+      "subscriptions": "Subscriptions"
+    },
+    "main": "Main navigation",
+    "menu": "Menu",
+    "more": "More",
+    "short": {
+      "cards": "Cards",
+      "home": "Home",
+      "statement": "Statement"
+    }
+  },
+  "notifications": {
+    "card": {
+      "sub": "{amount} outstanding",
+      "title": "{name} bill {when}"
+    },
+    "debt": {
+      "payTitle": "Pay {counterpart} — {when}",
+      "paySub": "{amount} to pay",
+      "receiveSub": "{amount} to receive",
+      "receiveTitle": "Collect from {counterpart} — {when}"
+    },
+    "due": {
+      "in": "due in {days} days",
+      "overdue": "overdue",
+      "today": "due today",
+      "tomorrow": "due tomorrow"
+    },
+    "empty": "All caught up",
+    "goal": {
+      "sub": "You reached {amount}",
+      "title": "Goal reached: {name}"
+    },
+    "relative": {
+      "ago": "{days} days ago",
+      "in": "in {days} days",
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "yesterday": "yesterday"
+    },
+    "savingsBox": {
+      "sub": "{amount} target reached",
+      "title": "Savings box complete: {name}"
+    },
+    "subscription": {
+      "cancelSub": "Charges {when}",
+      "cancelSubWithAmount": "Charges {when} · {amount}",
+      "cancelTitle": "Cancel {name}",
+      "confirmSub": "Expected {when}",
+      "confirmTitle": "Confirm the {name} charge",
+      "upcomingTitle": "{name} charges {when}"
+    },
+    "title": "Notifications"
+  },
+  "search": {
+    "account": "Account · {bank}",
+    "aria": "Search",
+    "card": "Card · {brand}",
+    "close": "Close search",
+    "add": "Add transaction",
+    "addShort": "Add",
+    "none": "Nothing found for “{query}”",
+    "placeholder": "Search transactions, accounts, goals…",
+    "searching": "Searching…"
+  },
+  "select": {
+    "choose": "Select…",
+    "done": "Done",
+    "noResults": "No results for “{query}”.",
+    "search": "Search…",
+    "searchLabel": "Search {label}",
+    "selectLabel": "Select {label}",
+    "selected": "{count, plural, one {# selected} other {# selected}}"
+  },
+  "theme": {
+    "dark": "Dark theme",
+    "light": "Light theme"
+  },
+  "toast": {
+    "dismiss": "Dismiss notification",
+    "region": "Notifications"
+  },
+  "user": {
+    "account": "My account",
+    "accountMenu": "User account",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…"
+  },
+  "charts": {
+    "cashflow": {
+      "aria": "{month}: income {income}, expenses {expense}, balance {net}",
+      "balance": "Balance",
+      "expenses": "Expenses",
+      "income": "Income"
+    }
+  }
+}

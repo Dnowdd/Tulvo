@@ -2,11 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/Modal";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { FieldSelect } from "@/components/ui/FieldSelect";
 import { archiveBankAccount, createBankAccount, updateBankAccount } from "@/lib/actions/bank-accounts";
-import { ACCOUNT_HUES, ACCOUNT_TYPE_LABELS, type BankAccountDTO } from "@/lib/account-types";
+import { ACCOUNT_HUES, type BankAccountDTO } from "@/lib/account-types";
 import { hueColor } from "@/lib/colors";
 import { BankAccountType } from "@/lib/generated/prisma/enums";
 import { btn, field, fieldLabel, inputWrap } from "@/lib/ui";
@@ -20,6 +21,9 @@ interface AccountModalProps {
 
 export function AccountModal({ account, onClose }: AccountModalProps) {
   const router = useRouter();
+  const t = useTranslations("accounts.modal");
+  const tt = useTranslations("accounts.types");
+  const tc = useTranslations("common");
   const [name, setName] = useState(account?.name ?? "");
   const [bank, setBank] = useState(account?.bank ?? "");
   const [type, setType] = useState<BankAccountType>(account?.type ?? "CORRENTE");
@@ -37,7 +41,7 @@ export function AccountModal({ account, onClose }: AccountModalProps) {
       router.refresh();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Algo deu errado. Tente novamente.");
+      setError(e instanceof Error ? e.message : tc("errors.generic"));
       setPending(false);
     }
   };
@@ -51,27 +55,27 @@ export function AccountModal({ account, onClose }: AccountModalProps) {
 
   const handleArchive = () => {
     if (!account || pending) return;
-    if (!window.confirm(`Arquivar a conta "${account.name}"? Ela some das listas, mas nada é apagado.`)) return;
+    if (!window.confirm(t("archiveConfirm", { name: account.name }))) return;
     run(() => archiveBankAccount(account.id));
   };
 
   const accountTypeOptions = Object.values(BankAccountType).map((value) => ({
     value,
-    label: ACCOUNT_TYPE_LABELS[value],
+    label: tt(value),
   }));
 
   return (
-    <Modal title={account ? "Editar conta" : "Adicionar conta"} onClose={onClose}>
+    <Modal title={account ? t("titleEdit") : t("titleNew")} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <div className={field}>
           <label className={fieldLabel} htmlFor="account-name">
-            <span>Nome da conta</span>
+            <span>{t("name")}</span>
           </label>
           <div className={inputWrap}>
             <input
               className={input}
               id="account-name"
-              placeholder="Conta Corrente"
+              placeholder={t("namePlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -82,13 +86,13 @@ export function AccountModal({ account, onClose }: AccountModalProps) {
 
         <div className={field}>
           <label className={fieldLabel} htmlFor="account-bank">
-            <span>Instituição</span>
+            <span>{t("bank")}</span>
           </label>
           <div className={inputWrap}>
             <input
               className={input}
               id="account-bank"
-              placeholder="Banco Premium"
+              placeholder={t("bankPlaceholder")}
               value={bank}
               onChange={(e) => setBank(e.target.value)}
               required
@@ -100,7 +104,7 @@ export function AccountModal({ account, onClose }: AccountModalProps) {
         <div className="grid grid-cols-2 gap-3">
           <FieldSelect
             id="account-type"
-            label="Tipo"
+            label={t("type")}
             value={type}
             options={accountTypeOptions}
             onChange={(v) => setType(v as BankAccountType)}
@@ -108,7 +112,7 @@ export function AccountModal({ account, onClose }: AccountModalProps) {
           />
           <div className={field}>
             <label className={fieldLabel} htmlFor="account-last4">
-              <span>Últimos 4 dígitos</span>
+              <span>{t("last4")}</span>
             </label>
             <div className={inputWrap}>
               <input
@@ -125,11 +129,11 @@ export function AccountModal({ account, onClose }: AccountModalProps) {
           </div>
         </div>
 
-        <CurrencyInput id="account-balance" label="Saldo atual" value={balance} onValueChange={setBalance} />
+        <CurrencyInput id="account-balance" label={t("balance")} value={balance} onValueChange={setBalance} />
 
         <div className={field}>
           <span className={fieldLabel}>
-            <span>Cor</span>
+            <span>{t("color")}</span>
           </span>
           <div className="flex gap-2.5">
             {ACCOUNT_HUES.map((option) => (
@@ -139,7 +143,7 @@ export function AccountModal({ account, onClose }: AccountModalProps) {
                 className={`size-7.5 cursor-pointer rounded-full transition hover:scale-110 ${hue === option ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : ""}`}
                 style={{ background: hueColor(option) }}
                 onClick={() => setHue(option)}
-                title={`Cor ${option}`}
+                title={t("colorTitle", { hue: option })}
               />
             ))}
           </div>
@@ -157,12 +161,12 @@ export function AccountModal({ account, onClose }: AccountModalProps) {
         <div className="mt-1.5 flex items-center gap-2.25">
           {account && (
             <button type="button" className={`${btn} text-neg`} onClick={handleArchive} disabled={pending}>
-              Arquivar
+              {t("archive")}
             </button>
           )}
           <div className="flex-1" />
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tc("actions.cancel")}
           </button>
           <button
             type="submit"
@@ -172,7 +176,7 @@ export function AccountModal({ account, onClose }: AccountModalProps) {
             {pending && (
               <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
             )}
-            {account ? "Salvar" : "Adicionar"}
+            {account ? tc("actions.save") : tc("actions.add")}
           </button>
         </div>
       </form>

@@ -1,0 +1,45 @@
+{
+  "settings": {
+    "connected": "Conectado a {count, plural, =1 {# conexão} other {# conexões}}. Importe em Extrato, Importar extrato.",
+    "disconnected": "Desconectado. Uso pessoal: até 5 conexões com o seu próprio CPF.",
+    "clientId": "Client ID",
+    "howToGet": "Como conseguir",
+    "clientSecret": "Client Secret",
+    "changeSecret": "Trocar Client Secret",
+    "keepBlank": "Deixe em branco para manter",
+    "itemIds": "IDs das conexões",
+    "openMeuPluggy": "Abrir o Meu Pluggy",
+    "itemIdsPlaceholder": "Um ID por linha",
+    "itemIdsHelp": "Cada banco conectado no Meu Pluggy gera um ID de conexão (item). O secret fica criptografado e os lançamentos só entram depois que você revisar a importação.",
+    "verifying": "Verificando…",
+    "saveAndTest": "Salvar e testar",
+    "disconnect": "Desconectar",
+    "connectedToast": "Meu Pluggy conectado. {count, plural, =1 {1 conta encontrada.} other {# contas encontradas.}}",
+    "disconnectedToast": "Meu Pluggy desconectado."
+  },
+  "errors": {
+    "off": "A conexão com o Meu Pluggy está desligada neste servidor.",
+    "invalidClientId": "O Client ID tem o formato de um UUID.",
+    "noItem": "Informe ao menos o ID de uma conexão.",
+    "tooManyItems": "O Meu Pluggy permite até 5 conexões.",
+    "invalidItemId": "Cada ID de conexão é um UUID.",
+    "secretTooLong": "O Client Secret é longo demais.",
+    "noSecret": "Informe o Client Secret.",
+    "validateFailed": "Não foi possível validar as credenciais no Pluggy.",
+    "configure": "Configure o Meu Pluggy em Minha conta.",
+    "loadAccounts": "Não foi possível carregar as contas do Pluggy.",
+    "pickAccount": "Escolha uma conta do Pluggy.",
+    "checkPeriod": "Confira o período.",
+    "periodTooLong": "Escolha um período de até 12 meses.",
+    "notYours": "Essa conta não pertence às suas conexões.",
+    "tooManyRows": "O período tem lançamentos demais. Escolha um intervalo menor.",
+    "fetchFailed": "Não foi possível buscar os lançamentos no Pluggy.",
+    "api": {
+      "network": "Não foi possível falar com o Pluggy agora. Tente de novo em instantes.",
+      "credentials": "O Pluggy recusou as credenciais. Confira o Client ID e o Client Secret.",
+      "notFound": "O Pluggy não encontrou essa conexão. Confira os IDs das conexões.",
+      "rateLimit": "O Pluggy limitou as requisições. Espere um pouco e tente de novo.",
+      "generic": "O Pluggy respondeu com um erro. Tente de novo em instantes."
+    }
+  }
+}

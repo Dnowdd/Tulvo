@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "motion/react";
 import { MerchantLogo } from "@/components/merchants/MerchantLogo";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -9,7 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { createMerchant, deleteMerchant, updateMerchant } from "@/lib/actions/merchants";
-import { resizeLogo } from "@/lib/merchants/resize-image";
+import { LogoError, resizeLogo } from "@/lib/merchants/resize-image";
 import type { MerchantDTO } from "@/lib/merchants/types";
 import { btn, btnAccent, field, fieldLabel, iconBtn, inputWrap } from "@/lib/ui";
 
@@ -18,16 +19,14 @@ type Editing = { mode: "new" } | { mode: "edit"; merchant: MerchantDTO } | null;
 export function MerchantManager({ merchants }: { merchants: MerchantDTO[] }) {
   const router = useRouter();
   const toast = useToast();
+  const t = useTranslations("merchants.manager");
   const [editing, setEditing] = useState<Editing>(null);
   const [removing, setRemoving] = useState<MerchantDTO | null>(null);
 
   return (
     <div className="flex flex-col gap-3">
       {merchants.length === 0 ? (
-        <p className="text-sm leading-relaxed text-muted">
-          Você ainda não cadastrou empresas. O catálogo já traz as mais comuns; cadastre as que faltarem para ver o logo
-          nos lançamentos.
-        </p>
+        <p className="text-sm leading-relaxed text-muted">{t("empty")}</p>
       ) : (
         <ul className="flex flex-col gap-1">
           <AnimatePresence initial={false}>
@@ -45,7 +44,7 @@ export function MerchantManager({ merchants }: { merchants: MerchantDTO[] }) {
                 <button
                   type="button"
                   className={`${iconBtn} size-8.5`}
-                  aria-label={`Editar ${merchant.name}`}
+                  aria-label={t("edit", { name: merchant.name })}
                   onClick={() => setEditing({ mode: "edit", merchant })}
                 >
                   <Icon name="edit" size={14} />
@@ -53,7 +52,7 @@ export function MerchantManager({ merchants }: { merchants: MerchantDTO[] }) {
                 <button
                   type="button"
                   className={`${iconBtn} size-8.5 hover:text-neg`}
-                  aria-label={`Excluir ${merchant.name}`}
+                  aria-label={t("delete", { name: merchant.name })}
                   onClick={() => setRemoving(merchant)}
                 >
                   <Icon name="trash" size={14} />
@@ -65,7 +64,7 @@ export function MerchantManager({ merchants }: { merchants: MerchantDTO[] }) {
       )}
       <button type="button" className={`${btn} w-fit`} onClick={() => setEditing({ mode: "new" })}>
         <Icon name="plus" size={15} sw={2} />
-        Nova empresa
+        {t("add")}
       </button>
 
       {editing && (
@@ -81,12 +80,12 @@ export function MerchantManager({ merchants }: { merchants: MerchantDTO[] }) {
       )}
       {removing && (
         <ConfirmDialog
-          title={`Excluir ${removing.name}?`}
-          description="Os lançamentos e assinaturas ligados a ela continuam salvos, só perdem o logo."
+          title={t("deleteTitle", { name: removing.name })}
+          description={t("deleteDescription")}
           onClose={() => setRemoving(null)}
           onConfirm={async () => {
             await deleteMerchant(removing.id);
-            toast("Empresa excluída.");
+            toast(t("deleted"));
             setRemoving(null);
             router.refresh();
           }}
@@ -105,6 +104,8 @@ function MerchantModal({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
+  const t = useTranslations("merchants");
+  const tCommon = useTranslations("common");
   const [name, setName] = useState(merchant?.name ?? "");
   const [image, setImage] = useState<string | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -118,7 +119,7 @@ function MerchantModal({
     try {
       setImage(await resizeLogo(file));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível ler a imagem.");
+      setError(e instanceof LogoError ? t(`errors.${e.code}`) : t("errors.unreadable"));
     }
   };
 
@@ -129,26 +130,26 @@ function MerchantModal({
     try {
       if (merchant) {
         await updateMerchant(merchant.id, { name, image: image === undefined ? undefined : (image ?? "") });
-        onSaved("Empresa atualizada.");
+        onSaved(t("manager.updated"));
       } else {
         await createMerchant({ name, image: image ?? null });
-        onSaved("Empresa cadastrada.");
+        onSaved(t("manager.created"));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível salvar.");
+      setError(e instanceof Error ? e.message : t("errors.save"));
       setPending(false);
     }
   };
 
   return (
-    <Modal title={merchant ? "Editar empresa" : "Nova empresa"} onClose={onClose} busy={pending}>
+    <Modal title={merchant ? t("manager.editTitle") : t("manager.newTitle")} onClose={onClose} busy={pending}>
       <form className="flex flex-col gap-4" onSubmit={save}>
         <div className="flex items-center gap-4">
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
             className="group relative flex size-20 flex-none cursor-pointer items-center justify-center overflow-hidden rounded-full bg-surface-2 ring-1 ring-border transition hover:ring-accent"
-            aria-label="Escolher imagem"
+            aria-label={t("select.chooseImage")}
           >
             {preview ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -160,7 +161,7 @@ function MerchantModal({
               />
             )}
             <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-[12px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
-              Trocar
+              {t("manager.swap")}
             </span>
           </button>
           <input
@@ -171,21 +172,21 @@ function MerchantModal({
             onChange={(e) => pick(e.target.files?.[0])}
           />
           <div className="flex flex-col gap-1.5 text-[13px] text-muted">
-            <span>PNG, JPG ou WebP. A imagem é recortada em círculo.</span>
+            <span>{t("manager.imageHint")}</span>
             {preview && (
               <button
                 type="button"
                 className="w-fit font-semibold text-text hover:underline"
                 onClick={() => setImage(null)}
               >
-                Remover imagem
+                {t("manager.removeImage")}
               </button>
             )}
           </div>
         </div>
         <div className={field}>
           <label className={fieldLabel} htmlFor="merchant-name">
-            Nome
+            {t("manager.name")}
           </label>
           <div className={inputWrap}>
             <input
@@ -206,10 +207,10 @@ function MerchantModal({
         )}
         <div className="flex justify-end gap-2 border-t border-border pt-3">
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tCommon("actions.cancel")}
           </button>
           <button type="submit" className={btnAccent} disabled={pending || !name.trim()}>
-            {pending ? "Salvando…" : "Salvar"}
+            {pending ? tCommon("actions.saving") : tCommon("actions.save")}
           </button>
         </div>
       </form>

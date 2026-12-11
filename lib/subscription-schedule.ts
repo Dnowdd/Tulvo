@@ -1,3 +1,5 @@
+import type { Locale } from "@/i18n/config";
+
 export type IntervalUnit = "WEEK" | "MONTH" | "YEAR";
 export type IntroKind = "FREE" | "PREPAID" | "DISCOUNT";
 
@@ -60,36 +62,65 @@ export function daysBetween(from: string, to: string) {
   return Math.round((toDate(to).getTime() - toDate(from).getTime()) / DAY_MS);
 }
 
-export function intervalLabel(unit: IntervalUnit, count: number) {
+export function intervalLabel(unit: IntervalUnit, count: number, locale: Locale = "pt-BR") {
+  if (locale === "en-US") {
+    if (count === 1) return unit === "WEEK" ? "per week" : unit === "MONTH" ? "per month" : "per year";
+    const names = { WEEK: "weeks", MONTH: "months", YEAR: "years" };
+    return `every ${count} ${names[unit]}`;
+  }
   if (count === 1) return unit === "WEEK" ? "por semana" : unit === "MONTH" ? "por mês" : "por ano";
   const names = { WEEK: "semanas", MONTH: "meses", YEAR: "anos" };
   return `a cada ${count} ${names[unit]}`;
 }
 
-const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const WEEKDAYS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const MONTHS = {
+  "pt-BR": ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"],
+  "en-US": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+} as const;
+const WEEKDAYS = {
+  "pt-BR": ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"],
+  "en-US": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+} as const;
 
-export function shortDate(iso: string) {
-  const date = toDate(iso);
-  return `${String(date.getUTCDate()).padStart(2, "0")} ${MONTHS[date.getUTCMonth()]}`;
+export function shortMonth(iso: string, locale: Locale = "pt-BR") {
+  return MONTHS[locale][toDate(iso).getUTCMonth()];
 }
 
-export function fullDate(iso: string) {
+export function shortDate(iso: string, locale: Locale = "pt-BR") {
   const date = toDate(iso);
-  return `${shortDate(iso)} ${date.getUTCFullYear()}`;
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  const month = shortMonth(iso, locale);
+  return locale === "en-US" ? `${month} ${day}` : `${day} ${month}`;
 }
 
-export function billingRule(unit: IntervalUnit, billingDay: number, nextChargeDate: string) {
+export function fullDate(iso: string, locale: Locale = "pt-BR") {
+  const year = toDate(iso).getUTCFullYear();
+  return locale === "en-US" ? `${shortDate(iso, locale)}, ${year}` : `${shortDate(iso, locale)} ${year}`;
+}
+
+export function billingRule(unit: IntervalUnit, billingDay: number, nextChargeDate: string, locale: Locale = "pt-BR") {
   const date = toDate(nextChargeDate);
+  if (locale === "en-US") {
+    if (unit === "WEEK") return `Every ${WEEKDAYS[locale][date.getUTCDay()]}`;
+    if (unit === "YEAR") return `Every ${shortMonth(nextChargeDate, locale)} ${billingDay}`;
+    return `On day ${billingDay} of each month`;
+  }
   if (unit === "WEEK") {
     const day = date.getUTCDay();
-    return `${day === 0 || day === 6 ? "Todo" : "Toda"} ${WEEKDAYS[day]}`;
+    return `${day === 0 || day === 6 ? "Todo" : "Toda"} ${WEEKDAYS[locale][day]}`;
   }
-  if (unit === "YEAR") return `Todo ${billingDay} de ${MONTHS[date.getUTCMonth()]}`;
+  if (unit === "YEAR") return `Todo ${billingDay} de ${shortMonth(nextChargeDate, locale)}`;
   return `Todo dia ${billingDay}`;
 }
 
-export function relativeDays(days: number) {
+export function relativeDays(days: number, locale: Locale = "pt-BR") {
+  if (locale === "en-US") {
+    if (days < -1) return `${-days} days ago`;
+    if (days === -1) return "yesterday";
+    if (days === 0) return "today";
+    if (days === 1) return "tomorrow";
+    return `in ${days} days`;
+  }
   if (days < -1) return `há ${-days} dias`;
   if (days === -1) return "ontem";
   if (days === 0) return "hoje";

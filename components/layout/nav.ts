@@ -1,41 +1,56 @@
 import type { IconName } from "@/components/ui/Icon";
 
+export type NavItemKey =
+  | "overview"
+  | "statement"
+  | "accounts"
+  | "cards"
+  | "subscriptions"
+  | "investments"
+  | "goals"
+  | "savingsBoxes"
+  | "debts"
+  | "reports"
+  | "calculators";
+
+export type NavGroupKey = "daily" | "wealth" | "tools";
+
 export interface NavItem {
   href: string;
   icon: IconName;
-  label: string;
+  key: NavItemKey;
 }
 
 export interface NavGroup {
-  label: string;
+  key: NavGroupKey;
   items: NavItem[];
 }
 
 export const NAV_GROUPS: NavGroup[] = [
   {
-    label: "Dia a dia",
+    key: "daily",
     items: [
-      { href: "/", icon: "grid", label: "Visão geral" },
-      { href: "/extrato", icon: "list", label: "Extrato" },
-      { href: "/contas", icon: "wallet", label: "Contas" },
-      { href: "/cartoes", icon: "card", label: "Cartões" },
-      { href: "/assinaturas", icon: "repeat", label: "Assinaturas" },
+      { href: "/", icon: "grid", key: "overview" },
+      { href: "/extrato", icon: "list", key: "statement" },
+      { href: "/contas", icon: "wallet", key: "accounts" },
+      { href: "/cartoes", icon: "card", key: "cards" },
+      { href: "/assinaturas", icon: "repeat", key: "subscriptions" },
     ],
   },
   {
-    label: "Patrimônio",
+    key: "wealth",
     items: [
-      { href: "/investimentos", icon: "trend", label: "Investimentos" },
-      { href: "/metas", icon: "target", label: "Metas" },
-      { href: "/cofrinhos", icon: "coin", label: "Cofrinhos" },
-      { href: "/dividas", icon: "debt", label: "Dívidas" },
+      { href: "/investimentos", icon: "trend", key: "investments" },
+      { href: "/metas", icon: "target", key: "goals" },
+      { href: "/cofrinhos", icon: "coin", key: "savingsBoxes" },
+      { href: "/dividas", icon: "debt", key: "debts" },
     ],
   },
   {
-    label: "Ferramentas",
+    key: "tools",
     items: [
-      { href: "/relatorios", icon: "bars", label: "Relatórios" },
-      { href: "/calculadoras", icon: "calc", label: "Calculadoras" },
+      { href: "/relatorios", icon: "bars", key: "reports" },
+      { href: "/calculadoras", icon: "calc", key: "calculators" },
     ],
   },
 ];

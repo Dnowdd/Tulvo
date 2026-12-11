@@ -1,25 +1,26 @@
+import { useTranslations } from "next-intl";
 import type { CsvInspection, CsvMapping, CsvOptions } from "@/lib/statement-csv";
 import { ImportField, ImportInput, ImportSelect } from "./ImportFields";
 
-const delimiterOptions = [
-  { value: ";", label: "Ponto e vírgula (;)" },
-  { value: ",", label: "Vírgula (,)" },
-  { value: "\t", label: "Tabulação" },
-  { value: "|", label: "Barra vertical (|)" },
+const delimiters = [
+  { value: ";", key: "semicolon" },
+  { value: ",", key: "comma" },
+  { value: "\t", key: "tab" },
+  { value: "|", key: "pipe" },
 ] as const;
 
-const columnFields: { key: keyof CsvMapping; label: string }[] = [
-  { key: "date", label: "Data" },
-  { key: "description", label: "Descrição" },
-  { key: "amount", label: "Valor com sinal" },
-  { key: "debit", label: "Débito" },
-  { key: "credit", label: "Crédito" },
-  { key: "direction", label: "Indicador de débito ou crédito" },
-  { key: "detail", label: "Detalhe" },
-  { key: "balance", label: "Saldo após o lançamento" },
-  { key: "externalId", label: "ID bancário da transação" },
-  { key: "category", label: "Categoria ou etiqueta" },
-];
+const columnKeys = [
+  "date",
+  "description",
+  "amount",
+  "debit",
+  "credit",
+  "direction",
+  "detail",
+  "balance",
+  "externalId",
+  "category",
+] as const satisfies readonly (keyof CsvMapping)[];
 
 export function ImportMapping({
   options,
@@ -32,22 +33,25 @@ export function ImportMapping({
   onChange: (changes: Partial<CsvOptions>) => void;
   onStructure: (delimiter: CsvInspection["delimiter"], headerRow?: number) => boolean;
 }) {
+  const t = useTranslations("statementImport.mapping");
   const mapping = { ...inspection.mapping, ...options.mapping };
+  const delimiterOptions = delimiters.map(({ value, key }) => ({ value, label: t(`delimiters.${key}`) }));
+  const detect = { value: "auto", label: t("detect") };
   return (
     <details className="rounded-field border border-border">
       <summary className="cursor-pointer rounded-field px-3.5 py-3 text-sm font-bold text-text outline-none marker:text-accent-soft-text hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent">
-        Mapear colunas do CSV
+        {t("title")}
       </summary>
       <div className="grid gap-4 border-t border-border px-3.5 py-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <ImportField label="Separador">
+          <ImportField label={t("delimiter")}>
             <ImportSelect
               value={inspection.delimiter}
               options={delimiterOptions}
               onValueChange={(value) => onStructure(value as CsvInspection["delimiter"])}
             />
           </ImportField>
-          <ImportField label="Linha do cabeçalho">
+          <ImportField label={t("headerRow")}>
             <ImportInput
               key={inspection.delimiter + inspection.headerRow}
               type="number"
@@ -69,56 +73,53 @@ export function ImportMapping({
               }}
             />
           </ImportField>
-          <ImportField label="Formato da data">
+          <ImportField label={t("dateFormat")}>
             <ImportSelect
               value={options.dateFormat ?? "auto"}
               options={[
-                { value: "auto", label: "Detectar pelo CSV" },
-                { value: "dmy", label: "Dia / mês / ano" },
-                { value: "mdy", label: "Mês / dia / ano" },
-                { value: "ymd", label: "Ano / mês / dia" },
+                detect,
+                { value: "dmy", label: t("dateFormats.dmy") },
+                { value: "mdy", label: t("dateFormats.mdy") },
+                { value: "ymd", label: t("dateFormats.ymd") },
               ]}
               onValueChange={(value) => onChange({ dateFormat: value as CsvOptions["dateFormat"] })}
             />
           </ImportField>
-          <ImportField label="Separador decimal">
+          <ImportField label={t("decimalSeparator")}>
             <ImportSelect
               value={options.amountFormat ?? "auto"}
               options={[
-                { value: "auto", label: "Detectar pelo CSV" },
-                { value: "decimal-comma", label: "Vírgula (1.234,56)" },
-                { value: "decimal-point", label: "Ponto (1,234.56)" },
+                detect,
+                { value: "decimal-comma", label: t("amountFormats.comma") },
+                { value: "decimal-point", label: t("amountFormats.point") },
               ]}
               onValueChange={(value) => onChange({ amountFormat: value as CsvOptions["amountFormat"] })}
             />
           </ImportField>
-          <ImportField label="Ordem dos lançamentos">
+          <ImportField label={t("order")}>
             <ImportSelect
               value={options.order ?? "auto"}
               options={[
-                { value: "auto", label: "Detectar pelo CSV" },
-                { value: "oldest-first", label: "Mais antigos primeiro" },
-                { value: "newest-first", label: "Mais recentes primeiro" },
+                detect,
+                { value: "oldest-first", label: t("orders.oldestFirst") },
+                { value: "newest-first", label: t("orders.newestFirst") },
               ]}
               onValueChange={(value) => onChange({ order: value as CsvOptions["order"] })}
             />
           </ImportField>
         </div>
         <div className="border-t border-border pt-3">
-          <p className="mb-3 text-xs text-muted">
-            Associe as colunas de data, descrição e valor. Se o CSV tiver colunas separadas para débito e crédito, deixe
-            o valor com sinal sem coluna. Use o ID bancário se ele for o mesmo em diferentes exportações.
-          </p>
+          <p className="mb-3 text-xs text-muted">{t("help")}</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            {columnFields.map(({ key, label }) => (
-              <ImportField key={key} label={label}>
+            {columnKeys.map((key) => (
+              <ImportField key={key} label={t(`columns.${key}`)}>
                 <ImportSelect
                   value={String(mapping[key] ?? "")}
                   options={[
-                    { value: "", label: "Sem coluna" },
+                    { value: "", label: t("noColumn") },
                     ...inspection.headers.map((heading, index) => ({
                       value: String(index),
-                      label: `${heading || "Coluna sem nome"} (${index + 1})`,
+                      label: `${heading || t("unnamedColumn")} (${index + 1})`,
                     })),
                   ]}
                   onValueChange={(value) =>

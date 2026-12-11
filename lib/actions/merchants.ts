@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { loadMerchantCandidates, merchantSelect, toMerchantDTO, visibleMerchants } from "@/lib/merchants/data";
 import { guessMerchant, searchMerchantRank } from "@/lib/merchants/match";
 import {
@@ -53,30 +54,32 @@ export interface MerchantInput {
   image?: string | null;
 }
 
-function parseImage(dataUrl: string | null | undefined) {
+async function parseImage(dataUrl: string | null | undefined) {
+  const t = await getTranslations("merchants.errors");
   if (dataUrl == null) return undefined;
   if (dataUrl === "") return null;
   const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!match || !(MERCHANT_IMAGE_TYPES as readonly string[]).includes(match[1])) {
-    throw new Error("Use uma imagem PNG, JPG ou WebP.");
+    throw new Error(t("invalidImageType"));
   }
   const bytes = Buffer.from(match[2], "base64");
-  if (bytes.length > MERCHANT_IMAGE_MAX_BYTES) throw new Error("A imagem precisa ter até 200 KB.");
+  if (bytes.length > MERCHANT_IMAGE_MAX_BYTES) throw new Error(t("imageTooBig"));
   return { bytes, type: match[1] };
 }
 
-function parseName(value: string) {
+async function parseName(value: string) {
   const name = value.trim().replace(/\s+/g, " ");
-  if (!name || name.length > 60) throw new Error("O nome da empresa deve ter entre 1 e 60 caracteres.");
+  if (!name || name.length > 60) throw new Error((await getTranslations("merchants.errors"))("invalidName"));
   return name;
 }
 
 export async function createMerchant(input: MerchantInput): Promise<MerchantDTO> {
   const user = await requireUser();
-  const name = parseName(input.name);
-  const image = parseImage(input.image);
+  const t = await getTranslations("merchants.errors");
+  const name = await parseName(input.name);
+  const image = await parseImage(input.image);
   const count = await prisma.merchant.count({ where: { userId: user.id } });
-  if (count >= 500) throw new Error("Você chegou ao limite de 500 empresas.");
+  if (count >= 500) throw new Error(t("limit"));
   const row = await prisma.merchant.create({
     data: {
       userId: user.id,
@@ -92,10 +95,11 @@ export async function createMerchant(input: MerchantInput): Promise<MerchantDTO>
 
 export async function updateMerchant(id: string, input: MerchantInput): Promise<MerchantDTO> {
   const user = await requireUser();
-  const name = parseName(input.name);
-  const image = parseImage(input.image);
+  const t = await getTranslations("merchants.errors");
+  const name = await parseName(input.name);
+  const image = await parseImage(input.image);
   const own = await prisma.merchant.findFirst({ where: { id, userId: user.id }, select: { id: true } });
-  if (!own) throw new Error("Só dá para editar empresas que você criou.");
+  if (!own) throw new Error(t("notOwner"));
   const row = await prisma.merchant.update({
     where: { id },
     data: {
@@ -116,6 +120,6 @@ export async function updateMerchant(id: string, input: MerchantInput): Promise<
 export async function deleteMerchant(id: string) {
   const user = await requireUser();
   const { count } = await prisma.merchant.deleteMany({ where: { id, userId: user.id } });
-  if (count === 0) throw new Error("Empresa não encontrada.");
+  if (count === 0) throw new Error((await getTranslations("merchants.errors"))("notFound"));
   revalidatePath("/", "layout");
 }

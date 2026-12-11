@@ -1,7 +1,8 @@
+import { getTranslations } from "next-intl/server";
+import type { Locale } from "@/i18n/config";
+import { monthName } from "@/lib/dates";
 import type { CategoryTrend, MonthFlow, ReportData, ReportPeriodKey } from "@/lib/report-types";
 import { prisma } from "@/lib/prisma";
-
-const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
 interface YearMonth {
   y: number;
@@ -25,8 +26,10 @@ function monthsFor(period: ReportPeriodKey, ref: Date): YearMonth[] {
   return list;
 }
 
-function monthLabel({ y, m }: YearMonth, withYear = false) {
-  return withYear ? `${MONTHS[m]} de ${y}` : MONTHS[m];
+function monthLabel({ y, m }: YearMonth, locale: Locale, withYear = false) {
+  const name = monthName(m, locale, "short");
+  if (!withYear) return name;
+  return locale === "en-US" ? `${name} ${y}` : `${name} de ${y}`;
 }
 
 function rangeOf({ y, m }: YearMonth) {
@@ -47,7 +50,8 @@ async function categorySpend(userId: string, ym: YearMonth) {
   return map;
 }
 
-export async function getReport(userId: string, period: ReportPeriodKey): Promise<ReportData> {
+export async function getReport(userId: string, period: ReportPeriodKey, locale: Locale): Promise<ReportData> {
+  const t = await getTranslations({ locale, namespace: "reports.data" });
   const months = monthsFor(period, new Date());
   const first = months[0];
   const last = months[months.length - 1];
@@ -72,7 +76,7 @@ export async function getReport(userId: string, period: ReportPeriodKey): Promis
 
   const flow: MonthFlow[] = months.map((ym) => {
     const bucket = buckets.get(`${ym.y}-${ym.m}`)!;
-    return { m: monthLabel(ym), income: bucket.income, expense: bucket.expense };
+    return { m: monthLabel(ym, locale), income: bucket.income, expense: bucket.expense };
   });
 
   const totalIncome = flow.reduce((s, x) => s + x.income, 0);
@@ -96,7 +100,7 @@ export async function getReport(userId: string, period: ReportPeriodKey): Promis
 
   const categories: CategoryTrend[] = [...refSpend.entries()]
     .map(([id, value]) => ({
-      name: id === "—" ? "Sem categoria" : (nameById.get(id) ?? "Sem categoria"),
+      name: id === "—" ? t("uncategorized") : (nameById.get(id) ?? t("uncategorized")),
       value,
       prev: prevSpend.get(id) ?? 0,
     }))
@@ -106,8 +110,16 @@ export async function getReport(userId: string, period: ReportPeriodKey): Promis
 
   const periodLabel =
     first.y === last.y
-      ? `${monthLabel(first)} – ${monthLabel(last)} de ${last.y}`
-      : `${monthLabel(first, true)} – ${monthLabel(last, true)}`;
+      ? t("periodSameYear", { start: monthLabel(first, locale), end: monthLabel(last, locale), year: last.y })
+      : `${monthLabel(first, locale, true)} – ${monthLabel(last, locale, true)}`;
 
-  return { periodLabel, flow, avgIncome, avgExpense, saveRate, categories, refMonthLabel: monthLabel(last, true) };
+  return {
+    periodLabel,
+    flow,
+    avgIncome,
+    avgExpense,
+    saveRate,
+    categories,
+    refMonthLabel: monthLabel(last, locale, true),
+  };
 }

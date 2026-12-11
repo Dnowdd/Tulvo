@@ -3,13 +3,24 @@ import type { CsvIssue, CsvRow } from "./statement-csv";
 export const MAX_STATEMENT_BYTES = 512 * 1024;
 export const MAX_STATEMENT_ROWS = 1500;
 
+export type ImportReason =
+  | { code: "sameDateAndAmount" }
+  | { code: "sameAmountDaysApart"; days: number }
+  | { code: "similarDescription" }
+  | { code: "linkedElsewhere" }
+  | { code: "consecutive"; count: number }
+  | { code: "oppositeSameDate" }
+  | { code: "oppositeDaysApart"; days: number }
+  | { code: "onlyEntryForDateAmount" }
+  | { code: "anotherPossibleMatch" };
+
 export interface ImportCandidate {
   id: string;
   accountId: string;
   date: string;
   description: string;
   confidence: number;
-  reason: string;
+  reasons: ImportReason[];
   categoryId: string | null;
   isTransfer: boolean;
 }

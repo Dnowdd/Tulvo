@@ -49,9 +49,44 @@ export interface CsvRow {
   category: string | null;
 }
 
+export type CsvIssueCode =
+  | "malformedRow"
+  | "invalidDate"
+  | "missingDescription"
+  | "invalidAmount"
+  | "invalidBalance"
+  | "idTooLong"
+  | "idConflict"
+  | "idRepeated";
+
 export interface CsvIssue {
   line: number;
-  message: string;
+  code: CsvIssueCode;
+}
+
+export type CsvErrorCode =
+  | "invalidText"
+  | "notCsv"
+  | "headerNotFound"
+  | "invalidOptions"
+  | "invalidDelimiter"
+  | "invalidHeaderRow"
+  | "invalidDateFormat"
+  | "invalidAmountFormat"
+  | "invalidOrder"
+  | "invalidMapping"
+  | "missingMappedColumns"
+  | "mapDateDescription"
+  | "mapAmount"
+  | "mapAmountExclusive";
+
+export class CsvError extends Error {
+  code: CsvErrorCode;
+
+  constructor(code: CsvErrorCode) {
+    super(code);
+    this.code = code;
+  }
 }
 
 interface CsvRecord {
@@ -150,10 +185,10 @@ function decodeFile(bytes: Uint8Array): string {
   try {
     text = new TextDecoder(encoding, { fatal: true }).decode(bytes);
   } catch {
-    if (encoding !== "utf-8") throw new Error("O CSV contém texto inválido.");
+    if (encoding !== "utf-8") throw new CsvError("invalidText");
     text = new TextDecoder("windows-1252").decode(bytes);
   }
-  if (text.includes("\0")) throw new Error("Selecione um arquivo CSV.");
+  if (text.includes("\0")) throw new CsvError("notCsv");
   return text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
 }
 
@@ -265,7 +300,7 @@ function inspectRecords(text: string, delimiter?: CsvDelimiter, headerRow?: numb
       };
     }
   }
-  if (!best) throw new Error("Confira o separador e a linha do cabeçalho do CSV.");
+  if (!best) throw new CsvError("headerNotFound");
   return best;
 }
 
@@ -275,23 +310,21 @@ export function inspectStatementCsv(bytes: Uint8Array, delimiter?: CsvDelimiter,
 }
 
 function validateOptions(options: CsvOptions) {
-  if (!options || typeof options !== "object" || Array.isArray(options))
-    throw new Error("As opções do CSV são inválidas.");
+  if (!options || typeof options !== "object" || Array.isArray(options)) throw new CsvError("invalidOptions");
   if (options.delimiter !== undefined && !delimiters.includes(options.delimiter))
-    throw new Error("Escolha um separador compatível com o CSV.");
+    throw new CsvError("invalidDelimiter");
   if (options.headerRow !== undefined && (!Number.isSafeInteger(options.headerRow) || options.headerRow < 1))
-    throw new Error("Informe uma linha de cabeçalho válida.");
+    throw new CsvError("invalidHeaderRow");
   if (options.dateFormat !== undefined && !dateFormats.includes(options.dateFormat))
-    throw new Error("Escolha um formato de data compatível.");
+    throw new CsvError("invalidDateFormat");
   if (options.amountFormat !== undefined && !amountFormats.includes(options.amountFormat))
-    throw new Error("Escolha um formato de valor compatível.");
-  if (options.order !== undefined && !orders.includes(options.order))
-    throw new Error("Escolha a ordem dos lançamentos no extrato.");
+    throw new CsvError("invalidAmountFormat");
+  if (options.order !== undefined && !orders.includes(options.order)) throw new CsvError("invalidOrder");
   if (
     options.mapping !== undefined &&
     (!options.mapping || typeof options.mapping !== "object" || Array.isArray(options.mapping))
   ) {
-    throw new Error("Confira o mapeamento das colunas do CSV.");
+    throw new CsvError("invalidMapping");
   }
 }
 
@@ -299,14 +332,12 @@ function validateMapping(mapping: CsvMapping, width: number) {
   for (const column of columns) {
     const index = mapping[column];
     if (index == null) continue;
-    if (!Number.isSafeInteger(index) || index < 0 || index >= width)
-      throw new Error("Uma ou mais colunas mapeadas estão ausentes no CSV.");
+    if (!Number.isSafeInteger(index) || index < 0 || index >= width) throw new CsvError("missingMappedColumns");
   }
-  if (mapping.date == null || mapping.description == null) throw new Error("Mapeie as colunas de data e descrição.");
-  if (mapping.amount == null && mapping.debit == null && mapping.credit == null)
-    throw new Error("Mapeie a coluna de valor ou as colunas de débito e crédito.");
+  if (mapping.date == null || mapping.description == null) throw new CsvError("mapDateDescription");
+  if (mapping.amount == null && mapping.debit == null && mapping.credit == null) throw new CsvError("mapAmount");
   if (mapping.amount != null && (mapping.debit != null || mapping.credit != null))
-    throw new Error("Escolha entre uma única coluna de valor ou colunas separadas de débito e crédito.");
+    throw new CsvError("mapAmountExclusive");
 }
 
 function parseDateValue(value: string, format: Exclude<CsvDateFormat, "auto">): string | null {
@@ -461,17 +492,15 @@ export function parseStatementCsv(
 
   for (const record of data) {
     const get = (column: CsvColumn) => value(record, column);
-    const issue = (message: string) => issues.push({ line: record.line, message });
+    const issue = (code: CsvIssueCode) => issues.push({ line: record.line, code });
     if (record.malformed || record.cells.length !== inspection.headers.length) {
-      issue("A linha tem aspas inválidas ou um número de colunas diferente do cabeçalho.");
+      issue("malformedRow");
       continue;
     }
     const date = readDate(get("date"), dateFormat, explicitDateFormat);
     const description = get("description");
     if (!date || !description) {
-      issue(
-        !date ? "A data está ausente, inválida ou ambígua. Confira o formato de data." : "A descrição está ausente.",
-      );
+      issue(!date ? "invalidDate" : "missingDescription");
       continue;
     }
     let amountCents = parseMoney(get("amount"), amountFormat);
@@ -488,12 +517,12 @@ export function parseStatementCsv(
           : null;
     }
     if (amountCents === null || amountCents === 0) {
-      issue("O valor do lançamento está ausente, zerado, inválido ou ambíguo. Confira o formato de valor.");
+      issue("invalidAmount");
       continue;
     }
     const balanceCents = get("balance") ? parseMoney(get("balance"), amountFormat) : null;
     if (get("balance") && balanceCents === null) {
-      issue("O saldo do lançamento é inválido.");
+      issue("invalidBalance");
       continue;
     }
     rows.push({

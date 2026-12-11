@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { motion, useDragControls } from "motion/react";
 import { Icon } from "@/components/ui/Icon";
 import { iconBtn } from "@/lib/ui";
@@ -31,6 +32,7 @@ export function Modal({
   busy = false,
   role = "dialog",
 }: ModalProps) {
+  const t = useTranslations("shell.modal");
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -169,7 +171,7 @@ export function Modal({
             className={`${iconBtn} size-9 shrink-0 disabled:cursor-wait disabled:opacity-50`}
             onClick={requestClose}
             disabled={busy}
-            aria-label="Fechar diálogo"
+            aria-label={t("close")}
           >
             <Icon name="close" size={16} />
           </button>

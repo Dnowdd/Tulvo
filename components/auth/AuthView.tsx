@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   AuthError,
   AuthHeading,
@@ -23,42 +24,24 @@ import { field, fieldLabel, inputWrap } from "@/lib/ui";
 export type AuthMode = "login" | "signup" | "forgot";
 type Sent = { kind: "verify" | "reset"; email: string } | null;
 
-const ERROR_MESSAGES: Record<string, string> = {
-  INVALID_EMAIL_OR_PASSWORD: "E-mail ou senha incorretos. Confira e tente de novo.",
-  DEMO_ACCOUNT: "Isso não está disponível na conta de demonstração.",
-  USER_ALREADY_EXISTS: "Já existe uma conta com esse e-mail. Tente entrar.",
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Já existe uma conta com esse e-mail. Tente entrar.",
-  INVALID_EMAIL: "Esse e-mail não parece válido.",
-  PASSWORD_TOO_SHORT: "A senha precisa ter pelo menos 8 caracteres.",
-  PASSWORD_TOO_LONG: "A senha pode ter no máximo 128 caracteres.",
-};
+const ERROR_KEYS = {
+  INVALID_EMAIL_OR_PASSWORD: "invalidCredentials",
+  DEMO_ACCOUNT: "demoAccount",
+  USER_ALREADY_EXISTS: "userExists",
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "userExists",
+  INVALID_EMAIL: "invalidEmail",
+  PASSWORD_TOO_SHORT: "passwordTooShort",
+  PASSWORD_TOO_LONG: "passwordTooLong",
+} as const;
 
-export function translateAuthError(error: { code?: string; message?: string; status?: number }) {
-  if (error.status === 429) return "Muitas tentativas seguidas. Espere um pouco e tente de novo.";
-  if (error.code && ERROR_MESSAGES[error.code]) return ERROR_MESSAGES[error.code];
-  return "Algo deu errado. Tente novamente em instantes.";
+export function useTranslateAuthError() {
+  const t = useTranslations("auth.errors");
+  return (error: { code?: string; message?: string; status?: number }) => {
+    if (error.status === 429) return t("tooManyRequests");
+    if (error.code && error.code in ERROR_KEYS) return t(ERROR_KEYS[error.code as keyof typeof ERROR_KEYS]);
+    return t("generic");
+  };
 }
-
-const copy: Record<AuthMode, { title: string; subtitle: string; submit: string; pending: string }> = {
-  login: {
-    title: "Bem-vindo de volta",
-    subtitle: "Entre para ver o panorama do seu patrimônio.",
-    submit: "Entrar",
-    pending: "Entrando…",
-  },
-  signup: {
-    title: "Crie sua conta",
-    subtitle: "Leva menos de um minuto. Sem cartão, sem pegadinha.",
-    submit: "Criar conta grátis",
-    pending: "Criando conta…",
-  },
-  forgot: {
-    title: "Esqueceu a senha?",
-    subtitle: "Informe seu e-mail e enviaremos um link para você criar uma nova.",
-    submit: "Enviar link",
-    pending: "Enviando…",
-  },
-};
 
 export function AuthView({
   next,
@@ -70,6 +53,8 @@ export function AuthView({
   demo?: boolean;
 }) {
   const router = useRouter();
+  const t = useTranslations("auth");
+  const translateAuthError = useTranslateAuthError();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -92,11 +77,11 @@ export function AuthView({
     setError(null);
 
     if (mode === "signup" && name.trim().length < 2) {
-      setError("Conta nova precisa de um nome (pelo menos 2 letras).");
+      setError(t("validation.nameTooShort"));
       return;
     }
     if (mode !== "forgot" && password.length < 8) {
-      setError("A senha precisa ter pelo menos 8 caracteres.");
+      setError(t("errors.passwordTooShort"));
       return;
     }
 
@@ -157,14 +142,7 @@ export function AuthView({
   if (sent) {
     return (
       <AuthShell>
-        <AuthHeading
-          title={sent.kind === "verify" ? "Confirme seu e-mail" : "Confira seu e-mail"}
-          subtitle={
-            sent.kind === "verify"
-              ? "Sua conta está quase pronta. Clique no link que enviamos para ativá-la."
-              : "Se existir uma conta com esse e-mail, você vai receber um link para criar uma nova senha."
-          }
-        />
+        <AuthHeading title={t(`sent.${sent.kind}.title`)} subtitle={t(`sent.${sent.kind}.subtitle`)} />
         <MailNotice email={sent.email}>
           <button
             type="button"
@@ -173,24 +151,22 @@ export function AuthView({
             disabled={pending || resent}
           >
             {pending && <Spinner />}
-            {resent ? "Link reenviado" : "Reenviar link"}
+            {resent ? t("sent.resent") : t("sent.resend")}
           </button>
         </MailNotice>
         {error && <AuthError>{error}</AuthError>}
         <div className="text-center text-[13px] text-faint">
           <button type="button" className={authLink} onClick={() => switchMode("login")}>
-            Voltar para o login
+            {t("sent.backToLogin")}
           </button>
         </div>
       </AuthShell>
     );
   }
 
-  const text = copy[mode];
-
   return (
     <AuthShell>
-      <AuthHeading title={text.title} subtitle={text.subtitle} />
+      <AuthHeading title={t(`modes.${mode}.title`)} subtitle={t(`modes.${mode}.subtitle`)} />
 
       {mode !== "forgot" && (
         <div className="grid grid-cols-2 gap-1 rounded-full bg-surface-2 p-1" role="tablist">
@@ -212,7 +188,7 @@ export function AuthView({
                   transition={{ type: "spring", stiffness: 500, damping: 38 }}
                 />
               )}
-              <span className="relative">{item === "login" ? "Entrar" : "Criar conta"}</span>
+              <span className="relative">{t(`tabs.${item}`)}</span>
             </button>
           ))}
         </div>
@@ -222,7 +198,7 @@ export function AuthView({
         {mode === "signup" && (
           <div className={field}>
             <label className={fieldLabel} htmlFor="auth-name">
-              <span className="whitespace-nowrap">Nome</span>
+              <span className="whitespace-nowrap">{t("fields.name")}</span>
             </label>
             <div className={inputWrap}>
               <input
@@ -231,7 +207,7 @@ export function AuthView({
                 name="name"
                 required
                 maxLength={80}
-                placeholder="Como podemos te chamar?"
+                placeholder={t("fields.namePlaceholder")}
                 autoComplete="name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
@@ -245,11 +221,11 @@ export function AuthView({
         {mode !== "forgot" && (
           <PasswordField
             id="auth-password"
-            label="Senha"
+            label={t("fields.password")}
             value={password}
             onChange={setPassword}
             autoComplete={mode === "login" ? "current-password" : "new-password"}
-            placeholder={mode === "signup" ? "Mínimo de 8 caracteres" : "Sua senha"}
+            placeholder={mode === "signup" ? t("fields.passwordPlaceholderNew") : t("fields.passwordPlaceholderLogin")}
             action={
               mode === "login" && (
                 <button
@@ -257,7 +233,7 @@ export function AuthView({
                   className="cursor-pointer bg-transparent p-0 text-[12.5px] font-semibold text-accent-soft-text hover:underline"
                   onClick={() => switchMode("forgot")}
                 >
-                  Esqueci minha senha
+                  {t("fields.forgotPassword")}
                 </button>
               )
             }
@@ -268,20 +244,23 @@ export function AuthView({
 
         <button className={authSubmit} type="submit" disabled={pending}>
           {pending && <Spinner />}
-          {pending ? text.pending : text.submit}
+          {pending ? t(`modes.${mode}.pending`) : t(`modes.${mode}.submit`)}
         </button>
 
         {mode === "signup" && (
           <p className="text-center text-xs leading-relaxed text-faint">
-            Ao criar a conta, você concorda com os{" "}
-            <Link href="/termos" className="font-semibold text-muted underline hover:text-text">
-              Termos de uso
-            </Link>{" "}
-            e a{" "}
-            <Link href="/privacidade" className="font-semibold text-muted underline hover:text-text">
-              Política de privacidade
-            </Link>
-            .
+            {t.rich("legal", {
+              terms: (chunks) => (
+                <Link href="/termos" className="font-semibold text-muted underline hover:text-text">
+                  {chunks}
+                </Link>
+              ),
+              privacy: (chunks) => (
+                <Link href="/privacidade" className="font-semibold text-muted underline hover:text-text">
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
         )}
       </form>
@@ -291,25 +270,25 @@ export function AuthView({
       <div className="text-center text-[13px] leading-relaxed text-faint">
         {mode === "login" && (
           <>
-            Ainda não tem conta?{" "}
+            {t("switch.noAccount")}{" "}
             <button type="button" className={authLink} onClick={() => switchMode("signup")}>
-              Crie uma grátis
+              {t("switch.createFree")}
             </button>
           </>
         )}
         {mode === "signup" && (
           <>
-            Já tem conta?{" "}
+            {t("switch.hasAccount")}{" "}
             <button type="button" className={authLink} onClick={() => switchMode("login")}>
-              Entre por aqui
+              {t("switch.signIn")}
             </button>
           </>
         )}
         {mode === "forgot" && (
           <>
-            Lembrou a senha?{" "}
+            {t("switch.remembered")}{" "}
             <button type="button" className={authLink} onClick={() => switchMode("login")}>
-              Voltar para o login
+              {t("switch.backToLogin")}
             </button>
           </>
         )}

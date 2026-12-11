@@ -1,4 +1,8 @@
+import type { useTranslations } from "next-intl";
+import type { Locale } from "@/i18n/config";
 import type { ReportData, ReportPeriodKey } from "@/lib/report-types";
+
+export type ReportPdfTranslator = ReturnType<typeof useTranslations<"reports.pdf">>;
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -18,7 +22,12 @@ interface Column {
   color?: (row: string[]) => [number, number, number];
 }
 
-export async function exportReportPdf(data: ReportData, period: ReportPeriodKey) {
+export async function exportReportPdf(
+  data: ReportData,
+  period: ReportPeriodKey,
+  locale: Locale,
+  t: ReportPdfTranslator,
+) {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const W = doc.internal.pageSize.getWidth();
@@ -29,7 +38,7 @@ export async function exportReportPdf(data: ReportData, period: ReportPeriodKey)
   doc.setFont("helvetica", "bold");
   doc.setFontSize(19);
   doc.setTextColor(...INK);
-  doc.text("Relatório financeiro", M, y);
+  doc.text(t("title"), M, y);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(11);
@@ -39,9 +48,9 @@ export async function exportReportPdf(data: ReportData, period: ReportPeriodKey)
 
   y += 26;
   const stats: { label: string; value: string; color: [number, number, number] }[] = [
-    { label: "Receita média / mês", value: brl(data.avgIncome), color: POS },
-    { label: "Despesa média / mês", value: brl(data.avgExpense), color: NEG },
-    { label: "Taxa de poupança", value: `${data.saveRate.toFixed(0)}%`, color: ACCENT },
+    { label: t("avgIncome"), value: brl(data.avgIncome), color: POS },
+    { label: t("avgExpense"), value: brl(data.avgExpense), color: NEG },
+    { label: t("saveRate"), value: `${data.saveRate.toFixed(0)}%`, color: ACCENT },
   ];
   const gap = 12;
   const boxW = (innerW - gap * 2) / 3;
@@ -110,23 +119,28 @@ export async function exportReportPdf(data: ReportData, period: ReportPeriodKey)
   };
 
   const flowCols: Column[] = [
-    { label: "Mês", width: innerW * 0.28 },
-    { label: "Receitas", width: innerW * 0.24, align: "right", color: () => POS },
-    { label: "Despesas", width: innerW * 0.24, align: "right", color: () => NEG },
-    { label: "Saldo", width: innerW * 0.24, align: "right", color: (row) => (row[4] === "neg" ? NEG : INK) },
+    { label: t("columns.month"), width: innerW * 0.28 },
+    { label: t("columns.income"), width: innerW * 0.24, align: "right", color: () => POS },
+    { label: t("columns.expense"), width: innerW * 0.24, align: "right", color: () => NEG },
+    {
+      label: t("columns.balance"),
+      width: innerW * 0.24,
+      align: "right",
+      color: (row) => (row[4] === "neg" ? NEG : INK),
+    },
   ];
   const flowRows = data.flow.map((f) => {
     const net = f.income - f.expense;
     return [f.m, brl(f.income), brl(f.expense), brl(net), net < 0 ? "neg" : "pos"];
   });
-  drawTable("Fluxo de caixa", flowCols, flowRows);
+  drawTable(t("cashflow"), flowCols, flowRows);
 
   if (data.categories.length > 0) {
     const catCols: Column[] = [
-      { label: "Categoria", width: innerW * 0.5 },
-      { label: "Gasto", width: innerW * 0.25, align: "right" },
+      { label: t("columns.category"), width: innerW * 0.5 },
+      { label: t("columns.spent"), width: innerW * 0.25, align: "right" },
       {
-        label: "vs mês anterior",
+        label: t("columns.vsPrevious"),
         width: innerW * 0.25,
         align: "right",
         color: (row) => (row[3] === "up" ? NEG : row[3] === "down" ? POS : FAINT),
@@ -138,14 +152,14 @@ export async function exportReportPdf(data: ReportData, period: ReportPeriodKey)
       const dir = delta == null || Math.abs(delta) < 0.5 ? "flat" : delta > 0 ? "up" : "down";
       return [c.name, brl(c.value), tag, dir];
     });
-    drawTable(`Categorias · ${data.refMonthLabel}`, catCols, catRows);
+    drawTable(t("categories", { month: data.refMonthLabel }), catCols, catRows);
   }
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(...FAINT);
-  const stamp = new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
-  doc.text(`Gerado em ${stamp} · Tulvo`, M, doc.internal.pageSize.getHeight() - 32);
+  const stamp = new Date().toLocaleDateString(locale, { day: "2-digit", month: "long", year: "numeric" });
+  doc.text(t("generatedOn", { date: stamp }), M, doc.internal.pageSize.getHeight() - 32);
 
   doc.save(`relatorio-${period}.pdf`);
 }

@@ -1,0 +1,61 @@
+{
+  "meta": {
+    "title": "My account"
+  },
+  "header": {
+    "title": "My account",
+    "memberSince": "Member since {since}"
+  },
+  "demo": {
+    "title": "Demo account",
+    "description": "Profile, password and deletion are locked here.",
+    "body": "This account is shared and uses fictional data. To keep your own finances, create a free account."
+  },
+  "profile": {
+    "title": "Profile",
+    "description": "How you appear in the app.",
+    "name": "Name",
+    "email": "Email",
+    "nameTooShort": "The name must be at least 2 letters.",
+    "updated": "Name updated."
+  },
+  "security": {
+    "title": "Security",
+    "description": "Change your password. Sessions open on other devices will be signed out.",
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "submit": "Change password",
+    "newTooShort": "The new password must be at least 8 characters.",
+    "mismatch": "The passwords don't match.",
+    "wrongCurrent": "The current password is incorrect.",
+    "changed": "Password changed. We signed you out of other devices."
+  },
+  "ai": {
+    "title": "Artificial intelligence",
+    "description": "Log expenses by typing a sentence, categorize statements and chat about your finances."
+  },
+  "pluggy": {
+    "title": "Meu Pluggy",
+    "description": "Pull transactions from your banks through Open Finance, no CSV download. Personal use only."
+  },
+  "merchants": {
+    "title": "Companies",
+    "description": "The companies you added, with name and logo. They show up in the company select."
+  },
+  "data": {
+    "title": "Your data",
+    "description": "Download a full copy of everything you've added, as JSON. It's your right under LGPD.",
+    "download": "Download my data"
+  },
+  "delete": {
+    "title": "Delete account",
+    "description": "Permanently removes your account and all your data.",
+    "trigger": "Delete my account",
+    "body": "This <b>permanently</b> deletes your account and all your data: accounts, transactions, cards, investments, goals, savings boxes and subscriptions. This can't be undone.",
+    "password": "Your password",
+    "confirmWord": "DELETE",
+    "confirmLabel": "Type {word} to confirm",
+    "wrongPassword": "Incorrect password."
+  }
+}

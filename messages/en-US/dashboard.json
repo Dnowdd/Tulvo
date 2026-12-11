@@ -1,0 +1,123 @@
+{
+  "header": {
+    "greeting": "Hi, {name}",
+    "importStatement": "Import statement"
+  },
+  "uncategorized": "Uncategorized",
+  "accounts": {
+    "title": "Accounts",
+    "viewAll": "View all",
+    "empty": "No accounts yet",
+    "summary": "across {count, plural, =1 {# account} other {# accounts}}",
+    "add": "Add account"
+  },
+  "cards": {
+    "title": "Cards",
+    "manage": "Manage",
+    "empty": "No cards yet",
+    "add": "Add card",
+    "openInvoices": "in open bills",
+    "dueDay": "day {day}",
+    "ofLimit": "of {limit}"
+  },
+  "categories": {
+    "title": "Spending by category",
+    "reports": "Reports",
+    "empty": "No categorized spending this month yet",
+    "monthSpend": "Spent this month"
+  },
+  "debts": {
+    "title": "Debts",
+    "action": "Debts",
+    "empty": "Nothing to receive or pay",
+    "register": "Add a debt",
+    "toReceive": "To receive",
+    "toPay": "To pay",
+    "net": "Net balance",
+    "overdue": "Overdue"
+  },
+  "recent": {
+    "title": "Latest transactions",
+    "action": "View statement",
+    "empty": "No transactions yet. Add your first one with the Add button."
+  },
+  "investments": {
+    "title": "Investments",
+    "action": "Portfolio",
+    "empty": "Your portfolio is empty",
+    "add": "Add asset"
+  },
+  "goals": {
+    "title": "Goals and savings boxes",
+    "action": "Goals",
+    "empty": "No goals yet",
+    "create": "Create goal",
+    "done": "Completed",
+    "monthsLeft": "{count, plural, =1 {# month left} other {# months left}}",
+    "noContribution": "No contribution set",
+    "ofTarget": "of {target}",
+    "noGoals": "You haven't set any goals yet. Start with savings boxes.",
+    "savingsBoxes": "Savings boxes",
+    "reserves": "{count, plural, =1 {# reserve earning 100% of CDI} other {# reserves earning 100% of CDI}}"
+  },
+  "onboarding": {
+    "title": "Welcome, {name}! Let's build your overview.",
+    "progress": "{completed} of {total} steps done. It only takes a few minutes.",
+    "hide": "Hide",
+    "progressLabel": "Getting started progress",
+    "step": "Step {number}",
+    "steps": {
+      "account": {
+        "title": "Add your first account",
+        "description": "Checking, savings or wallet, with today's balance.",
+        "cta": "Add account"
+      },
+      "transactions": {
+        "title": "Bring in your transactions",
+        "description": "Import your bank statement as a CSV or add entries by hand.",
+        "cta": "Import statement"
+      },
+      "cards": {
+        "title": "Add your cards",
+        "description": "Track bills, limits and due dates.",
+        "cta": "Add card"
+      },
+      "goal": {
+        "title": "Set a goal",
+        "description": "Create a goal or a savings box to set money aside.",
+        "cta": "Create goal"
+      }
+    }
+  },
+  "netWorth": {
+    "title": "Total net worth",
+    "periods": {
+      "month": "Month",
+      "year": "Year",
+      "all": "All"
+    },
+    "captions": {
+      "month": "in the last 30 days",
+      "year": "in the last 12 months",
+      "all": "since the start"
+    },
+    "historyHint": "Your history builds up as you use the app",
+    "noChart": "Not enough history for the chart yet",
+    "splits": {
+      "accounts": "Accounts",
+      "savingsBoxes": "Savings boxes",
+      "investments": "Investments",
+      "cards": "Cards"
+    }
+  },
+  "month": {
+    "title": "Month summary",
+    "action": "Statement",
+    "overspent": "of spending above income this month",
+    "saved": "of income stayed with you this month",
+    "noIncome": "Add income to see how much is left",
+    "income": "Income",
+    "expense": "Expenses",
+    "free": "Free balance"
+  }
+}

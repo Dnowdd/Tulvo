@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { useTranslations } from "next-intl";
 import { Financiamento } from "@/components/calculators/Financiamento";
 import { JurosCompostos } from "@/components/calculators/JurosCompostos";
 import { ReservaIdeal } from "@/components/calculators/ReservaIdeal";
@@ -16,22 +17,31 @@ interface CalculadorasViewProps {
 }
 
 export function CalculadorasView({ emergencyReserve, simulations }: CalculadorasViewProps) {
+  const t = useTranslations("calculators.view");
   const byKind = (kind: SavedSimulationDTO["kind"]) => simulations.filter((s) => s.kind === kind);
-  const tools: { name: string; render: () => ReactNode }[] = [
-    { name: "Juros compostos", render: () => <JurosCompostos saved={byKind("juros")} /> },
-    { name: "Financiamento", render: () => <Financiamento saved={byKind("financiamento")} /> },
-    { name: "Reserva ideal", render: () => <ReservaIdeal reserve={emergencyReserve} saved={byKind("reserva")} /> },
+  const tools: { id: SavedSimulationDTO["kind"]; name: string; render: () => ReactNode }[] = [
+    { id: "juros", name: t("tabs.juros"), render: () => <JurosCompostos saved={byKind("juros")} /> },
+    {
+      id: "financiamento",
+      name: t("tabs.financiamento"),
+      render: () => <Financiamento saved={byKind("financiamento")} />,
+    },
+    {
+      id: "reserva",
+      name: t("tabs.reserva"),
+      render: () => <ReservaIdeal reserve={emergencyReserve} saved={byKind("reserva")} />,
+    },
   ];
-  const [tab, setTab] = useState(tools[0].name);
-  const active = tools.find((t) => t.name === tab) || tools[0];
+  const [tab, setTab] = useState<SavedSimulationDTO["kind"]>(tools[0].id);
+  const active = tools.find((tool) => tool.id === tab) || tools[0];
   return (
     <div className={page}>
-      <PageHeader title="Calculadoras" sub="Simule cenários antes de decidir" />
+      <PageHeader title={t("title")} sub={t("subtitle")} />
       <div className="flex">
         <Segmented
           size="md"
           value={tab}
-          options={tools.map((t) => ({ value: t.name, label: t.name }))}
+          options={tools.map((tool) => ({ value: tool.id, label: tool.name }))}
           onChange={setTab}
         />
       </div>

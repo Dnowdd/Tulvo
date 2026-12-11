@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { DividasView } from "@/components/views/DividasView";
 import { getBankAccounts } from "@/lib/bank-accounts";
 import { getDebts } from "@/lib/debts";
 import { requireUser } from "@/lib/session";
 
-export const metadata: Metadata = {
-  title: "Dívidas",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("debts");
+  return { title: t("meta.title") };
+}
 
 export default async function DividasPage() {
   const user = await requireUser();

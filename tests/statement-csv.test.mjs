@@ -79,8 +79,8 @@ test("maps custom columns and reads Windows-1252 and separate debit and credit v
 
 test("requires explicit instructions for ambiguous custom dates and grouped amounts", () => {
   const file = csv("Data;Descrição;Valor\n02/12/2026;Store;1.234\n");
-  assert.match(parseStatementCsv(file).issues[0].message, /data.*ambígua/i);
-  assert.match(parseStatementCsv(file, { dateFormat: "dmy" }).issues[0].message, /valor.*ambíguo/i);
+  assert.equal(parseStatementCsv(file).issues[0].code, "invalidDate");
+  assert.equal(parseStatementCsv(file, { dateFormat: "dmy" }).issues[0].code, "invalidAmount");
   const { rows, issues } = parseStatementCsv(file, { dateFormat: "dmy", amountFormat: "decimal-comma" });
   assert.deepEqual(issues, []);
   assert.equal(rows[0].date, "2026-12-02");
@@ -121,8 +121,8 @@ test("uses a directional amount column and recognizes chronological same-day bal
 
 test("validates options and keeps duplicate bank identifiers intact for reconciliation", () => {
   const file = csv("Date,Description,Amount,Transaction ID\n2026-12-01,First,10,Ab1\n2026-12-01,First,10,Ab1\n");
-  assert.throws(() => parseStatementCsv(file, { delimiter: ":" }), /separador/);
-  assert.throws(() => parseStatementCsv(file, { mapping: { amount: 9 } }), /colunas mapeadas/);
+  assert.throws(() => parseStatementCsv(file, { delimiter: ":" }), { code: "invalidDelimiter" });
+  assert.throws(() => parseStatementCsv(file, { mapping: { amount: 9 } }), { code: "missingMappedColumns" });
   assert.deepEqual(
     parseStatementCsv(file).rows.map((row) => row.externalId),
     ["Ab1", "Ab1"],

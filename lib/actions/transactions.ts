@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getLocale, getTranslations } from "next-intl/server";
 import { parseDay } from "@/lib/dates";
 import { incrementAccountBalances, transferEntries } from "@/lib/ledger-write";
 import { resolveMerchantId } from "@/lib/merchants/data";
@@ -25,26 +26,42 @@ export interface TransferInput {
   date: string;
 }
 
-function parseAmount(value: number) {
-  if (!Number.isFinite(value) || value <= 0 || value > 999_999_999) throw new Error("Valor inválido.");
+const getErrors = () => getTranslations("extrato.errors");
+type ErrorT = Awaited<ReturnType<typeof getErrors>>;
+
+function parseAmount(value: number, t: ErrorT) {
+  if (!Number.isFinite(value) || value <= 0 || value > 999_999_999) throw new Error(t("invalidAmount"));
   return Math.round(value * 100) / 100;
+}
+
+function parseDate(value: string, t: ErrorT) {
+  try {
+    return parseDay(value);
+  } catch {
+    throw new Error(t("invalidDate"));
+  }
+}
+
+function parseEntry(input: TransactionInput, t: ErrorT) {
+  const description = input.description.trim();
+  if (!description || description.length > 80) throw new Error(t("descriptionLength"));
+  if (input.kind !== "ENTRADA" && input.kind !== "SAIDA") throw new Error(t("invalidKind"));
+  const amount = parseAmount(input.amount, t);
+  const date = parseDate(input.date, t);
+  return { description, date, signed: input.kind === "ENTRADA" ? amount : -amount };
 }
 
 export async function createTransaction(input: TransactionInput) {
   const user = await requireUser();
-  const description = input.description.trim();
-  if (!description || description.length > 80) throw new Error("A descrição deve ter entre 1 e 80 caracteres.");
-  if (input.kind !== "ENTRADA" && input.kind !== "SAIDA") throw new Error("Tipo de lançamento inválido.");
-  const amount = parseAmount(input.amount);
-  const date = parseDay(input.date);
-  const signed = input.kind === "ENTRADA" ? amount : -amount;
+  const t = await getErrors();
+  const { description, date, signed } = parseEntry(input, t);
 
   await prisma.$transaction(async (tx) => {
     const account = await tx.bankAccount.findFirst({
       where: { id: input.accountId, userId: user.id, archivedAt: null },
       select: { id: true },
     });
-    if (!account) throw new Error("Conta não encontrada.");
+    if (!account) throw new Error(t("accountNotFound"));
 
     let categoryId: string | null = null;
     if (input.categoryId) {
@@ -52,7 +69,7 @@ export async function createTransaction(input: TransactionInput) {
         where: { id: input.categoryId, userId: user.id },
         select: { id: true },
       });
-      if (!category) throw new Error("Categoria não encontrada.");
+      if (!category) throw new Error(t("categoryNotFound"));
       categoryId = category.id;
     }
 
@@ -77,27 +94,23 @@ export async function createTransaction(input: TransactionInput) {
 
 export async function updateTransaction(id: string, input: TransactionInput) {
   const user = await requireUser();
-  const description = input.description.trim();
-  if (!description || description.length > 80) throw new Error("A descrição deve ter entre 1 e 80 caracteres.");
-  if (input.kind !== "ENTRADA" && input.kind !== "SAIDA") throw new Error("Tipo de lançamento inválido.");
-  const amount = parseAmount(input.amount);
-  const date = parseDay(input.date);
-  const signed = input.kind === "ENTRADA" ? amount : -amount;
+  const t = await getErrors();
+  const { description, date, signed } = parseEntry(input, t);
 
   await prisma.$transaction(async (tx) => {
     const target = await tx.transaction.findFirst({
       where: { id, userId: user.id },
       include: { cofrinhoMovement: { select: { id: true } } },
     });
-    if (!target) throw new Error("Lançamento não encontrado.");
-    if (target.cofrinhoMovement) throw new Error("Edite ou exclua esta movimentação pelo extrato do cofrinho.");
-    if (target.transferGroupId) throw new Error("Transferências não podem ser editadas — exclua e refaça.");
+    if (!target) throw new Error(t("entryNotFound"));
+    if (target.cofrinhoMovement) throw new Error(t("cofrinhoMovement"));
+    if (target.transferGroupId) throw new Error(t("transferNotEditable"));
 
     const account = await tx.bankAccount.findFirst({
       where: { id: input.accountId, userId: user.id, archivedAt: null },
       select: { id: true },
     });
-    if (!account) throw new Error("Conta não encontrada.");
+    if (!account) throw new Error(t("accountNotFound"));
 
     let categoryId: string | null = null;
     if (input.categoryId) {
@@ -105,7 +118,7 @@ export async function updateTransaction(id: string, input: TransactionInput) {
         where: { id: input.categoryId, userId: user.id },
         select: { id: true },
       });
-      if (!category) throw new Error("Categoria não encontrada.");
+      if (!category) throw new Error(t("categoryNotFound"));
       categoryId = category.id;
     }
 
@@ -126,14 +139,15 @@ export async function updateTransaction(id: string, input: TransactionInput) {
 
 export async function loadStatementPage(filters: StatementFilters, skip: number): Promise<StatementEntryDTO[]> {
   const user = await requireUser();
-  return fetchStatementEntries(user.id, filters, skip);
+  return fetchStatementEntries(user.id, filters, skip, await getLocale());
 }
 
 export async function createTransfer(input: TransferInput) {
   const user = await requireUser();
-  if (input.fromAccountId === input.toAccountId) throw new Error("Escolha contas diferentes para transferir.");
-  const amount = parseAmount(input.amount);
-  const date = parseDay(input.date);
+  const t = await getErrors();
+  if (input.fromAccountId === input.toAccountId) throw new Error(t("differentAccounts"));
+  const amount = parseAmount(input.amount, t);
+  const date = parseDate(input.date, t);
 
   await prisma.$transaction(async (tx) => {
     const accounts = await tx.bankAccount.findMany({
@@ -142,7 +156,7 @@ export async function createTransfer(input: TransferInput) {
     });
     const from = accounts.find((a) => a.id === input.fromAccountId);
     const to = accounts.find((a) => a.id === input.toAccountId);
-    if (!from || !to) throw new Error("Conta não encontrada.");
+    if (!from || !to) throw new Error(t("accountNotFound"));
 
     const { incoming, outgoing } = transferEntries(user.id, from, to, date, amount);
     await tx.transaction.createMany({ data: [outgoing, incoming] });
@@ -186,10 +200,10 @@ function counterpartWhere(userId: string, accountId: string, signed: number, dat
   };
 }
 
-function transferSides(targetAccountId: string, input: TransferInput) {
-  if (input.fromAccountId === input.toAccountId) throw new Error("Escolha contas diferentes para transferir.");
+function transferSides(targetAccountId: string, input: TransferInput, t: ErrorT) {
+  if (input.fromAccountId === input.toAccountId) throw new Error(t("differentAccounts"));
   if (targetAccountId !== input.fromAccountId && targetAccountId !== input.toAccountId) {
-    throw new Error("O lançamento precisa ficar em uma das contas da transferência.");
+    throw new Error(t("wrongSide"));
   }
   const outgoing = targetAccountId === input.fromAccountId;
   return { outgoing, otherAccountId: outgoing ? input.toAccountId : input.fromAccountId };
@@ -197,11 +211,12 @@ function transferSides(targetAccountId: string, input: TransferInput) {
 
 export async function listTransferCounterparts(id: string, input: TransferInput): Promise<TransferCounterpart[]> {
   const user = await requireUser();
-  const amount = parseAmount(input.amount);
-  const date = parseDay(input.date);
+  const t = await getErrors();
+  const amount = parseAmount(input.amount, t);
+  const date = parseDate(input.date, t);
   const target = await prisma.transaction.findFirst({ where: { id, userId: user.id }, select: { accountId: true } });
-  if (!target) throw new Error("Lançamento não encontrado.");
-  const { outgoing, otherAccountId } = transferSides(target.accountId, input);
+  if (!target) throw new Error(t("entryNotFound"));
+  const { outgoing, otherAccountId } = transferSides(target.accountId, input, t);
   const rows = await prisma.transaction.findMany({
     where: { ...counterpartWhere(user.id, otherAccountId, outgoing ? amount : -amount, date), id: { not: id } },
     orderBy: [{ date: "asc" }, { createdAt: "asc" }],
@@ -218,18 +233,19 @@ export async function listTransferCounterparts(id: string, input: TransferInput)
 
 export async function convertToTransfer(id: string, input: ConvertToTransferInput) {
   const user = await requireUser();
-  const amount = parseAmount(input.amount);
-  const date = parseDay(input.date);
+  const t = await getErrors();
+  const amount = parseAmount(input.amount, t);
+  const date = parseDate(input.date, t);
 
   await prisma.$transaction(async (tx) => {
     const target = await tx.transaction.findFirst({
       where: { id, userId: user.id },
       include: { cofrinhoMovement: { select: { id: true } } },
     });
-    if (!target) throw new Error("Lançamento não encontrado.");
-    if (target.cofrinhoMovement) throw new Error("Edite ou exclua esta movimentação pelo extrato do cofrinho.");
-    if (target.transferGroupId) throw new Error("Este lançamento já é uma transferência.");
-    const { outgoing, otherAccountId } = transferSides(target.accountId, input);
+    if (!target) throw new Error(t("entryNotFound"));
+    if (target.cofrinhoMovement) throw new Error(t("cofrinhoMovement"));
+    if (target.transferGroupId) throw new Error(t("alreadyTransfer"));
+    const { outgoing, otherAccountId } = transferSides(target.accountId, input, t);
 
     const accounts = await tx.bankAccount.findMany({
       where: { id: { in: [input.fromAccountId, input.toAccountId] }, userId: user.id, archivedAt: null },
@@ -237,7 +253,7 @@ export async function convertToTransfer(id: string, input: ConvertToTransferInpu
     });
     const from = accounts.find((a) => a.id === input.fromAccountId);
     const to = accounts.find((a) => a.id === input.toAccountId);
-    if (!from || !to) throw new Error("Conta não encontrada.");
+    if (!from || !to) throw new Error(t("accountNotFound"));
 
     const counterpart = input.counterpartId
       ? await tx.transaction.findFirst({
@@ -248,7 +264,7 @@ export async function convertToTransfer(id: string, input: ConvertToTransferInpu
         })
       : null;
     if (input.counterpartId && (!counterpart || counterpart.id === target.id)) {
-      throw new Error("O lançamento escolhido na outra conta não está mais disponível.");
+      throw new Error(t("counterpartUnavailable"));
     }
 
     const legs = transferEntries(user.id, from, to, date, amount);
@@ -281,14 +297,15 @@ export async function convertToTransfer(id: string, input: ConvertToTransferInpu
 
 export async function deleteTransaction(id: string) {
   const user = await requireUser();
+  const t = await getErrors();
 
   await prisma.$transaction(async (tx) => {
     const target = await tx.transaction.findFirst({
       where: { id, userId: user.id },
       include: { cofrinhoMovement: { select: { id: true } } },
     });
-    if (!target) throw new Error("Lançamento não encontrado.");
-    if (target.cofrinhoMovement) throw new Error("Edite ou exclua esta movimentação pelo extrato do cofrinho.");
+    if (!target) throw new Error(t("entryNotFound"));
+    if (target.cofrinhoMovement) throw new Error(t("cofrinhoMovement"));
 
     const legs = target.transferGroupId
       ? await tx.transaction.findMany({ where: { transferGroupId: target.transferGroupId, userId: user.id } })

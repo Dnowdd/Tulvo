@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import type { Locale } from "@/i18n/config";
 import { dayLabel, isoDay, todayUtc } from "@/lib/dates";
 import type { DebtKind } from "@/lib/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
@@ -41,7 +43,7 @@ type DebtRow = {
   settledAt: Date | null;
 };
 
-function toDTO(row: DebtRow, todayMs: number): DebtDTO {
+function toDTO(row: DebtRow, todayMs: number, locale: Locale): DebtDTO {
   return {
     id: row.id,
     kind: row.kind,
@@ -49,9 +51,9 @@ function toDTO(row: DebtRow, todayMs: number): DebtDTO {
     description: row.description,
     amount: row.amount.toNumber(),
     dueDate: row.dueDate ? isoDay(row.dueDate) : null,
-    dueLabel: row.dueDate ? dayLabel(row.dueDate) : null,
+    dueLabel: row.dueDate ? dayLabel(row.dueDate, locale) : null,
     settled: row.settledAt != null,
-    settledLabel: row.settledAt ? dayLabel(row.settledAt) : null,
+    settledLabel: row.settledAt ? dayLabel(row.settledAt, locale) : null,
     overdue: row.settledAt == null && row.dueDate != null && row.dueDate.getTime() < todayMs,
   };
 }
@@ -62,7 +64,8 @@ export async function getDebts(userId: string): Promise<DebtsData> {
     orderBy: [{ settledAt: "asc" }, { dueDate: "asc" }, { createdAt: "desc" }],
   });
   const todayMs = todayUtc().getTime();
-  const all = rows.map((row) => toDTO(row, todayMs));
+  const locale = (await getLocale()) as Locale;
+  const all = rows.map((row) => toDTO(row, todayMs, locale));
 
   const pending = all.filter((d) => !d.settled);
   const settled = all.filter((d) => d.settled).sort((a, b) => (a.settledLabel! < b.settledLabel! ? 1 : -1));
@@ -78,7 +81,8 @@ export async function getDebtsSummary(userId: string): Promise<DebtsSummary> {
     orderBy: [{ dueDate: "asc" }, { createdAt: "desc" }],
   });
   const todayMs = todayUtc().getTime();
-  const items = rows.map((row) => toDTO(row, todayMs));
+  const locale = (await getLocale()) as Locale;
+  const items = rows.map((row) => toDTO(row, todayMs, locale));
   const toReceive = items.filter((d) => d.kind === "A_RECEBER").reduce((s, d) => s + d.amount, 0);
   const toPay = items.filter((d) => d.kind === "A_PAGAR").reduce((s, d) => s + d.amount, 0);
 

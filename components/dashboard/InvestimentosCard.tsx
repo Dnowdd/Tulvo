@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { AllocationBar } from "@/components/charts/AllocationBar";
 import { CardLabel } from "@/components/ui/CardLabel";
 import { Delta } from "@/components/ui/Delta";
@@ -12,10 +13,11 @@ interface InvestimentosCardProps {
   portfolio: PortfolioData;
 }
 
-export function InvestimentosCard({ portfolio }: InvestimentosCardProps) {
+export async function InvestimentosCard({ portfolio }: InvestimentosCardProps) {
+  const t = await getTranslations("dashboard.investments");
   const header = (
-    <CardLabel action="Carteira" href="/investimentos" icon={<Icon name="trend" size={15} />}>
-      Investimentos
+    <CardLabel action={t("action")} href="/investimentos" icon={<Icon name="trend" size={15} />}>
+      {t("title")}
     </CardLabel>
   );
 
@@ -27,9 +29,9 @@ export function InvestimentosCard({ portfolio }: InvestimentosCardProps) {
           <div className={emptyIc}>
             <Icon name="trend" size={24} sw={1.8} />
           </div>
-          <span className="text-[14.5px] font-semibold text-text">Sua carteira está vazia</span>
+          <span className="text-[14.5px] font-semibold text-text">{t("empty")}</span>
           <Link className="text-[13px] font-semibold text-accent-soft-text hover:underline" href="/investimentos">
-            Adicionar ativo
+            {t("add")}
           </Link>
         </div>
       </section>

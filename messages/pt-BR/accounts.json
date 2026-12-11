@@ -1,0 +1,54 @@
+{
+  "meta": {
+    "title": "Contas"
+  },
+  "types": {
+    "CORRENTE": "Conta corrente",
+    "DIGITAL": "Conta digital",
+    "POUPANCA": "Poupança",
+    "CONJUNTA": "Conta conjunta"
+  },
+  "view": {
+    "title": "Contas",
+    "empty": "Nenhuma conta ainda — adicione a primeira",
+    "connected": "{count, plural, =1 {# conta conectada} other {# contas conectadas}}",
+    "add": "Adicionar conta",
+    "stats": {
+      "total": "Saldo total",
+      "reserve": "Em reserva / poupança",
+      "reserveFoot": "Soma das contas poupança",
+      "delta": "Variação 30 dias",
+      "deltaFoot": "Entradas − saídas no período"
+    },
+    "available": "Saldo disponível",
+    "noNumber": "sem número",
+    "statement": "Extrato",
+    "editTitle": "Editar conta",
+    "addFirst": "Adicionar sua primeira conta",
+    "addAnother": "Adicionar outra conta",
+    "addHint": "Corrente, digital, poupança ou conjunta"
+  },
+  "modal": {
+    "titleEdit": "Editar conta",
+    "titleNew": "Adicionar conta",
+    "name": "Nome da conta",
+    "namePlaceholder": "Conta Corrente",
+    "bank": "Instituição",
+    "bankPlaceholder": "Banco Premium",
+    "type": "Tipo",
+    "last4": "Últimos 4 dígitos",
+    "balance": "Saldo atual",
+    "color": "Cor",
+    "colorTitle": "Cor {hue}",
+    "archive": "Arquivar",
+    "archiveConfirm": "Arquivar a conta \"{name}\"? Ela some das listas, mas nada é apagado."
+  },
+  "errors": {
+    "nameLength": "O nome deve ter entre 1 e 40 caracteres.",
+    "bankLength": "A instituição deve ter entre 1 e 40 caracteres.",
+    "invalidType": "Tipo de conta inválido.",
+    "last4": "Os últimos dígitos devem ser 4 números.",
+    "invalidColor": "Cor inválida.",
+    "invalidBalance": "Saldo inválido."
+  }
+}

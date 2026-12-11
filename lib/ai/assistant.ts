@@ -1,6 +1,7 @@
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { getTranslations } from "next-intl/server";
 import * as z from "zod/v4";
 import { computeNetWorth } from "@/lib/net-worth";
 import { prisma } from "@/lib/prisma";
@@ -268,6 +269,7 @@ export async function runAssistant(
   user: { id: string; name: string },
   turns: ChatTurn[],
 ): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+  const t = await getTranslations("ai.errors");
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
   const final = await client.beta.messages.toolRunner({
     model,
@@ -278,12 +280,12 @@ export async function runAssistant(
     tools: financeTools(user.id),
     messages: turns.map((turn) => ({ role: turn.role, content: turn.content })),
   });
-  if (final.stop_reason === "refusal") return { ok: false, error: "A IA recusou responder essa pergunta." };
+  if (final.stop_reason === "refusal") return { ok: false, error: t("assistantRefusal") };
   const text = final.content
     .filter((block): block is Anthropic.Beta.BetaTextBlock => block.type === "text")
     .map((block) => block.text)
     .join("\n")
     .trim();
-  if (!text) return { ok: false, error: "A IA não conseguiu responder. Tente reformular a pergunta." };
+  if (!text) return { ok: false, error: t("assistantEmpty") };
   return { ok: true, text };
 }

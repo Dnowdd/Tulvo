@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { motion } from "motion/react";
 import { fmt0 } from "@/lib/format";
 import type { MonthFlow } from "@/lib/report-types";
@@ -9,9 +10,9 @@ interface CashflowBarsProps {
   data: MonthFlow[];
 }
 
-const compact = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
-
 export function CashflowBars({ data }: CashflowBarsProps) {
+  const t = useTranslations("shell.charts.cashflow");
+  const compact = new Intl.NumberFormat(useLocale(), { notation: "compact", maximumFractionDigits: 1 });
   const [active, setActive] = useState<number | null>(null);
   const max = Math.max(1, ...data.map((d) => Math.max(d.income, d.expense)));
   const H = 180;
@@ -23,8 +24,8 @@ export function CashflowBars({ data }: CashflowBarsProps) {
         className="flex w-9 flex-none flex-col justify-between text-right text-[11px] leading-none text-faint tabular-nums"
         style={{ height: H }}
       >
-        {ticks.map((t) => (
-          <span key={t}>{compact.format(max * t)}</span>
+        {ticks.map((tick) => (
+          <span key={tick}>{compact.format(max * tick)}</span>
         ))}
       </div>
       <div className="relative min-w-0 flex-1">
@@ -32,8 +33,8 @@ export function CashflowBars({ data }: CashflowBarsProps) {
           className="pointer-events-none absolute inset-x-0 top-0 flex flex-col justify-between"
           style={{ height: H }}
         >
-          {ticks.map((t) => (
-            <span key={t} className="block h-px w-full border-t border-dashed border-border" />
+          {ticks.map((tick) => (
+            <span key={tick} className="block h-px w-full border-t border-dashed border-border" />
           ))}
         </div>
         <div className="relative flex items-end">
@@ -44,7 +45,7 @@ export function CashflowBars({ data }: CashflowBarsProps) {
               <button
                 key={d.m}
                 type="button"
-                aria-label={`${d.m}: receitas ${fmt0(d.income)}, despesas ${fmt0(d.expense)}, saldo ${fmt0(net)}`}
+                aria-label={t("aria", { month: d.m, income: fmt0(d.income), expense: fmt0(d.expense), net: fmt0(net) })}
                 className="relative flex min-w-0 flex-1 cursor-default flex-col items-center gap-2 rounded-field outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 onMouseEnter={() => setActive(i)}
                 onFocus={() => setActive(i)}
@@ -84,13 +85,13 @@ export function CashflowBars({ data }: CashflowBarsProps) {
                   >
                     <span className="mb-1.5 block text-[13px] font-bold text-text">{d.m}</span>
                     <span className="flex justify-between text-[12.5px] text-muted">
-                      Receitas <b className="font-semibold text-accent-soft-text tabular-nums">{fmt0(d.income)}</b>
+                      {t("income")} <b className="font-semibold text-accent-soft-text tabular-nums">{fmt0(d.income)}</b>
                     </span>
                     <span className="flex justify-between text-[12.5px] text-muted">
-                      Despesas <b className="font-semibold text-text tabular-nums">{fmt0(d.expense)}</b>
+                      {t("expenses")} <b className="font-semibold text-text tabular-nums">{fmt0(d.expense)}</b>
                     </span>
                     <span className="mt-1.5 flex justify-between border-t border-border pt-1.5 text-[12.5px] text-muted">
-                      Saldo{" "}
+                      {t("balance")}{" "}
                       <b className={`font-semibold tabular-nums ${net >= 0 ? "text-text" : "text-neg"}`}>{fmt0(net)}</b>
                     </span>
                   </span>

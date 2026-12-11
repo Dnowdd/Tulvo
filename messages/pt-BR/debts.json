@@ -1,0 +1,85 @@
+{
+  "meta": {
+    "title": "Dívidas"
+  },
+  "errors": {
+    "invalidKind": "Tipo de dívida inválido.",
+    "invalidCounterpart": "Informe quem deve / a quem você deve (até 60 caracteres).",
+    "invalidAmount": "Valor inválido.",
+    "notFound": "Dívida não encontrada.",
+    "accountNotFound": "Conta não encontrada."
+  },
+  "transactions": {
+    "received": "Recebido: {name}",
+    "paid": "Pago: {name}"
+  },
+  "modal": {
+    "kinds": {
+      "A_RECEBER": "A receber",
+      "A_PAGAR": "A pagar"
+    },
+    "newTitle": "Nova dívida",
+    "editTitle": "Editar dívida",
+    "deleteTitle": "Excluir dívida?",
+    "deleteDescription": "A dívida de {name} será excluída.",
+    "deleteSettled": "A baixa lançada na conta também será revertida.",
+    "fields": {
+      "owedToYou": "Quem te deve",
+      "youOwe": "A quem você deve",
+      "counterpartPlaceholder": "Ex.: João (empréstimo)",
+      "amount": "Valor",
+      "dueDate": "Vencimento (opcional)",
+      "note": "Observação (opcional)",
+      "notePlaceholder": "Detalhes da dívida"
+    }
+  },
+  "settleModal": {
+    "titleReceived": "Marcar como recebido",
+    "titlePaid": "Marcar como pago",
+    "creditAccount": "Creditar na conta (opcional)",
+    "debitAccount": "Debitar da conta (opcional)",
+    "onlyMarkReceived": "Só marcar como recebido",
+    "onlyMarkPaid": "Só marcar como pago",
+    "hintIncoming": "Lança uma movimentação de entrada na conta.",
+    "hintOutgoing": "Lança uma movimentação de saída na conta.",
+    "hintNone": "Não movimenta nenhuma conta."
+  },
+  "view": {
+    "title": "Dívidas",
+    "subtitle": "Valores a receber e a pagar, pendentes",
+    "newDebt": "Nova dívida",
+    "reopenConfirm": "Reabrir a dívida de {name}? Se houve baixa em conta, ela será revertida.",
+    "kinds": {
+      "A_RECEBER": "A receber",
+      "A_PAGAR": "A pagar"
+    },
+    "empty": {
+      "title": "Nenhuma dívida registrada",
+      "description": "Registre valores que você tem a receber (emprestou) ou a pagar (deve) para acompanhar o que está pendente.",
+      "action": "Registrar dívida"
+    },
+    "stats": {
+      "toReceive": "A receber",
+      "toReceiveFoot": "Pendentes a seu favor",
+      "toPay": "A pagar",
+      "toPayFoot": "Pendentes que você deve",
+      "net": "Saldo líquido",
+      "netFoot": "A receber − a pagar"
+    },
+    "debt": {
+      "edit": "Editar dívida",
+      "editNamed": "Editar dívida de {name}",
+      "overdue": "Venceu em {date}",
+      "due": "Vence em {date}",
+      "noDue": "Sem prazo definido",
+      "markReceived": "Marcar recebido",
+      "markPaid": "Marcar pago"
+    },
+    "settled": {
+      "title": "Liquidadas",
+      "received": "Recebido · liquidada em {date}",
+      "paid": "Pago · liquidada em {date}",
+      "reopen": "Reabrir"
+    }
+  }
+}

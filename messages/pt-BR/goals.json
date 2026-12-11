@@ -1,0 +1,83 @@
+{
+  "meta": {
+    "title": "Metas"
+  },
+  "errors": {
+    "invalidName": "O nome deve ter entre 1 e 60 caracteres.",
+    "invalidAmount": "{label} inválido.",
+    "labels": {
+      "target": "Objetivo",
+      "monthly": "Aporte mensal",
+      "initial": "Valor inicial",
+      "deposit": "Aporte",
+      "withdrawal": "Resgate"
+    },
+    "cofrinhoNotFound": "Cofrinho não encontrado.",
+    "cofrinhoTaken": "O cofrinho “{name}” já está vinculado a outra meta.",
+    "goalNotFound": "Meta não encontrada.",
+    "managedByCofrinhos": "Esta meta é gerida pelos cofrinhos vinculados.",
+    "withdrawTooHigh": "Resgate maior que o valor guardado."
+  },
+  "modal": {
+    "newTitle": "Nova meta",
+    "editTitle": "Editar meta",
+    "create": "Criar meta",
+    "deleteTitle": "Excluir meta?",
+    "deleteDescription": "A meta “{name}” será excluída.",
+    "linkedElsewhere": "Vinculado a outra meta",
+    "fields": {
+      "name": "Nome da meta",
+      "namePlaceholder": "Viagem Europa",
+      "target": "Objetivo",
+      "monthly": "Aporte mensal",
+      "cofrinhos": "Cofrinhos vinculados (opcional)",
+      "cofrinhosPlaceholder": "Acompanhar manualmente",
+      "linkedHint": "O guardado vem da soma dos cofrinhos: {total}.",
+      "manualHint": "Sem cofrinho, você registra o guardado manualmente.",
+      "current": "Já guardado (opcional)"
+    }
+  },
+  "progressModal": {
+    "saved": "Guardado",
+    "actions": {
+      "deposit": "Guardar",
+      "withdraw": "Resgatar"
+    },
+    "fields": {
+      "depositAmount": "Quanto guardar",
+      "withdrawAmount": "Quanto resgatar"
+    }
+  },
+  "view": {
+    "title": "Metas",
+    "subtitle": "Objetivos financeiros e seu progresso",
+    "newGoal": "Nova meta",
+    "empty": {
+      "title": "Você ainda não tem metas",
+      "description": "Defina um objetivo e um aporte mensal para acompanhar o progresso e a previsão de conclusão.",
+      "action": "Criar meta"
+    },
+    "stats": {
+      "saved": "Total guardado",
+      "targets": "Total dos objetivos",
+      "progress": "Progresso médio",
+      "activeGoals": "{count, plural, one {# meta ativa} other {# metas ativas}}"
+    },
+    "goal": {
+      "done": "Concluída",
+      "goal": "Meta",
+      "cofrinhos": "{count, plural, one {Cofrinho} other {Cofrinhos}}",
+      "setContribution": "Defina um aporte",
+      "months": "{count, plural, one {# mês} other {# meses}}",
+      "edit": "Editar meta",
+      "editNamed": "Editar meta {name}",
+      "monthly": "Aporte mensal",
+      "forecast": "Previsão",
+      "deposit": "Guardar"
+    },
+    "newCard": {
+      "title": "Criar nova meta",
+      "description": "Defina um valor e um prazo"
+    }
+  }
+}

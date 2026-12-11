@@ -80,7 +80,7 @@ test("allows reviewing a prior import when an overlapping CSV lacks an ID and a 
     "bank",
   );
   assert.equal(result.candidates[0].id, "already-imported");
-  assert.match(result.candidates[0].reason, /Já vinculado/);
+  assert.ok(result.candidates[0].reasons.some((reason) => reason.code === "linkedElsewhere"));
 });
 
 test("caps equally plausible ledger matches even when a description agrees", () => {
@@ -106,7 +106,7 @@ test("recognizes aligned runs of three and five amounts in either statement dire
         const best = result.candidates[0];
         assert.equal(best.id, `entry-${statement[index].line - 1}`);
         assert.ok(best.confidence >= 85);
-        assert.match(best.reason, new RegExp(`${length} valores consecutivos`));
+        assert.ok(best.reasons.some((reason) => reason.code === "consecutive" && reason.count === length));
       }
     }
   }

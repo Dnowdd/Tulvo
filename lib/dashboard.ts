@@ -6,6 +6,7 @@ import { getGoals, type GoalsData } from "@/lib/goals";
 import { getCofrinhos } from "@/lib/cofrinhos";
 import type { CofrinhosData } from "@/lib/cofrinho-types";
 import { getDebtsSummary, type DebtsSummary } from "@/lib/debts";
+import type { Locale } from "@/i18n/config";
 import { dayLabel, monthRange } from "@/lib/dates";
 import {
   computeNetWorth,
@@ -27,7 +28,7 @@ export interface MonthSummary {
 }
 
 export interface CategorySlice {
-  name: string;
+  name: string | null;
   value: number;
   pct: number;
 }
@@ -115,7 +116,7 @@ async function getCategoryBreakdown(userId: string, range: ReturnType<typeof mon
 
   return slices
     .map((slice) => ({
-      name: slice.categoryId ? (nameById.get(slice.categoryId) ?? "Sem categoria") : "Sem categoria",
+      name: slice.categoryId ? (nameById.get(slice.categoryId) ?? null) : null,
       value: slice.value,
       pct: (slice.value / total) * 100,
     }))
@@ -123,7 +124,7 @@ async function getCategoryBreakdown(userId: string, range: ReturnType<typeof mon
     .slice(0, 6);
 }
 
-async function getRecent(userId: string): Promise<RecentEntry[]> {
+async function getRecent(userId: string, locale: Locale): Promise<RecentEntry[]> {
   const rows = await prisma.transaction.findMany({
     where: { userId },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
@@ -140,14 +141,14 @@ async function getRecent(userId: string): Promise<RecentEntry[]> {
     merchant: toMerchantDTO(row.merchant),
     categoryName: row.category?.name ?? null,
     accountName: row.account.name,
-    dayLabel: dayLabel(row.date),
+    dayLabel: dayLabel(row.date, locale),
     amount: row.amount.toNumber(),
     kind: row.kind,
   }));
 }
 
-export async function getDashboard(userId: string): Promise<DashboardData> {
-  const range = monthRange();
+export async function getDashboard(userId: string, locale: Locale): Promise<DashboardData> {
+  const range = monthRange(new Date(), locale);
   const netWorth = await computeNetWorth(userId);
 
   const [history, month, categories, accounts, cards, recent, portfolio, goals, cofrinhos, debts] = await Promise.all([
@@ -155,8 +156,8 @@ export async function getDashboard(userId: string): Promise<DashboardData> {
     getMonthSummary(userId, range),
     getCategoryBreakdown(userId, range),
     getBankAccounts(userId),
-    getCreditCards(userId),
-    getRecent(userId),
+    getCreditCards(userId, locale),
+    getRecent(userId, locale),
     getPortfolio(userId),
     getGoals(userId),
     getCofrinhos(userId),

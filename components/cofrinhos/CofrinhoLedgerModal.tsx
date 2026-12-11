@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/Modal";
 import { Money } from "@/components/ui/Money";
 import { Icon } from "@/components/ui/Icon";
 import { CofrinhoMovementEditModal } from "@/components/cofrinhos/CofrinhoMovementEditModal";
 import { getCofrinhoMovementsAction } from "@/lib/actions/cofrinhos";
-import { COFRINHO_MOVEMENT_LABELS, cofrinhoMovementDelta, type CofrinhoMovementDTO } from "@/lib/cofrinho-types";
+import { cofrinhoMovementDelta, type CofrinhoMovementDTO } from "@/lib/cofrinho-types";
+import { dayLabel } from "@/lib/dates";
+import type { Locale } from "@/i18n/config";
 import { btn } from "@/lib/ui";
 
 interface CofrinhoLedgerModalProps {
@@ -17,13 +20,7 @@ interface CofrinhoLedgerModalProps {
 }
 
 type KindFilter = "ALL" | CofrinhoMovementDTO["kind"];
-const filters: { value: KindFilter; label: string }[] = [
-  { value: "ALL", label: "Tudo" },
-  { value: "GUARDAR", label: "Depósitos" },
-  { value: "RESGATAR", label: "Resgates" },
-  { value: "RENDIMENTO", label: "Rendimentos" },
-  { value: "AJUSTE", label: "Ajustes" },
-];
+const FILTERS: KindFilter[] = ["ALL", "GUARDAR", "RESGATAR", "RENDIMENTO", "AJUSTE"];
 
 export function CofrinhoLedgerModal({
   cofrinhoId,
@@ -31,6 +28,9 @@ export function CofrinhoLedgerModal({
   currentBalance = 0,
   onClose,
 }: CofrinhoLedgerModalProps) {
+  const t = useTranslations("cofrinhos.ledgerModal");
+  const tKinds = useTranslations("cofrinhos.movementKinds");
+  const locale = useLocale() as Locale;
   const [loadVersion, setLoadVersion] = useState(0);
   const [filter, setFilter] = useState<KindFilter>("ALL");
   const [result, setResult] = useState<{
@@ -56,7 +56,7 @@ export function CofrinhoLedgerModal({
             cofrinhoId,
             version: loadVersion,
             movements: null,
-            error: cause instanceof Error ? cause.message : "Não foi possível carregar o extrato. Tente novamente.",
+            error: cause instanceof Error ? cause.message : t("loadFailed"),
           });
       }
     };
@@ -64,7 +64,7 @@ export function CofrinhoLedgerModal({
     return () => {
       active = false;
     };
-  }, [cofrinhoId, loadVersion]);
+  }, [cofrinhoId, loadVersion, t]);
 
   const visible = movements?.filter((movement) => filter === "ALL" || movement.kind === filter) ?? [];
   const recordedYield =
@@ -75,23 +75,18 @@ export function CofrinhoLedgerModal({
 
   return (
     <>
-      <Modal
-        title={`Extrato · ${cofrinhoName}`}
-        description="Depósitos, resgates, rendimentos e ajustes da sua reserva."
-        onClose={onClose}
-        wide
-      >
+      <Modal title={t("title", { name: cofrinhoName })} description={t("description")} onClose={onClose} wide>
         {error ? (
           <div className="flex flex-col items-center gap-4 py-6">
             <p className="rounded-lg bg-neg-soft p-3 text-xs text-neg" role="alert">
               {error}
             </p>
             <button type="button" className={btn} onClick={() => setLoadVersion((version) => version + 1)}>
-              Tentar novamente
+              {t("retry")}
             </button>
           </div>
         ) : movements === null ? (
-          <div role="status" aria-label="Carregando extrato" className="space-y-3">
+          <div role="status" aria-label={t("loading")} className="space-y-3">
             <div className="h-16 animate-pulse rounded-xl bg-surface-2" />
             {[1, 2, 3, 4].map((item) => (
               <div key={item} className="flex items-center gap-3 py-2">
@@ -104,11 +99,11 @@ export function CofrinhoLedgerModal({
           <>
             <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl bg-surface-2 p-3">
               <div>
-                <p className="mb-1 text-[11px] text-muted">Saldo atual</p>
+                <p className="mb-1 text-[11px] text-muted">{t("currentBalance")}</p>
                 <Money value={balance} size={19} weight={700} />
               </div>
               <div className="border-l border-border pl-3">
-                <p className="mb-1 text-[11px] text-muted">Rendimentos registrados</p>
+                <p className="mb-1 text-[11px] text-muted">{t("recordedYield")}</p>
                 <Money value={recordedYield} size={19} weight={700} color="var(--pos)" />
               </div>
             </div>
@@ -117,35 +112,31 @@ export function CofrinhoLedgerModal({
                 <div className="mb-1 flex size-10 items-center justify-center rounded-xl bg-surface-2 text-muted">
                   <Icon name="list" size={19} />
                 </div>
-                <p className="text-sm font-semibold text-text">Seu histórico começa aqui</p>
-                <p className="max-w-75 text-xs leading-relaxed text-muted">
-                  Ao guardar dinheiro ou registrar um rendimento, o movimento aparecerá neste extrato.
-                </p>
+                <p className="text-sm font-semibold text-text">{t("empty.title")}</p>
+                <p className="max-w-75 text-xs leading-relaxed text-muted">{t("empty.description")}</p>
               </div>
             ) : (
               <>
-                <div className="mb-3 flex flex-wrap gap-1" aria-label="Filtrar movimentos">
-                  {filters.map((item) => (
+                <div className="mb-3 flex flex-wrap gap-1" aria-label={t("filterLabel")}>
+                  {FILTERS.map((value) => (
                     <button
-                      key={item.value}
+                      key={value}
                       type="button"
-                      aria-pressed={filter === item.value}
-                      onClick={() => setFilter(item.value)}
-                      className={`h-8 cursor-pointer rounded-lg px-2.5 text-xs font-medium transition ${filter === item.value ? "bg-accent-soft text-accent-soft-text" : "text-muted hover:bg-surface-hover hover:text-text"}`}
+                      aria-pressed={filter === value}
+                      onClick={() => setFilter(value)}
+                      className={`h-8 cursor-pointer rounded-lg px-2.5 text-xs font-medium transition ${filter === value ? "bg-accent-soft text-accent-soft-text" : "text-muted hover:bg-surface-hover hover:text-text"}`}
                     >
-                      {item.label}
+                      {t(`filters.${value}`)}
                     </button>
                   ))}
                 </div>
                 <div className="mb-1 flex items-center justify-between border-b border-border pb-2 text-[10px] text-faint">
-                  <span>
-                    {visible.length} {visible.length === 1 ? "movimento" : "movimentos"}
-                  </span>
-                  <span>Valor / saldo após</span>
+                  <span>{t("count", { count: visible.length })}</span>
+                  <span>{t("columns")}</span>
                 </div>
                 <div className="flex flex-col">
                   {visible.map((movement) => {
-                    const dateLabel = `${movement.dayLabel} ${movement.date.slice(0, 4)}`;
+                    const dateLabel = `${dayLabel(new Date(`${movement.date}T00:00:00.000Z`), locale)} ${movement.date.slice(0, 4)}`;
                     const delta = cofrinhoMovementDelta(movement.kind, movement.amount);
                     const positive = delta >= 0;
                     const icon =
@@ -161,7 +152,7 @@ export function CofrinhoLedgerModal({
                         key={movement.id}
                         type="button"
                         onClick={() => setEditing(movement)}
-                        aria-label={`${COFRINHO_MOVEMENT_LABELS[movement.kind]}, ${dateLabel}, ver movimento`}
+                        aria-label={t("viewMovement", { kind: tKinds(movement.kind), date: dateLabel })}
                         className="-mx-1 flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-3 text-left transition hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-accent"
                       >
                         <span
@@ -170,9 +161,7 @@ export function CofrinhoLedgerModal({
                           <Icon name={icon} size={14} />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[13px] font-semibold text-text">
-                            {COFRINHO_MOVEMENT_LABELS[movement.kind]}
-                          </span>
+                          <span className="block text-[13px] font-semibold text-text">{tKinds(movement.kind)}</span>
                           <span className="block truncate text-[11px] text-faint">
                             {dateLabel}
                             {movement.accountName ? ` · ${movement.accountName}` : ""}
@@ -198,13 +187,9 @@ export function CofrinhoLedgerModal({
                       </button>
                     );
                   })}
-                  {!visible.length && (
-                    <p className="py-8 text-center text-xs text-muted">Nenhum movimento deste tipo.</p>
-                  )}
+                  {!visible.length && <p className="py-8 text-center text-xs text-muted">{t("noneOfType")}</p>}
                 </div>
-                <p className="mt-3 border-t border-border pt-3 text-[11px] leading-relaxed text-faint">
-                  Toque em um movimento para ver os detalhes. Rendimentos e ajustes alteram apenas o saldo do cofrinho.
-                </p>
+                <p className="mt-3 border-t border-border pt-3 text-[11px] leading-relaxed text-faint">{t("footer")}</p>
               </>
             )}
           </>

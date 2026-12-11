@@ -1,4 +1,4 @@
-import type { ImportCandidate, ImportSplit } from "@/lib/statement-import-types";
+import type { ImportCandidate, ImportReason, ImportSplit } from "@/lib/statement-import-types";
 
 export interface MatchRow {
   line: number;
@@ -240,14 +240,18 @@ function sequenceLength(
   return longest;
 }
 
-function displayCandidate(transaction: PreparedTransaction, confidence: number, reasons: string[]): ImportCandidate {
+function displayCandidate(
+  transaction: PreparedTransaction,
+  confidence: number,
+  reasons: ImportReason[],
+): ImportCandidate {
   return {
     id: transaction.id,
     accountId: transaction.accountId,
     date: transaction.date,
     description: transaction.description,
     confidence,
-    reason: reasons.join(" · "),
+    reasons,
     categoryId: transaction.categoryId,
     isTransfer: transaction.isTransfer,
   };
@@ -256,14 +260,12 @@ function displayCandidate(transaction: PreparedTransaction, confidence: number, 
 function rankCandidate(transaction: PreparedTransaction, row: PreparedRow, sequence: number): RankedCandidate {
   const distance = Math.abs(row.day - transaction.day);
   const evidence = memoScore(row, transaction);
-  const reasons = [
-    distance === 0
-      ? "Mesma data e mesmo valor"
-      : `Mesmo valor, com ${distance} ${distance === 1 ? "dia" : "dias"} de diferença`,
+  const reasons: ImportReason[] = [
+    distance === 0 ? { code: "sameDateAndAmount" } : { code: "sameAmountDaysApart", days: distance },
   ];
-  if (evidence > 0) reasons.push("Descrição parecida");
-  if (transaction.hasStatementIdentity) reasons.push("Já vinculado a outro extrato");
-  if (sequence >= 3) reasons.push(`${sequence} valores consecutivos`);
+  if (evidence > 0) reasons.push({ code: "similarDescription" });
+  if (transaction.hasStatementIdentity) reasons.push({ code: "linkedElsewhere" });
+  if (sequence >= 3) reasons.push({ code: "consecutive", count: sequence });
   const sequenceBonus = sequence >= 5 ? 25 : sequence >= 3 ? 18 : 0;
   const score = [70, 62, 55, 48][distance] + evidence + sequenceBonus;
   return { candidate: displayCandidate(transaction, Math.min(score, 99), reasons), score };
@@ -397,12 +399,10 @@ function transferOptions(row: PreparedRow, buckets: TransactionBuckets) {
     const distance = Math.abs(row.day - transaction.day);
     const evidence = memoScore(row, transaction);
     const score = [74, 62, 54, 47][distance] + evidence;
-    const reasons = [
-      distance === 0
-        ? "Mesmo valor com sinal oposto na mesma data"
-        : `Mesmo valor com sinal oposto, com ${distance} ${distance === 1 ? "dia" : "dias"} de diferença`,
+    const reasons: ImportReason[] = [
+      distance === 0 ? { code: "oppositeSameDate" } : { code: "oppositeDaysApart", days: distance },
     ];
-    if (evidence > 0) reasons.push("Descrição parecida");
+    if (evidence > 0) reasons.push({ code: "similarDescription" });
     keepCandidate(options, { candidate: displayCandidate(transaction, Math.min(score, 84), reasons), score });
   }
   return options;
@@ -502,15 +502,17 @@ export function matchStatementRows(
         return {
           ...candidate,
           confidence: RECOMMENDATION_MIN + 5,
-          reason: `${candidate.reason} · Único lançamento com esse valor nessa data`,
+          reasons: [...candidate.reasons, { code: "onlyEntryForDateAmount" as const }],
         };
       }
       if (recommended && position === 0) return candidate;
       return {
         ...candidate,
         confidence: Math.min(score, RECOMMENDATION_MIN - 1),
-        reason:
-          score >= RECOMMENDATION_MIN ? `${candidate.reason} · Há outra correspondência possível` : candidate.reason,
+        reasons:
+          score >= RECOMMENDATION_MIN
+            ? [...candidate.reasons, { code: "anotherPossibleMatch" as const }]
+            : candidate.reasons,
       };
     });
 

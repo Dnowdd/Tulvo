@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { CardExpenseModal } from "@/components/cartoes/CardExpenseModal";
 import { MerchantLogo } from "@/components/merchants/MerchantLogo";
 import { CardModal } from "@/components/cartoes/CardModal";
@@ -47,6 +48,8 @@ function nextDueLabel(cards: CreditCardDTO[]) {
 
 export function CartoesView({ cards, accounts, categories, userName }: CartoesViewProps) {
   const router = useRouter();
+  const t = useTranslations("cards.view");
+  const tc = useTranslations("common");
   const [modal, setModal] = useState<ModalState>(null);
   const [expenseToDelete, setExpenseToDelete] = useState<{ id: string; description: string } | null>(null);
 
@@ -54,27 +57,24 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
   const totalLimit = cards.reduce((s, c) => s + c.creditLimit, 0);
   const available = totalLimit - totalOpen;
   const nextDue = nextDueLabel(cards);
-  const sub =
-    cards.length === 0
-      ? "Nenhum cartão ainda — adicione o primeiro"
-      : `${cards.length} ${cards.length === 1 ? "cartão" : "cartões"}${nextDue ? ` · próximo vencimento dia ${nextDue}` : ""}`;
+  const sub = cards.length === 0 || nextDue == null ? t("empty") : t("summary", { count: cards.length, day: nextDue });
 
   return (
     <>
       <div className={page}>
-        <PageHeader title="Cartões de crédito" sub={sub}>
-          <AddBtn onClick={() => setModal({ type: "card", card: null })}>Adicionar cartão</AddBtn>
+        <PageHeader title={t("title")} sub={sub}>
+          <AddBtn onClick={() => setModal({ type: "card", card: null })}>{t("add")}</AddBtn>
         </PageHeader>
 
         {cards.length > 0 && (
           <div className={statGrid}>
-            <Stat label="Fatura atual" span={4} foot="Soma das faturas abertas">
+            <Stat label={t("stats.current")} span={4} foot={t("stats.currentFoot")}>
               <Money value={totalOpen} size={30} weight={450} display dimOpacity={0.45} />
             </Stat>
-            <Stat label="Limite disponível" span={4} foot={`de ${fmt0(totalLimit)} no total`}>
+            <Stat label={t("stats.available")} span={4} foot={t("stats.availableFoot", { limit: fmt0(totalLimit) })}>
               <Money value={available} size={30} weight={450} display dimOpacity={0.45} color="var(--pos)" />
             </Stat>
-            <Stat label="Uso do limite" span={4} foot="Recomendado abaixo de 30%">
+            <Stat label={t("stats.usage")} span={4} foot={t("stats.usageFoot")}>
               <span className={`${num} font-display text-[30px] font-[450] tracking-[-0.03em] text-text`}>
                 {totalLimit > 0 ? Math.round((totalOpen / totalLimit) * 100) : 0}%
               </span>
@@ -107,7 +107,7 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
                     </div>
                     <div className="mt-3.5 flex items-end justify-between">
                       <div>
-                        <div className="text-[9.5px] tracking-[0.1em] uppercase opacity-70">Titular</div>
+                        <div className="text-[9.5px] tracking-[0.1em] uppercase opacity-70">{t("holder")}</div>
                         <div className="text-[13px] font-semibold tracking-[0.03em]">{userName.toUpperCase()}</div>
                       </div>
                       <div className="text-[13.5px] font-bold tracking-[0.05em]">{card.name}</div>
@@ -119,57 +119,57 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex gap-7.5">
                       <div>
-                        <div className={label}>Fatura atual</div>
+                        <div className={label}>{t("currentInvoice")}</div>
                         <div className="mt-1.75">
                           <Money value={card.openAmount} size={26} weight={450} display dimOpacity={0.45} />
                         </div>
                       </div>
                       <div>
-                        <div className={label}>Vencimento</div>
-                        <div className="mt-2.25 text-base font-bold text-text">dia {card.dueDay}</div>
-                        <div className="mt-0.5 text-xs text-faint">fecha dia {card.closingDay}</div>
+                        <div className={label}>{t("due")}</div>
+                        <div className="mt-2.25 text-base font-bold text-text">{t("dueDay", { day: card.dueDay })}</div>
+                        <div className="mt-0.5 text-xs text-faint">{t("closesDay", { day: card.closingDay })}</div>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.25">
                       <button
                         className={`${iconBtn} size-8.5`}
                         onClick={() => setModal({ type: "card", card })}
-                        title="Editar cartão"
+                        title={t("editTitle")}
                       >
                         <Icon name="gear" size={15} />
                       </button>
                       <button className={btn} onClick={() => setModal({ type: "invoices", card })}>
                         <Icon name="list" size={15} />
-                        Faturas
+                        {t("invoices")}
                       </button>
                       <button className={btn} onClick={() => setModal({ type: "expense", card })}>
                         <Icon name="plus" size={15} sw={2} />
-                        Lançar gasto
+                        {t("addExpense")}
                       </button>
                       <button
                         className={btnAccent}
                         onClick={() => setModal({ type: "pay", card })}
                         disabled={card.openAmount <= 0}
                       >
-                        Pagar fatura
+                        {t("payInvoice")}
                       </button>
                     </div>
                   </div>
 
                   <div className="mt-4.5 mb-1.5">
                     <div className="mb-2 flex justify-between">
-                      <span className="text-[12.5px] text-muted">Limite utilizado · {Math.round(pct)}%</span>
+                      <span className="text-[12.5px] text-muted">{t("limitUsed", { pct: Math.round(pct) })}</span>
                       <span className={`${num} text-[12.5px] text-faint`}>
-                        {fmt0(card.openAmount)} de {fmt0(card.creditLimit)}
+                        {t("usedOf", { used: fmt0(card.openAmount), limit: fmt0(card.creditLimit) })}
                       </span>
                     </div>
                     <Bar pct={pct} color={pct > 70 ? "var(--neg)" : "var(--accent)"} height={8} />
                   </div>
 
                   <div className="mt-3.5 border-t border-border pt-3">
-                    <div className={`${label} mb-2`}>Fatura aberta</div>
+                    <div className={`${label} mb-2`}>{t("openInvoice")}</div>
                     {card.recentExpenses.length === 0 && (
-                      <div className="py-2 text-[13px] text-faint">Nenhum gasto em aberto — fatura zerada.</div>
+                      <div className="py-2 text-[13px] text-faint">{t("noOpen")}</div>
                     )}
                     {card.recentExpenses.map((expense) => (
                       <div key={expense.id} className="group flex items-center gap-3 py-1.75">
@@ -184,7 +184,7 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
                           {expense.description}
                         </span>
                         <span className="hidden text-[12.5px] text-muted sm:inline">
-                          {expense.categoryName ?? "Sem categoria"}
+                          {expense.categoryName ?? t("uncategorized")}
                         </span>
                         <span className={`${num} hidden w-13 text-right text-[12.5px] text-faint sm:inline`}>
                           {expense.dayLabel}
@@ -195,7 +195,7 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
                         <button
                           className={`${iconBtn} size-7 opacity-0 transition-opacity group-hover:opacity-100 hover:text-neg focus-visible:opacity-100 [@media(hover:none)]:opacity-100`}
                           onClick={() => setExpenseToDelete({ id: expense.id, description: expense.description })}
-                          title="Excluir gasto"
+                          title={t("deleteExpense")}
                         >
                           <svg
                             width="13"
@@ -227,15 +227,16 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
             <Icon name="plus" size={22} sw={2} />
           </div>
           <span className="text-[14.5px] font-semibold text-text">
-            {cards.length === 0 ? "Adicionar seu primeiro cartão" : "Adicionar outro cartão"}
+            {cards.length === 0 ? t("addFirst") : t("addAnother")}
           </span>
-          <span className="text-[12.5px] text-faint">Limite, fechamento e vencimento ficam por sua conta</span>
+          <span className="text-[12.5px] text-faint">{t("addHint")}</span>
         </button>
       </div>
       {expenseToDelete && (
         <ConfirmDialog
-          title="Excluir gasto?"
-          description={<>O gasto “{expenseToDelete.description}” será excluído da fatura.</>}
+          title={t("deleteTitle")}
+          description={t("deleteDescription", { description: expenseToDelete.description })}
+          confirmLabel={tc("actions.delete")}
           onClose={() => setExpenseToDelete(null)}
           onConfirm={async () => {
             await deleteCardExpense(expenseToDelete.id);

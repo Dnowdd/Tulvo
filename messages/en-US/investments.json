@@ -1,0 +1,109 @@
+{
+  "meta": {
+    "title": "Investments"
+  },
+  "assetClasses": {
+    "RENDA_FIXA": "Fixed income",
+    "RENDA_VARIAVEL": "Equities",
+    "FIIS": "Real estate funds",
+    "CRIPTO": "Crypto",
+    "OUTROS": "Other"
+  },
+  "errors": {
+    "invalidName": "The name must be between 1 and 60 characters.",
+    "invalidClass": "Invalid class.",
+    "invalidAmount": "Invalid {label}.",
+    "holdingNotFound": "Asset not found.",
+    "accountNotFound": "Account not found.",
+    "redeemTooHigh": "Redemption is greater than the asset's current value.",
+    "labels": {
+      "value": "amount",
+      "invested": "invested amount",
+      "currentValue": "current value",
+      "contribution": "contribution",
+      "redemption": "redemption"
+    }
+  },
+  "transactions": {
+    "contribution": "Contribution: {name}",
+    "redemption": "Redemption: {name}"
+  },
+  "holdingModal": {
+    "newTitle": "New asset",
+    "editTitle": "Edit asset",
+    "archive": "Archive",
+    "archiveConfirm": "Archive the asset \"{name}\"? It will disappear from your portfolio, but its history is kept.",
+    "fields": {
+      "name": "Asset name",
+      "namePlaceholder": "Selic Treasury 2029",
+      "class": "Class",
+      "invested": "Invested amount",
+      "currentValue": "Current value",
+      "currentValuePlaceholder": "same as invested"
+    }
+  },
+  "actionsModal": {
+    "currentValue": "Current value",
+    "actions": {
+      "contribute": "Contribute",
+      "redeem": "Redeem",
+      "update": "Update value"
+    },
+    "fields": {
+      "newValue": "New market value",
+      "contributeAmount": "How much to contribute",
+      "redeemAmount": "How much to redeem",
+      "debitAccount": "Debit from account (optional)",
+      "creditAccount": "Credit to account (optional)",
+      "noAccount": "Don't move an account"
+    },
+    "submit": {
+      "contribute": "Contribute",
+      "redeem": "Redeem",
+      "update": "Update"
+    }
+  },
+  "view": {
+    "title": "Investments",
+    "subtitle": "Consolidated portfolio",
+    "newHolding": "New asset",
+    "periods": {
+      "30d": "30d",
+      "12m": "12m",
+      "tudo": "all"
+    },
+    "empty": {
+      "title": "Your portfolio is empty",
+      "description": "Add your first asset to track growth, allocation and returns.",
+      "action": "Add asset"
+    },
+    "stats": {
+      "portfolio": "Invested net worth",
+      "invested": "Total invested",
+      "investedFoot": "Capital contributed",
+      "profit": "Return",
+      "profitFoot": "Since the start",
+      "month": "This month",
+      "monthFoot": "Change this month"
+    },
+    "evolution": {
+      "title": "Portfolio growth",
+      "empty": "The chart appears as your portfolio value is updated"
+    },
+    "allocation": {
+      "title": "Allocation by class",
+      "classes": "Classes"
+    },
+    "holdings": {
+      "title": "My assets",
+      "edit": "Edit asset",
+      "headers": {
+        "asset": "Asset",
+        "value": "Current value",
+        "invested": "Invested",
+        "day": "Day",
+        "return": "Return"
+      }
+    }
+  }
+}

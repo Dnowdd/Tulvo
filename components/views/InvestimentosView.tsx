@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ClassDonut } from "@/components/charts/ClassDonut";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { HoldingActionsModal } from "@/components/investimentos/HoldingActionsModal";
@@ -21,10 +22,9 @@ import { card, emptyIc, iconBtn, label, num, page, statGrid, txRow } from "@/lib
 
 type Period = "30d" | "12m" | "tudo";
 
-const periodOptions = (["30d", "12m", "tudo"] as const).map((value) => ({ value, label: value }));
 const periodDays: Record<Period, number | null> = { "30d": 30, "12m": 365, tudo: null };
 
-const HEADERS = ["Ativo", "Valor atual", "Aplicado", "Dia", "Rentab."];
+const HEADERS = ["asset", "value", "invested", "day", "return"] as const;
 const ihGrid =
   "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 md:grid-cols-[2fr_1.1fr_1.1fr_0.85fr_0.95fr] md:gap-4";
 
@@ -37,6 +37,7 @@ interface InvestimentosViewProps {
 }
 
 export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProps) {
+  const t = useTranslations("investments.view");
   const [period, setPeriod] = useState<Period>("12m");
   const [modal, setModal] = useState<ModalState>(null);
 
@@ -46,13 +47,15 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
     return portfolio.history.slice(-Math.min(portfolio.history.length, days));
   }, [portfolio.history, period]);
 
+  const periodOptions = (["30d", "12m", "tudo"] as const).map((value) => ({ value, label: t(`periods.${value}`) }));
+
   const isEmpty = portfolio.holdings.length === 0;
 
   return (
     <>
       <div className={page}>
-        <PageHeader title="Investimentos" sub="Carteira consolidada">
-          <AddBtn onClick={() => setModal({ type: "new" })}>Novo ativo</AddBtn>
+        <PageHeader title={t("title")} sub={t("subtitle")}>
+          <AddBtn onClick={() => setModal({ type: "new" })}>{t("newHolding")}</AddBtn>
         </PageHeader>
 
         {isEmpty ? (
@@ -61,29 +64,27 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
               <div className={emptyIc}>
                 <Icon name="trend" size={26} sw={1.8} />
               </div>
-              <span className="text-base font-semibold text-text">Sua carteira está vazia</span>
-              <span className="max-w-80 text-[13px] leading-relaxed text-muted">
-                Adicione seu primeiro ativo para acompanhar evolução, alocação e rentabilidade.
-              </span>
+              <span className="text-base font-semibold text-text">{t("empty.title")}</span>
+              <span className="max-w-80 text-[13px] leading-relaxed text-muted">{t("empty.description")}</span>
               <button
                 className="mt-1 flex h-10 cursor-pointer items-center gap-2 rounded-[22px] bg-accent px-4.5 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:brightness-[1.07] active:scale-[0.97]"
                 onClick={() => setModal({ type: "new" })}
               >
                 <Icon name="plus" size={16} sw={2.1} />
-                Adicionar ativo
+                {t("empty.action")}
               </button>
             </div>
           </section>
         ) : (
           <>
             <div className={statGrid}>
-              <Stat label="Patrimônio investido" span={3}>
+              <Stat label={t("stats.portfolio")} span={3}>
                 <Money value={portfolio.total} size={30} weight={450} display dimOpacity={0.45} />
               </Stat>
-              <Stat label="Total aplicado" span={3} foot="Capital aportado">
+              <Stat label={t("stats.invested")} span={3} foot={t("stats.investedFoot")}>
                 <Money value={portfolio.invested} size={30} weight={450} display dimOpacity={0.45} />
               </Stat>
-              <Stat label="Rentabilidade" span={3} foot="Desde o início">
+              <Stat label={t("stats.profit")} span={3} foot={t("stats.profitFoot")}>
                 <Money
                   value={portfolio.profit}
                   size={30}
@@ -94,7 +95,7 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
                 />
                 <Delta pct={portfolio.profitPct} />
               </Stat>
-              <Stat label="No mês" span={3} foot="Variação no mês">
+              <Stat label={t("stats.month")} span={3} foot={t("stats.monthFoot")}>
                 <span
                   className={`${num} font-display text-[30px] font-[450] tracking-[-0.03em] ${portfolio.monthPct >= 0 ? "text-pos" : "text-neg"}`}
                 >
@@ -106,7 +107,7 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
             <div className={statGrid}>
               <section className={`${card} col-span-12 lg:col-span-7`}>
                 <div className="mb-4 flex items-center justify-between">
-                  <span className={label}>Evolução da carteira</span>
+                  <span className={label}>{t("evolution.title")}</span>
                   <Segmented value={period} options={periodOptions} onChange={setPeriod} />
                 </div>
                 <div className="mb-2 flex items-end gap-3">
@@ -120,19 +121,19 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
                     <TrendChart data={series} height={150} />
                   ) : (
                     <div className="flex h-37.5 items-center justify-center text-[13px] text-faint">
-                      O gráfico aparece conforme o valor da carteira é atualizado
+                      {t("evolution.empty")}
                     </div>
                   )}
                 </div>
               </section>
 
               <section className={`${card} col-span-12 lg:col-span-5`}>
-                <CardLabel>Alocação por classe</CardLabel>
+                <CardLabel>{t("allocation.title")}</CardLabel>
                 <div className="flex flex-1 items-center gap-5.5">
                   <div className="relative shrink-0">
                     <ClassDonut classes={portfolio.classes} total={portfolio.total} />
                     <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-[11px] text-faint">Classes</span>
+                      <span className="text-[11px] text-faint">{t("allocation.classes")}</span>
                       <span className={`${num} text-xl font-bold text-text`}>{portfolio.classes.length}</span>
                     </div>
                   </div>
@@ -158,14 +159,14 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
             </div>
 
             <section className={`${card} col-span-12`}>
-              <CardLabel>Meus ativos</CardLabel>
+              <CardLabel>{t("holdings.title")}</CardLabel>
               <div className={`${ihGrid} border-b border-border px-2 pb-2.5 max-md:hidden`}>
                 {HEADERS.map((header, i) => (
                   <span
                     key={header}
                     className={`text-[12.5px] font-semibold text-faint ${i >= 1 ? "text-right" : "text-left"}`}
                   >
-                    {header}
+                    {t(`holdings.headers.${header}`)}
                   </span>
                 ))}
               </div>
@@ -206,7 +207,7 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
                         e.stopPropagation();
                         setModal({ type: "edit", holding: h });
                       }}
-                      title="Editar ativo"
+                      title={t("holdings.edit")}
                     >
                       <Icon name="gear" size={14} />
                     </span>

@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { HelpTip } from "@/components/ui/HelpTip";
@@ -16,10 +17,6 @@ import { todayIso } from "@/lib/dates";
 import { btn, btnAccent } from "@/lib/ui";
 
 type BalanceAction = "yield" | "adjust";
-const options = [
-  { value: "yield", label: "Registrar rendimento" },
-  { value: "adjust", label: "Ajustar saldo" },
-] as const;
 const cents = (value: number) => Math.round(value * 100) / 100;
 
 interface CofrinhoBalanceModalProps {
@@ -30,6 +27,8 @@ interface CofrinhoBalanceModalProps {
 
 export function CofrinhoBalanceModal({ cofrinho, initialAction = "yield", onClose }: CofrinhoBalanceModalProps) {
   const router = useRouter();
+  const t = useTranslations("cofrinhos.balanceModal");
+  const tc = useTranslations("common");
   const toast = useToast();
   const inFlight = useRef(false);
   const [action, setAction] = useState<BalanceAction>(initialAction);
@@ -59,17 +58,11 @@ export function CofrinhoBalanceModal({ cofrinho, initialAction = "yield", onClos
     try {
       if (action === "yield") await recordCofrinhoYield(cofrinho.id, value, date);
       else await adjustCofrinhoBalance(cofrinho.id, value, date, cofrinho.balance, gross !== null ? grossValue : null);
-      toast(
-        action === "yield"
-          ? "Rendimento registrado."
-          : difference === 0
-            ? "Saldo bruto atualizado."
-            : "Saldo do cofrinho ajustado.",
-      );
+      toast(action === "yield" ? t("toast.yield") : difference === 0 ? t("toast.gross") : t("toast.adjusted"));
       router.refresh();
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível salvar. Tente novamente.");
+      setError(cause instanceof Error ? cause.message : t("errors.saveFailed"));
       setPending(false);
       inFlight.current = false;
     }
@@ -80,17 +73,15 @@ export function CofrinhoBalanceModal({ cofrinho, initialAction = "yield", onClos
     if (pending) return;
     setError(null);
     if (!valid || (action === "yield" && value <= 0)) {
-      setError(
-        action === "yield" ? "Informe um rendimento maior que zero." : "Informe um saldo igual ou maior que zero.",
-      );
+      setError(action === "yield" ? t("errors.yieldPositive") : t("errors.balanceNonNegative"));
       return;
     }
     if (isAdjust && gross !== null && (gross.trim() === "" || !Number.isFinite(grossValue) || grossValue < value)) {
-      setError("O saldo bruto deve ser igual ou maior que o líquido.");
+      setError(t("errors.grossBelowNet"));
       return;
     }
     if (difference === 0 && !grossChanged) {
-      setError("O saldo informado já é o saldo atual.");
+      setError(t("errors.sameBalance"));
       return;
     }
     if (isAdjust && difference !== 0) setConfirm(true);
@@ -104,39 +95,42 @@ export function CofrinhoBalanceModal({ cofrinho, initialAction = "yield", onClos
     setError(null);
   };
 
+  const options = [
+    { value: "yield", label: t("options.yield") },
+    { value: "adjust", label: t("options.adjust") },
+  ] as const;
+
   if (confirm)
     return (
       <Modal
         key="balance-confirm"
-        title="Confirmar ajuste de saldo?"
+        title={t("confirm.title")}
         onClose={() => setConfirm(false)}
         busy={pending}
         role="alertdialog"
-        description={`O saldo de ${cofrinho.name} será atualizado para o valor informado.`}
+        description={t("confirm.description", { name: cofrinho.name })}
       >
         <div className="space-y-3 rounded-xl border border-border bg-surface-2 p-3 text-sm">
           <div className="flex justify-between gap-3">
-            <span className="text-muted">Saldo líquido atual</span>
+            <span className="text-muted">{t("confirm.currentNet")}</span>
             <Money value={cofrinho.balance} size={14} />
           </div>
           <div className="flex justify-between gap-3">
-            <span className="text-muted">Novo saldo líquido</span>
+            <span className="text-muted">{t("confirm.newNet")}</span>
             <Money value={nextBalance} size={14} weight={700} />
           </div>
           {nextGross !== nextBalance && (
             <div className="flex justify-between gap-3">
-              <span className="text-muted">Novo saldo bruto</span>
+              <span className="text-muted">{t("confirm.newGross")}</span>
               <Money value={nextGross} size={14} />
             </div>
           )}
           <div className="flex justify-between gap-3 border-t border-border pt-3">
-            <span className="text-muted">Ajuste no extrato</span>
+            <span className="text-muted">{t("confirm.ledgerAdjustment")}</span>
             <Money value={difference} size={14} color={difference >= 0 ? "var(--pos)" : "var(--neg)"} />
           </div>
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-muted">
-          A diferença do saldo líquido ficará registrada como ajuste. O saldo das suas contas permanece igual.
-        </p>
+        <p className="mt-3 text-xs leading-relaxed text-muted">{t("confirm.note")}</p>
         {error && (
           <p className="mt-3 rounded-lg bg-neg-soft p-3 text-xs text-neg" role="alert">
             {error}
@@ -144,7 +138,7 @@ export function CofrinhoBalanceModal({ cofrinho, initialAction = "yield", onClos
         )}
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" className={btn} data-autofocus disabled={pending} onClick={() => setConfirm(false)}>
-            Voltar
+            {tc("actions.back")}
           </button>
           <button
             type="button"
@@ -152,7 +146,7 @@ export function CofrinhoBalanceModal({ cofrinho, initialAction = "yield", onClos
             disabled={pending}
             onClick={() => void save()}
           >
-            {pending ? "Ajustando…" : "Confirmar ajuste"}
+            {pending ? t("confirm.adjusting") : t("confirm.submit")}
           </button>
         </div>
       </Modal>
@@ -161,57 +155,37 @@ export function CofrinhoBalanceModal({ cofrinho, initialAction = "yield", onClos
   const dateField = (
     <div className="flex flex-col gap-2">
       <label htmlFor="cofrinho-balance-date" className="text-[13px] font-semibold text-muted">
-        Data
+        {t("fields.date")}
       </label>
       <DatePicker id="cofrinho-balance-date" value={date} onChange={setDate} required variant="compact" />
     </div>
   );
 
   return (
-    <Modal
-      key="balance-form"
-      title={cofrinho.name}
-      description="Atualize os valores da sua reserva."
-      onClose={onClose}
-      busy={pending}
-    >
+    <Modal key="balance-form" title={cofrinho.name} description={t("description")} onClose={onClose} busy={pending}>
       <form onSubmit={submit} className="flex flex-col gap-3 [&_div.h-11\.5]:h-10">
         <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3 disabled:opacity-70">
           <Segmented value={action} options={options} onChange={switchAction} />
-          <p className="text-xs leading-relaxed text-muted">
-            {isAdjust
-              ? "Informe os valores que aparecem hoje no seu banco. A diferença do líquido será registrada no extrato."
-              : "Informe quanto rendeu em reais, já descontados impostos. Esse valor será somado ao cofrinho."}
-          </p>
+          <p className="text-xs leading-relaxed text-muted">{isAdjust ? t("hints.adjust") : t("hints.yield")}</p>
           {isAdjust ? (
             <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <CurrencyInput
                   id="cofrinho-balance-amount"
-                  label="Saldo líquido"
+                  label={t("fields.net")}
                   value={amount}
                   onValueChange={setAmount}
                   required
-                  labelAside={
-                    <HelpTip label="O que é saldo líquido?">
-                      Quanto você recebe se resgatar hoje, já descontados impostos e taxas. É o valor usado nos totais
-                      do app.
-                    </HelpTip>
-                  }
+                  labelAside={<HelpTip label={t("help.netLabel")}>{t("help.netText")}</HelpTip>}
                 />
                 <CurrencyInput
                   id="cofrinho-balance-gross"
-                  label="Saldo bruto"
+                  label={t("fields.gross")}
                   value={grossInput}
                   onValueChange={(raw) => {
                     if (raw !== grossInput) setGross(raw);
                   }}
-                  labelAside={
-                    <HelpTip label="O que é saldo bruto?">
-                      Valor antes de IR, IOF e taxas. Fica igual ou acima do líquido. Atualize quando seu banco mostrar
-                      um bruto diferente.
-                    </HelpTip>
-                  }
+                  labelAside={<HelpTip label={t("help.grossLabel")}>{t("help.grossText")}</HelpTip>}
                 />
               </div>
               {dateField}
@@ -220,7 +194,7 @@ export function CofrinhoBalanceModal({ cofrinho, initialAction = "yield", onClos
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <CurrencyInput
                 id="cofrinho-balance-amount"
-                label="Rendimento líquido"
+                label={t("fields.yieldNet")}
                 value={amount}
                 onValueChange={setAmount}
                 required
@@ -230,22 +204,22 @@ export function CofrinhoBalanceModal({ cofrinho, initialAction = "yield", onClos
           )}
           <div className="space-y-2 rounded-xl bg-surface-2 p-3 text-xs">
             <div className="flex justify-between gap-2">
-              <span className="text-muted">Saldo atual</span>
+              <span className="text-muted">{t("summary.current")}</span>
               <Money value={cofrinho.balance} size={13} />
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-muted">{isAdjust ? "Saldo após ajuste" : "Saldo após rendimento"}</span>
+              <span className="text-muted">{isAdjust ? t("summary.afterAdjust") : t("summary.afterYield")}</span>
               <Money value={nextBalance} size={15} weight={700} />
             </div>
             {nextGross > nextBalance && (
               <div className="flex justify-between gap-2">
-                <span className="text-muted">Bruto</span>
+                <span className="text-muted">{t("summary.gross")}</span>
                 <Money value={nextGross} size={13} color="var(--muted)" />
               </div>
             )}
             {valid && isAdjust && difference !== 0 && (
               <div className="flex justify-between gap-2 border-t border-border pt-2">
-                <span className="text-muted">Diferença no líquido</span>
+                <span className="text-muted">{t("summary.netDifference")}</span>
                 <Money value={difference} size={13} color={difference >= 0 ? "var(--pos)" : "var(--neg)"} />
               </div>
             )}
@@ -258,17 +232,17 @@ export function CofrinhoBalanceModal({ cofrinho, initialAction = "yield", onClos
         )}
         <div className="mt-1 flex justify-end gap-2">
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tc("actions.cancel")}
           </button>
           <button type="submit" className={`${btnAccent} disabled:opacity-60`} disabled={pending}>
             <Icon name={isAdjust ? "check" : "trend"} size={15} />
             {pending
-              ? "Salvando…"
+              ? tc("actions.saving")
               : isAdjust
                 ? difference === 0 && grossChanged
-                  ? "Salvar bruto"
-                  : "Revisar ajuste"
-                : "Registrar rendimento"}
+                  ? t("submit.saveGross")
+                  : t("submit.review")
+                : t("submit.yield")}
           </button>
         </div>
       </form>

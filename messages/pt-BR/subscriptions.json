@@ -1,0 +1,212 @@
+{
+  "meta": {
+    "title": "Assinaturas"
+  },
+  "saveFailed": "Não foi possível salvar. Tente novamente.",
+  "uncategorized": "Sem categoria",
+  "badges": {
+    "freeUntil": "Grátis até {date}",
+    "paidUntil": "Pago até {date}",
+    "priceUntil": "{price} até {date}"
+  },
+  "view": {
+    "title": "Assinaturas",
+    "subtitle": "Cobranças recorrentes, testes grátis e renovações.",
+    "new": "Nova assinatura",
+    "empty": {
+      "title": "Nenhuma assinatura cadastrada",
+      "description": "Cadastre streamings, apps, domínios e planos anuais para saber quanto gasta por mês e quando vem a próxima cobrança. Dá para marcar testes grátis e o que você quer cancelar.",
+      "add": "Adicionar assinatura"
+    },
+    "stats": {
+      "monthly": "Custo mensal",
+      "monthlyFoot": "Média por mês, preço normal",
+      "yearly": "Custo anual",
+      "yearlyFoot": "Projeção de 12 meses",
+      "next30": "Próximos 30 dias",
+      "next30Foot": "{count, plural, =1 {1 cobrança prevista} other {# cobranças previstas}}",
+      "paidYear": "Pago em {year}",
+      "paidYearFoot": "Cobranças registradas"
+    },
+    "banner": {
+      "title": "{count, plural, =1 {1 assinatura para cancelar.} other {# assinaturas para cancelar.}}",
+      "item": "{name} cobra {when}",
+      "show": "Ver quais"
+    },
+    "active": {
+      "title": "Ativas ({count})",
+      "filterAll": "Todas",
+      "filterCancel": "Para cancelar ({count})",
+      "empty": "Nenhuma assinatura ativa. As canceladas ficam salvas logo abaixo para reativar quando quiser."
+    },
+    "upcoming": {
+      "title": "Próximas cobranças",
+      "range": "Próximos 60 dias",
+      "empty": "Nada previsto para os próximos 60 dias.",
+      "accessEnds": "Acesso termina {when}",
+      "awaiting": "Aguardando confirmação",
+      "alreadyPaid": "já pago",
+      "promo": "promoção",
+      "canceled": "Cancelada",
+      "free": "Grátis"
+    },
+    "withAccess": {
+      "title": "Canceladas, ainda com acesso ({count})",
+      "description": "Já canceladas e sem novas cobranças. Os benefícios continuam até a data indicada."
+    },
+    "canceled": {
+      "title": "Canceladas ({count})",
+      "description": "Ficam salvas para você reativar com o mesmo plano ou um novo."
+    },
+    "row": {
+      "accessUntilBadge": "Acesso até {date}",
+      "canceledOn": "cancelada em {date}",
+      "accessUntil": "acesso até {date}",
+      "reactivate": "Reativar",
+      "forCancel": "Para cancelar",
+      "notConfirmed": "não confirmada",
+      "free": "grátis",
+      "alreadyCanceled": "Já cancelei",
+      "confirm": "Confirmar"
+    },
+    "delete": {
+      "title": "Excluir {name}?",
+      "description": "A assinatura e o histórico de cobranças serão apagados. Os lançamentos do extrato e dos cartões continuam onde estão."
+    }
+  },
+  "detail": {
+    "perMonthAverage": "{amount}/mês em média",
+    "canceledAccessUntil": "Cancelada · acesso até {date}",
+    "canceledOn": "Cancelada em {date}",
+    "forCancel": "Para cancelar",
+    "nextCharge": "Próxima cobrança",
+    "noCost": "Sem custo",
+    "rule": "Regra",
+    "paidWith": "Pago com",
+    "notSet": "Não definido",
+    "category": "Categoria",
+    "totalPaid": "Total já pago",
+    "notes": "Observações",
+    "wantToCancel": "Quero cancelar antes da próxima cobrança",
+    "markedToCancel": "Marcada para cancelar.",
+    "removedFromToCancel": "Removida de “Para cancelar”.",
+    "history": "Histórico de cobranças",
+    "noCharges": "Nenhuma cobrança registrada ainda.",
+    "noLinked": "Sem lançamento vinculado",
+    "removeCharge": "Remover cobrança",
+    "removeChargeOf": "Remover cobrança de {date}",
+    "chargeRemoved": "Cobrança removida.",
+    "deleteSubscription": "Excluir assinatura",
+    "cancelSubscription": "Cancelar assinatura",
+    "recordCharge": "Registrar cobrança",
+    "reactivate": "Reativar"
+  },
+  "cancel": {
+    "title": "Cancelar {name}",
+    "description": "Nenhuma cobrança nova será prevista. Você pode reativar depois.",
+    "question": "Você ainda tem acesso?",
+    "keepAccess": "Cancelei, mas continuo com acesso até uma data",
+    "keepAccessHint": "Fica marcada como cancelada com acesso e vai para as canceladas quando a data passar.",
+    "accessUntilLabel": "Acesso até",
+    "noAccess": "Cancelei e já não tenho acesso",
+    "noAccessHint": "Vai direto para as canceladas.",
+    "pickDate": "Escolha uma data a partir de hoje.",
+    "doneWithAccess": "Cancelada. Acesso até {date}.",
+    "done": "Assinatura cancelada.",
+    "failed": "Não foi possível cancelar. Tente novamente.",
+    "confirm": "Confirmar cancelamento"
+  },
+  "charge": {
+    "title": "Registrar cobrança",
+    "description": "{name} · cobrança prevista para {date}",
+    "amount": "Valor cobrado",
+    "link": "Vincular a um lançamento",
+    "searching": "Procurando lançamentos…",
+    "groupLabel": "Lançamento da cobrança",
+    "unlinked": "Registrar sem vincular",
+    "noneMatch": "Nenhum desses é a cobrança.",
+    "noneFound": "Nenhum lançamento parecido no extrato ou nos cartões perto dessa data.",
+    "skip": "Não houve cobrança",
+    "skipped": "Cobrança pulada. Próxima data atualizada.",
+    "recorded": "Cobrança registrada.",
+    "submit": "Registrar cobrança"
+  },
+  "form": {
+    "titleNew": "Nova assinatura",
+    "titleEdit": "Editar assinatura",
+    "titleReactivate": "Reativar assinatura",
+    "descriptionReactivate": "Mantenha o plano anterior ou ajuste valor, frequência e data antes de reativar.",
+    "descriptionDefault": "Acompanhe quanto custa e quando vai ser cobrada.",
+    "name": "Nome",
+    "namePlaceholder": "Ex.: Netflix, domínio do site",
+    "plan": "Plano (opcional)",
+    "planPlaceholder": "Ex.: Premium família",
+    "amount": "Valor normal da cobrança",
+    "every": "Cobrada a cada",
+    "quantity": "Quantidade",
+    "units": {
+      "MONTH": "Mês",
+      "YEAR": "Ano",
+      "WEEK": "Semana"
+    },
+    "special": "Condição especial",
+    "intro": {
+      "NONE": "Nenhuma",
+      "FREE": "Grátis",
+      "PREPAID": "Pago adiantado",
+      "DISCOUNT": "Promoção"
+    },
+    "introAmount": "Valor promocional",
+    "introUntil": {
+      "FREE": "Grátis até",
+      "PREPAID": "Pago até",
+      "DISCOUNT": "Promoção até"
+    },
+    "introNote": {
+      "FREE": "Sem cobrança até {date}. A primeira cobrança de {amount} será nesse dia.",
+      "PREPAID": "Já está pago até {date}. A renovação de {amount} será nesse dia.",
+      "DISCOUNT": "As cobranças até {date} saem pelo valor promocional. Depois voltam a {amount}."
+    },
+    "nextCharge": "Próxima cobrança",
+    "category": "Categoria",
+    "paidWith": "Pago com",
+    "payment": {
+      "none": "Não definido",
+      "card": "Cartão",
+      "account": "Conta"
+    },
+    "card": "Cartão",
+    "account": "Conta",
+    "wantToCancel": "Quero cancelar antes da próxima cobrança",
+    "wantToCancelHint": "Ela aparece em “Para cancelar” e você recebe um aviso perto da data.",
+    "notes": "Observações (opcional)",
+    "notesPlaceholder": "Ex.: conta compartilhada com a família",
+    "dateRequired": "Informe a data da próxima cobrança.",
+    "added": "Assinatura adicionada.",
+    "updated": "Assinatura atualizada.",
+    "reactivated": "Assinatura reativada.",
+    "submitNew": "Adicionar assinatura",
+    "submitReactivate": "Reativar"
+  },
+  "errors": {
+    "nameRequired": "Informe o nome da assinatura (até 60 caracteres).",
+    "amountRequired": "Informe o valor da cobrança.",
+    "invalidInterval": "Frequência inválida.",
+    "intervalRange": "A frequência deve ficar entre 1 e 36.",
+    "introEndsRequired": "Informe até quando vale a condição especial.",
+    "introAmountRequired": "Informe o valor promocional.",
+    "introAmountTooHigh": "O valor promocional precisa ser menor que o valor normal.",
+    "categoryNotFound": "Categoria não encontrada.",
+    "cardNotFound": "Cartão não encontrado.",
+    "accountNotFound": "Conta não encontrada.",
+    "notFound": "Assinatura não encontrada.",
+    "alreadyActive": "Esta assinatura já está ativa.",
+    "alreadyCanceled": "Esta assinatura já está cancelada.",
+    "reactivateToCharge": "Reative a assinatura para registrar cobranças.",
+    "chargedAmountRequired": "Informe o valor cobrado.",
+    "transactionUnavailable": "O lançamento escolhido não está mais disponível.",
+    "cardExpenseUnavailable": "A compra escolhida não está mais disponível.",
+    "isCanceled": "Esta assinatura está cancelada.",
+    "chargeNotFound": "Cobrança não encontrada."
+  }
+}

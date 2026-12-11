@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { card } from "@/lib/ui";
 
@@ -34,6 +35,7 @@ export function OnboardingCard({
   hasCard: boolean;
   hasGoal: boolean;
 }) {
+  const t = useTranslations("dashboard.onboarding");
   const stored = useSyncExternalStore(
     subscribe,
     () => localStorage.getItem(STORAGE_KEY) === "1",
@@ -44,34 +46,34 @@ export function OnboardingCard({
   const steps: Step[] = [
     {
       done: hasAccount,
-      title: "Cadastre sua primeira conta",
-      description: "Conta corrente, poupança ou carteira, com o saldo de hoje.",
+      title: t("steps.account.title"),
+      description: t("steps.account.description"),
       href: "/contas",
-      cta: "Adicionar conta",
+      cta: t("steps.account.cta"),
       icon: "wallet",
     },
     {
       done: hasTransaction,
-      title: "Traga seus lançamentos",
-      description: "Importe o extrato do banco em CSV ou registre à mão.",
+      title: t("steps.transactions.title"),
+      description: t("steps.transactions.description"),
       href: hasAccount ? "/extrato?importar=1" : "/extrato",
-      cta: "Importar extrato",
+      cta: t("steps.transactions.cta"),
       icon: "list",
     },
     {
       done: hasCard,
-      title: "Adicione seus cartões",
-      description: "Acompanhe faturas, limite e vencimentos.",
+      title: t("steps.cards.title"),
+      description: t("steps.cards.description"),
       href: "/cartoes",
-      cta: "Adicionar cartão",
+      cta: t("steps.cards.cta"),
       icon: "card",
     },
     {
       done: hasGoal,
-      title: "Defina um objetivo",
-      description: "Crie uma meta ou um cofrinho para guardar dinheiro.",
+      title: t("steps.goal.title"),
+      description: t("steps.goal.description"),
       href: "/metas",
-      cta: "Criar meta",
+      cta: t("steps.goal.cta"),
       icon: "target",
     },
   ];
@@ -92,18 +94,16 @@ export function OnboardingCard({
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 id="onboarding-title" className="text-lg font-bold tracking-tight text-text">
-            Boas-vindas, {firstName}! Vamos montar seu panorama.
+            {t("title", { name: firstName })}
           </h2>
-          <p className="mt-1 text-sm text-muted">
-            {completed} de {steps.length} passos concluídos. Leva poucos minutos.
-          </p>
+          <p className="mt-1 text-sm text-muted">{t("progress", { completed, total: steps.length })}</p>
         </div>
         <button
           type="button"
           onClick={hide}
           className="cursor-pointer rounded-field px-2.5 py-1.5 text-[12.5px] font-semibold text-muted transition hover:bg-surface-hover hover:text-text"
         >
-          Ocultar
+          {t("hide")}
         </button>
       </div>
       <div
@@ -112,7 +112,7 @@ export function OnboardingCard({
         aria-valuemin={0}
         aria-valuemax={steps.length}
         aria-valuenow={completed}
-        aria-label="Progresso dos primeiros passos"
+        aria-label={t("progressLabel")}
       >
         <div
           className="h-full rounded-full bg-accent transition-[width] duration-500"
@@ -137,7 +137,7 @@ export function OnboardingCard({
                 >
                   <Icon name={step.done ? "check" : step.icon} size={16} sw={step.done ? 2.2 : 1.8} />
                 </span>
-                <span className="text-xs font-bold text-faint">Passo {index + 1}</span>
+                <span className="text-xs font-bold text-faint">{t("step", { number: index + 1 })}</span>
               </div>
               <div className="flex-1">
                 <div className={`text-sm font-bold ${step.done ? "text-muted line-through" : "text-text"}`}>

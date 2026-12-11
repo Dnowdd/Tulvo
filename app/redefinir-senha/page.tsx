@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { ResetPasswordView } from "@/components/auth/ResetPasswordView";
 
-export const metadata: Metadata = {
-  title: "Redefinir senha",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("auth.meta");
+  return { title: t("resetPassword") };
+}
 
 export default async function ResetPasswordPage({
   searchParams,

@@ -1,0 +1,83 @@
+{
+  "meta": {
+    "title": "Goals"
+  },
+  "errors": {
+    "invalidName": "The name must be between 1 and 60 characters.",
+    "invalidAmount": "Invalid {label}.",
+    "labels": {
+      "target": "target",
+      "monthly": "monthly contribution",
+      "initial": "starting amount",
+      "deposit": "contribution",
+      "withdrawal": "withdrawal"
+    },
+    "cofrinhoNotFound": "Savings box not found.",
+    "cofrinhoTaken": "The savings box “{name}” is already linked to another goal.",
+    "goalNotFound": "Goal not found.",
+    "managedByCofrinhos": "This goal is managed by its linked savings boxes.",
+    "withdrawTooHigh": "Withdrawal is greater than the saved amount."
+  },
+  "modal": {
+    "newTitle": "New goal",
+    "editTitle": "Edit goal",
+    "create": "Create goal",
+    "deleteTitle": "Delete goal?",
+    "deleteDescription": "The goal “{name}” will be deleted.",
+    "linkedElsewhere": "Linked to another goal",
+    "fields": {
+      "name": "Goal name",
+      "namePlaceholder": "Trip to Europe",
+      "target": "Target",
+      "monthly": "Monthly contribution",
+      "cofrinhos": "Linked savings boxes (optional)",
+      "cofrinhosPlaceholder": "Track manually",
+      "linkedHint": "The saved amount comes from the sum of your savings boxes: {total}.",
+      "manualHint": "Without a savings box, you record the saved amount manually.",
+      "current": "Already saved (optional)"
+    }
+  },
+  "progressModal": {
+    "saved": "Saved",
+    "actions": {
+      "deposit": "Save",
+      "withdraw": "Withdraw"
+    },
+    "fields": {
+      "depositAmount": "How much to save",
+      "withdrawAmount": "How much to withdraw"
+    }
+  },
+  "view": {
+    "title": "Goals",
+    "subtitle": "Financial goals and your progress",
+    "newGoal": "New goal",
+    "empty": {
+      "title": "You don't have any goals yet",
+      "description": "Set a target and a monthly contribution to track your progress and estimated completion.",
+      "action": "Create goal"
+    },
+    "stats": {
+      "saved": "Total saved",
+      "targets": "Total targets",
+      "progress": "Average progress",
+      "activeGoals": "{count, plural, one {# active goal} other {# active goals}}"
+    },
+    "goal": {
+      "done": "Completed",
+      "goal": "Goal",
+      "cofrinhos": "{count, plural, one {Savings box} other {Savings boxes}}",
+      "setContribution": "Set a contribution",
+      "months": "{count, plural, one {# month} other {# months}}",
+      "edit": "Edit goal",
+      "editNamed": "Edit goal {name}",
+      "monthly": "Monthly contribution",
+      "forecast": "Forecast",
+      "deposit": "Save"
+    },
+    "newCard": {
+      "title": "Create new goal",
+      "description": "Set an amount and a deadline"
+    }
+  }
+}

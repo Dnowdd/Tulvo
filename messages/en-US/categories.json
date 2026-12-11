@@ -1,0 +1,56 @@
+{
+  "modal": {
+    "title": "Categories",
+    "description": "Organize your transactions your way."
+  },
+  "form": {
+    "editTitle": "Edit category",
+    "newTitle": "New category",
+    "nameLabel": "Category name",
+    "namePlaceholder": "E.g. Food, education…",
+    "colorLabel": "Identifying color",
+    "colorGroup": "Category color",
+    "cancelEdit": "Cancel editing",
+    "add": "Add category"
+  },
+  "kinds": {
+    "expense": "Expense",
+    "income": "Income"
+  },
+  "colors": {
+    "green": "Green",
+    "violet": "Violet",
+    "orange": "Orange",
+    "blue": "Blue",
+    "purple": "Purple",
+    "pink": "Pink",
+    "cyan": "Cyan",
+    "lime": "Lime",
+    "coral": "Coral"
+  },
+  "list": {
+    "title": "Your categories",
+    "empty": {
+      "title": "Ready to get organized",
+      "description": "Create your first category in the form above."
+    },
+    "editAria": "Edit category {name}",
+    "deleteAria": "Delete category {name}"
+  },
+  "delete": {
+    "title": "Delete category?",
+    "description": "The category <strong>{name}</strong> will be deleted. Transactions and card expenses will be kept, but will have no category.",
+    "confirm": "Delete category"
+  },
+  "toast": {
+    "added": "Category added.",
+    "updated": "Category updated.",
+    "deleted": "Category deleted. Your transactions were kept."
+  },
+  "errors": {
+    "saveFailed": "Couldn't save the category. Please try again.",
+    "nameLength": "The name must be between 1 and 40 characters.",
+    "invalidKind": "Invalid category type.",
+    "invalidColor": "Invalid color."
+  }
+}

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/Modal";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { archiveCreditCard, createCreditCard, updateCreditCard } from "@/lib/actions/cards";
@@ -19,6 +20,8 @@ interface CardModalProps {
 
 export function CardModal({ card, onClose }: CardModalProps) {
   const router = useRouter();
+  const t = useTranslations("cards.modal");
+  const tc = useTranslations("common");
   const [name, setName] = useState(card?.name ?? "");
   const [brand, setBrand] = useState(card?.brand ?? "");
   const [last4, setLast4] = useState(card?.last4 ?? "");
@@ -37,7 +40,7 @@ export function CardModal({ card, onClose }: CardModalProps) {
       router.refresh();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Algo deu errado. Tente novamente.");
+      setError(e instanceof Error ? e.message : tc("errors.generic"));
       setPending(false);
     }
   };
@@ -59,23 +62,23 @@ export function CardModal({ card, onClose }: CardModalProps) {
 
   const handleArchive = () => {
     if (!card || pending) return;
-    if (!window.confirm(`Arquivar o cartão "${card.name}"? Ele some das listas, mas nada é apagado.`)) return;
+    if (!window.confirm(t("archiveConfirm", { name: card.name }))) return;
     run(() => archiveCreditCard(card.id));
   };
 
   return (
-    <Modal title={card ? "Editar cartão" : "Adicionar cartão"} onClose={onClose}>
+    <Modal title={card ? t("titleEdit") : t("titleNew")} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <div className="grid grid-cols-2 gap-3">
           <div className={field}>
             <label className={fieldLabel} htmlFor="card-name">
-              <span>Nome</span>
+              <span>{t("name")}</span>
             </label>
             <div className={inputWrap}>
               <input
                 className={input}
                 id="card-name"
-                placeholder="Platinum"
+                placeholder={t("namePlaceholder")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -85,13 +88,13 @@ export function CardModal({ card, onClose }: CardModalProps) {
           </div>
           <div className={field}>
             <label className={fieldLabel} htmlFor="card-brand">
-              <span>Bandeira</span>
+              <span>{t("brand")}</span>
             </label>
             <div className={inputWrap}>
               <input
                 className={input}
                 id="card-brand"
-                placeholder="Visa, Mastercard…"
+                placeholder={t("brandPlaceholder")}
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
                 required
@@ -104,7 +107,7 @@ export function CardModal({ card, onClose }: CardModalProps) {
         <div className="grid grid-cols-2 gap-3">
           <CurrencyInput
             id="card-limit"
-            label="Limite"
+            label={t("limit")}
             value={creditLimit}
             onValueChange={setCreditLimit}
             min={1}
@@ -112,7 +115,7 @@ export function CardModal({ card, onClose }: CardModalProps) {
           />
           <div className={field}>
             <label className={fieldLabel} htmlFor="card-last4">
-              <span>Últimos 4 dígitos</span>
+              <span>{t("last4")}</span>
             </label>
             <div className={inputWrap}>
               <input
@@ -132,7 +135,7 @@ export function CardModal({ card, onClose }: CardModalProps) {
         <div className="grid grid-cols-2 gap-3">
           <div className={field}>
             <label className={fieldLabel} htmlFor="card-closing">
-              <span>Dia de fechamento</span>
+              <span>{t("closingDay")}</span>
             </label>
             <div className={inputWrap}>
               <input
@@ -149,7 +152,7 @@ export function CardModal({ card, onClose }: CardModalProps) {
           </div>
           <div className={field}>
             <label className={fieldLabel} htmlFor="card-due">
-              <span>Dia de vencimento</span>
+              <span>{t("dueDay")}</span>
             </label>
             <div className={inputWrap}>
               <input
@@ -168,7 +171,7 @@ export function CardModal({ card, onClose }: CardModalProps) {
 
         <div className={field}>
           <span className={fieldLabel}>
-            <span>Cor</span>
+            <span>{t("color")}</span>
           </span>
           <div className="flex gap-2.5">
             {ACCOUNT_HUES.map((option) => (
@@ -178,7 +181,7 @@ export function CardModal({ card, onClose }: CardModalProps) {
                 className={`size-7.5 cursor-pointer rounded-full transition hover:scale-110 ${hue === option ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : ""}`}
                 style={{ background: hueColor(option) }}
                 onClick={() => setHue(option)}
-                title={`Cor ${option}`}
+                title={t("colorTitle", { hue: option })}
               />
             ))}
           </div>
@@ -196,12 +199,12 @@ export function CardModal({ card, onClose }: CardModalProps) {
         <div className="mt-1.5 flex items-center gap-2.25">
           {card && (
             <button type="button" className={`${btn} text-neg`} onClick={handleArchive} disabled={pending}>
-              Arquivar
+              {t("archive")}
             </button>
           )}
           <div className="flex-1" />
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tc("actions.cancel")}
           </button>
           <button
             type="submit"
@@ -211,7 +214,7 @@ export function CardModal({ card, onClose }: CardModalProps) {
             {pending && (
               <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
             )}
-            {card ? "Salvar" : "Adicionar"}
+            {card ? tc("actions.save") : tc("actions.add")}
           </button>
         </div>
       </form>

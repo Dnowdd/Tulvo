@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { NumberField } from "@/components/calculators/NumberField";
 import { ResultStat } from "@/components/calculators/ResultStat";
 import { SimulationBar } from "@/components/calculators/SimulationBar";
@@ -9,6 +10,7 @@ import type { SavedSimulationDTO } from "@/lib/simulations";
 import { card, num, statGrid } from "@/lib/ui";
 
 export function Financiamento({ saved }: { saved: SavedSimulationDTO[] }) {
+  const t = useTranslations("calculators.financiamento");
   const [valor, setValor] = useState(350000);
   const [entrada, setEntrada] = useState(70000);
   const [taxa, setTaxa] = useState(0.95);
@@ -23,10 +25,10 @@ export function Financiamento({ saved }: { saved: SavedSimulationDTO[] }) {
   return (
     <div className={statGrid}>
       <section className={`${card} col-span-5`}>
-        <CardLabel>Parâmetros</CardLabel>
+        <CardLabel>{t("params")}</CardLabel>
         <div className="flex flex-col gap-5">
           <NumberField
-            label="Valor do imóvel"
+            label={t("fields.propertyValue")}
             value={valor}
             onChange={setValor}
             min={50000}
@@ -35,7 +37,7 @@ export function Financiamento({ saved }: { saved: SavedSimulationDTO[] }) {
             prefix="R$ "
           />
           <NumberField
-            label="Entrada"
+            label={t("fields.downPayment")}
             value={entrada}
             onChange={setEntrada}
             min={0}
@@ -44,7 +46,7 @@ export function Financiamento({ saved }: { saved: SavedSimulationDTO[] }) {
             prefix="R$ "
           />
           <NumberField
-            label="Taxa de juros (a.m.)"
+            label={t("fields.rate")}
             value={taxa}
             onChange={setTaxa}
             min={0.4}
@@ -52,7 +54,15 @@ export function Financiamento({ saved }: { saved: SavedSimulationDTO[] }) {
             step={0.05}
             suffix=" %"
           />
-          <NumberField label="Prazo" value={meses} onChange={setMeses} min={12} max={420} step={12} suffix=" meses" />
+          <NumberField
+            label={t("fields.term")}
+            value={meses}
+            onChange={setMeses}
+            min={12}
+            max={420}
+            step={12}
+            suffix={t("monthsSuffix")}
+          />
         </div>
         <SimulationBar
           kind="financiamento"
@@ -68,24 +78,30 @@ export function Financiamento({ saved }: { saved: SavedSimulationDTO[] }) {
       </section>
 
       <section className={`${card} col-span-7`}>
-        <CardLabel>Resultado · Tabela Price</CardLabel>
+        <CardLabel>{t("result.title")}</CardLabel>
         <div className="mb-5">
-          <ResultStat label="Parcela mensal" value={pmt} big color="var(--accent-soft-text)" />
+          <ResultStat label={t("result.payment")} value={pmt} big color="var(--accent-soft-text)" />
         </div>
         <div className="grid grid-cols-2 gap-4.5">
-          <ResultStat label="Valor financiado" value={fin} />
-          <ResultStat label="Total pago ao final" value={totalPago} />
-          <ResultStat label="Total em juros" value={juros} color="var(--neg)" />
-          <ResultStat label="Entrada" value={entrada} color="var(--muted)" />
+          <ResultStat label={t("result.financed")} value={fin} />
+          <ResultStat label={t("result.totalPaid")} value={totalPago} />
+          <ResultStat label={t("result.totalInterest")} value={juros} color="var(--neg)" />
+          <ResultStat label={t("result.downPayment")} value={entrada} color="var(--muted)" />
         </div>
         <div className="mt-5 border-t border-border pt-4">
           <div className="mb-2 flex justify-between">
-            <span className="text-[12.5px] text-muted">Composição do total pago</span>
-            <span className={`${num} text-[12.5px] text-faint`}>{Math.round((juros / totalPago) * 100)}% em juros</span>
+            <span className="text-[12.5px] text-muted">{t("result.composition")}</span>
+            <span className={`${num} text-[12.5px] text-faint`}>
+              {t("result.interestShare", { pct: Math.round((juros / totalPago) * 100) })}
+            </span>
           </div>
           <div className="flex h-3 overflow-hidden rounded-md">
-            <div title="Principal" className="bg-accent" style={{ width: `${(fin / totalPago) * 100}%` }} />
-            <div title="Juros" className="bg-neg opacity-85" style={{ width: `${(juros / totalPago) * 100}%` }} />
+            <div title={t("result.principal")} className="bg-accent" style={{ width: `${(fin / totalPago) * 100}%` }} />
+            <div
+              title={t("result.interest")}
+              className="bg-neg opacity-85"
+              style={{ width: `${(juros / totalPago) * 100}%` }}
+            />
           </div>
         </div>
       </section>

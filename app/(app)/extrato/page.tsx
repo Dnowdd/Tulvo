@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 import { ExtratoView } from "@/components/views/ExtratoView";
 import { getCategories } from "@/lib/categories";
 import { getBankAccounts } from "@/lib/bank-accounts";
@@ -10,9 +11,10 @@ import { getStatementOptions } from "@/lib/statement-options";
 import { requireUser } from "@/lib/session";
 import { getStatement, type StatementFilters } from "@/lib/transactions";
 
-export const metadata: Metadata = {
-  title: "Extrato",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("extrato");
+  return { title: t("meta.title") };
+}
 
 interface ExtratoSearchParams {
   importar?: string;
@@ -26,6 +28,7 @@ interface ExtratoSearchParams {
 
 export default async function ExtratoPage({ searchParams }: { searchParams: Promise<ExtratoSearchParams> }) {
   const user = await requireUser();
+  const locale = await getLocale();
   const params = await searchParams;
   const filters: StatementFilters = {
     q: params.q?.trim() || undefined,
@@ -37,8 +40,8 @@ export default async function ExtratoPage({ searchParams }: { searchParams: Prom
   const includeCards = params.cartao === "1";
 
   const [{ entries, stats, total }, cardEntries, categories, accounts, options, ai, pluggy] = await Promise.all([
-    getStatement(user.id, filters),
-    includeCards ? getCardStatementEntries(user.id, filters) : Promise.resolve([]),
+    getStatement(user.id, filters, locale),
+    includeCards ? getCardStatementEntries(user.id, filters, locale) : Promise.resolve([]),
     getCategories(user.id),
     getBankAccounts(user.id),
     getStatementOptions(user.id),

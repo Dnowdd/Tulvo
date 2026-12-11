@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 
 interface ToastMessage {
@@ -10,6 +11,7 @@ interface ToastMessage {
 const ToastContext = createContext<((message: string) => void) | null>(null);
 
 function Toast({ item, onDismiss }: { item: ToastMessage; onDismiss: (id: number) => void }) {
+  const t = useTranslations("shell.toast");
   const [paused, setPaused] = useState(false);
   useEffect(() => {
     if (paused) return;
@@ -34,7 +36,7 @@ function Toast({ item, onDismiss }: { item: ToastMessage; onDismiss: (id: number
       <span className="min-w-0 flex-1 leading-snug">{item.message}</span>
       <button
         type="button"
-        aria-label="Fechar notificação"
+        aria-label={t("dismiss")}
         onClick={() => onDismiss(item.id)}
         className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-60 hover:bg-white/10 hover:opacity-100"
       >
@@ -45,6 +47,7 @@ function Toast({ item, onDismiss }: { item: ToastMessage; onDismiss: (id: number
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const t = useTranslations("shell.toast");
   const [items, setItems] = useState<ToastMessage[]>([]);
   const sequence = useRef(0);
   const notify = useCallback((message: string) => {
@@ -56,7 +59,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={notify}>
       {children}
       <div
-        aria-label="Notificações"
+        aria-label={t("region")}
         className="pointer-events-none fixed right-4 bottom-4 left-4 z-[400] flex flex-col gap-2 font-ui max-md:bottom-26 sm:left-auto sm:w-90"
       >
         {items.map((item) => (

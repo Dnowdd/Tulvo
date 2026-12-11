@@ -1,0 +1,54 @@
+{
+  "meta": {
+    "title": "Accounts"
+  },
+  "types": {
+    "CORRENTE": "Checking account",
+    "DIGITAL": "Digital account",
+    "POUPANCA": "Savings",
+    "CONJUNTA": "Joint account"
+  },
+  "view": {
+    "title": "Accounts",
+    "empty": "No accounts yet — add your first one",
+    "connected": "{count, plural, =1 {# connected account} other {# connected accounts}}",
+    "add": "Add account",
+    "stats": {
+      "total": "Total balance",
+      "reserve": "Reserve / savings",
+      "reserveFoot": "Sum of savings accounts",
+      "delta": "30-day change",
+      "deltaFoot": "Money in − money out over the period"
+    },
+    "available": "Available balance",
+    "noNumber": "no number",
+    "statement": "Statement",
+    "editTitle": "Edit account",
+    "addFirst": "Add your first account",
+    "addAnother": "Add another account",
+    "addHint": "Checking, digital, savings or joint"
+  },
+  "modal": {
+    "titleEdit": "Edit account",
+    "titleNew": "Add account",
+    "name": "Account name",
+    "namePlaceholder": "Checking account",
+    "bank": "Institution",
+    "bankPlaceholder": "Premium Bank",
+    "type": "Type",
+    "last4": "Last 4 digits",
+    "balance": "Current balance",
+    "color": "Color",
+    "colorTitle": "Color {hue}",
+    "archive": "Archive",
+    "archiveConfirm": "Archive the account \"{name}\"? It disappears from the lists, but nothing is deleted."
+  },
+  "errors": {
+    "nameLength": "The name must be between 1 and 40 characters.",
+    "bankLength": "The institution must be between 1 and 40 characters.",
+    "invalidType": "Invalid account type.",
+    "last4": "The last digits must be 4 numbers.",
+    "invalidColor": "Invalid color.",
+    "invalidBalance": "Invalid balance."
+  }
+}

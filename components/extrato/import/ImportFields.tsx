@@ -1,5 +1,6 @@
 import * as RadixSelect from "@radix-ui/react-select";
 import { cloneElement, useId, useState, type ComponentPropsWithoutRef, type ReactElement, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { dialogContainer } from "@/components/ui/portal-container";
 import { Icon } from "@/components/ui/Icon";
 import { emptyIc, field, inputWrap, searchInput } from "@/lib/ui";
@@ -119,6 +120,7 @@ export function ImportFile({
   onPick: (file: File) => void;
   disabled: boolean;
 }) {
+  const t = useTranslations("statementImport.file");
   return (
     <label
       onDragOver={(event) => event.preventDefault()}
@@ -131,7 +133,7 @@ export function ImportFile({
     >
       <input
         type="file"
-        aria-label="Arquivo CSV do extrato"
+        aria-label={t("inputLabel")}
         accept=".csv,text/csv"
         disabled={disabled}
         onChange={(event) => {
@@ -145,12 +147,8 @@ export function ImportFile({
         <Icon name={file ? "check" : "list"} size={24} />
       </span>
       <span className="flex w-full min-w-0 flex-col items-center gap-1.5">
-        <span className="max-w-full text-base font-bold break-all text-text">
-          {file ? file.name : "Escolher arquivo CSV"}
-        </span>
-        <span className="text-sm text-muted">
-          {file ? "Selecionar outro arquivo" : "Clique aqui ou arraste seu extrato (.csv, até 512 KB)"}
-        </span>
+        <span className="max-w-full text-base font-bold break-all text-text">{file ? file.name : t("choose")}</span>
+        <span className="text-sm text-muted">{file ? t("chooseAnother") : t("dropHint")}</span>
       </span>
     </label>
   );

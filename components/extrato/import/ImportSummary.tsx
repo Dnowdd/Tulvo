@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { statementDescription, type ImportPreview, type ImportResult } from "@/lib/statement-import-types";
@@ -80,10 +81,11 @@ export function ImportSummary({
   preview: ImportPreview;
   choices: Record<number, ReviewChoice>;
 }) {
+  const t = useTranslations("statementImport.summary");
   const { net, imported, matched, recorded, skipped, changes } = summarizeImport(preview, choices);
   return (
     <div className="grid min-w-0 items-start gap-6 text-base leading-normal text-text lg:grid-cols-[1.15fr_1fr]">
-      <section aria-label="Saldo da conta" className="min-w-0 space-y-4">
+      <section aria-label={t("balanceAria")} className="min-w-0 space-y-4">
         <div className="rounded-card border border-border bg-surface-2 p-4 sm:p-5">
           <div className="mb-5 flex items-center gap-3">
             <span
@@ -98,19 +100,19 @@ export function ImportSummary({
             </div>
           </div>
           <dl className="space-y-3">
-            <BalanceLine label="Saldo atual" cents={preview.balanceCents} />
-            <BalanceLine label="Total dos novos lançamentos" cents={net} />
-            <BalanceLine label="Saldo após importar" cents={preview.balanceCents + net} total />
+            <BalanceLine label={t("currentBalance")} cents={preview.balanceCents} />
+            <BalanceLine label={t("newEntriesTotal")} cents={net} />
+            <BalanceLine label={t("balanceAfter")} cents={preview.balanceCents + net} total />
           </dl>
         </div>
         {preview.closingBalanceCents !== null && (
           <dl className="px-1 text-sm">
-            <BalanceLine label="Saldo final informado no CSV" cents={preview.closingBalanceCents} />
+            <BalanceLine label={t("csvClosingBalance")} cents={preview.closingBalanceCents} />
           </dl>
         )}
         {changes.size > 0 && (
           <div>
-            <h3 className="mb-2 font-bold">Saldo das outras contas após as transferências</h3>
+            <h3 className="mb-2 font-bold">{t("otherAccounts")}</h3>
             <dl className="space-y-2">
               {accounts
                 .filter(({ id }) => changes.has(id))
@@ -125,22 +127,17 @@ export function ImportSummary({
           </div>
         )}
       </section>
-      <section aria-label="Resumo dos lançamentos">
-        <h3 className="mb-1 text-lg font-bold">Lançamentos do arquivo</h3>
+      <section aria-label={t("entriesAria")}>
+        <h3 className="mb-1 text-lg font-bold">{t("fileEntries")}</h3>
         <DecisionCounts
           counts={[
-            { label: "Adicionar ao extrato", count: imported },
-            { label: "Vincular a lançamentos existentes", count: matched },
-            { label: "Já importados antes", count: recorded },
-            { label: "Deixar de fora", count: skipped },
+            { label: t("counts.add"), count: imported },
+            { label: t("counts.link"), count: matched },
+            { label: t("counts.recorded"), count: recorded },
+            { label: t("counts.skip"), count: skipped },
           ]}
         />
-        {matched > 0 && (
-          <p className="mt-3 text-sm leading-relaxed text-muted">
-            Ao vincular, você associa a linha do arquivo ao lançamento que já está no extrato. O valor é contado uma
-            vez.
-          </p>
-        )}
+        {matched > 0 && <p className="mt-3 text-sm leading-relaxed text-muted">{t("linkNote")}</p>}
       </section>
     </div>
   );
@@ -161,44 +158,40 @@ export function ImportNameOptions({
   onRename: (checked: boolean) => void;
   onKeepPrevious: (checked: boolean) => void;
 }) {
+  const t = useTranslations("statementImport.names");
   if (!changes.size) return null;
   return (
     <fieldset disabled={disabled} className="mt-6 min-w-0 rounded-card border border-border p-4 text-text sm:p-5">
-      <legend className="px-1 text-lg font-bold">Atualizar os nomes dos lançamentos encontrados?</legend>
-      <p className="mb-2 text-sm leading-relaxed text-muted">
-        {changes.size === 1
-          ? "1 lançamento encontrado está com um nome diferente do CSV."
-          : changes.size + " lançamentos encontrados estão com nomes diferentes do CSV."}{" "}
-        Se nada for marcado, os nomes atuais continuam como estão.
-      </p>
-      <Switch checked={rename} onChange={onRename} label="Trocar pelos nomes do CSV" />
+      <legend className="px-1 text-lg font-bold">{t("title")}</legend>
+      <p className="mb-2 text-sm leading-relaxed text-muted">{t("description", { count: changes.size })}</p>
+      <Switch checked={rename} onChange={onRename} label={t("rename")} />
       {rename && (
         <div className="ml-2 border-l-2 border-border pl-4">
           <Switch
             checked={keepPrevious}
             onChange={onKeepPrevious}
-            label="Guardar o nome antigo nas observações"
-            hint="Cada lançamento renomeado recebe “Nome anterior: …” nas observações."
+            label={t("keepPrevious")}
+            hint={t("keepPreviousHint")}
           />
         </div>
       )}
       <details className="mt-2 rounded-field border border-border">
         <summary className="cursor-pointer px-3 py-3 text-sm font-semibold text-accent-soft-text">
-          Comparar os nomes ({changes.size})
+          {t("compare", { count: changes.size })}
         </summary>
         <ul
           className="max-h-64 divide-y divide-border overflow-y-auto border-t border-border px-3"
           tabIndex={0}
-          aria-label="Comparação dos nomes"
+          aria-label={t("compareAria")}
         >
           {Array.from(changes, ([id, { before, after }]) => (
             <li key={id} className="grid gap-2 py-3 text-sm sm:grid-cols-2">
               <span className="wrap-anywhere">
-                <span className="block text-muted">Nome atual</span>
+                <span className="block text-muted">{t("currentName")}</span>
                 {before}
               </span>
               <span className="wrap-anywhere">
-                <span className="block text-muted">Nome no CSV</span>
+                <span className="block text-muted">{t("csvName")}</span>
                 {after}
               </span>
             </li>
@@ -246,6 +239,7 @@ function Switch({
 }
 
 export function ImportComplete({ result, account }: { result: ImportResult; account: ImportAccount }) {
+  const t = useTranslations("statementImport.complete");
   return (
     <section role="status" className="mx-auto w-full max-w-lg space-y-5 py-2 text-base text-text">
       <div className="rounded-card border border-border bg-surface-2 px-4 py-5 text-center">
@@ -255,16 +249,16 @@ export function ImportComplete({ result, account }: { result: ImportResult; acco
         >
           <Icon name="check" size={24} />
         </span>
-        <h3 className="mb-1 font-medium wrap-break-word">Saldo de {account.name}</h3>
+        <h3 className="mb-1 font-medium wrap-break-word">{t("balanceOf", { name: account.name })}</h3>
         <Money value={result.balanceCents / 100} size={30} weight={450} dimOpacity={0.85} display />
       </div>
       <DecisionCounts
         counts={[
-          { label: "Adicionados ao extrato", count: result.imported },
-          { label: "Vinculados a lançamentos existentes", count: result.matched },
-          { label: "Já importados antes", count: result.alreadyImported },
-          ...(result.divided ? [{ label: "Lançamentos divididos", count: result.divided }] : []),
-          ...(result.renamed ? [{ label: "Nomes atualizados", count: result.renamed }] : []),
+          { label: t("added"), count: result.imported },
+          { label: t("linked"), count: result.matched },
+          { label: t("alreadyImported"), count: result.alreadyImported },
+          ...(result.divided ? [{ label: t("divided"), count: result.divided }] : []),
+          ...(result.renamed ? [{ label: t("renamed"), count: result.renamed }] : []),
         ]}
       />
     </section>

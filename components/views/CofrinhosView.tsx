@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { CofrinhoActionsModal } from "@/components/cofrinhos/CofrinhoActionsModal";
 import { CofrinhoBalanceModal } from "@/components/cofrinhos/CofrinhoBalanceModal";
 import { CofrinhoLedgerModal } from "@/components/cofrinhos/CofrinhoLedgerModal";
@@ -36,14 +37,15 @@ const secondaryAction =
   "inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted transition hover:bg-surface-hover hover:text-text focus-visible:outline-2 focus-visible:outline-accent";
 
 export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
+  const t = useTranslations("cofrinhos.view");
   const [modal, setModal] = useState<ModalState>(null);
   const { cofrinhos, total, grossTotal, recordedYield } = data;
 
   return (
     <>
       <div className={page}>
-        <PageHeader title="Cofrinhos" sub="Seu dinheiro separado por objetivo.">
-          <AddBtn onClick={() => setModal({ type: "new" })}>Novo cofrinho</AddBtn>
+        <PageHeader title={t("title")} sub={t("subtitle")}>
+          <AddBtn onClick={() => setModal({ type: "new" })}>{t("newCofrinho")}</AddBtn>
         </PageHeader>
 
         {cofrinhos.length === 0 ? (
@@ -52,32 +54,26 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
               <div className={emptyIc}>
                 <BoxIcon name="coin" size={25} />
               </div>
-              <h2 className="text-base font-semibold text-text">Comece sua próxima reserva</h2>
-              <p className="max-w-80 text-[13px] leading-relaxed text-muted">
-                Separe dinheiro, acompanhe sua meta e registre os rendimentos de cada cofrinho.
-              </p>
-              <AddBtn onClick={() => setModal({ type: "new" })}>Criar cofrinho</AddBtn>
+              <h2 className="text-base font-semibold text-text">{t("empty.title")}</h2>
+              <p className="max-w-80 text-[13px] leading-relaxed text-muted">{t("empty.description")}</p>
+              <AddBtn onClick={() => setModal({ type: "new" })}>{t("empty.action")}</AddBtn>
             </div>
           </section>
         ) : (
           <>
             <div className={statGrid}>
-              <Stat
-                label="Total reservado"
-                span={4}
-                foot={grossTotal > total ? undefined : "Somando todos os cofrinhos"}
-              >
+              <Stat label={t("stats.total")} span={4} foot={grossTotal > total ? undefined : t("stats.totalFoot")}>
                 <Money value={grossTotal} size={30} weight={450} display />
                 {grossTotal > total && (
                   <span className="flex items-center gap-1 text-[12px] text-faint">
-                    líquido <Money value={total} size={12} weight={600} color="var(--muted)" />
+                    {t("stats.net")} <Money value={total} size={12} weight={600} color="var(--muted)" />
                   </span>
                 )}
               </Stat>
-              <Stat label="Rendimentos registrados" span={4} foot="Desde a criação de cada cofrinho">
+              <Stat label={t("stats.yield")} span={4} foot={t("stats.yieldFoot")}>
                 <Money value={recordedYield} size={30} weight={450} display color="var(--pos)" />
               </Stat>
-              <Stat label="Cofrinhos ativos" span={4} foot="Reservas com saldo ou meta">
+              <Stat label={t("stats.active")} span={4} foot={t("stats.activeFoot")}>
                 <span className="font-display text-[30px] font-[450] tracking-[-0.03em] text-text tabular-nums">
                   {cofrinhos.length}
                 </span>
@@ -105,15 +101,16 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
                         className="truncate text-xs text-faint"
                         title={cofrinho.rule ?? cofrinho.linkedGoal ?? undefined}
                       >
-                        {cofrinho.rule ?? (cofrinho.linkedGoal ? `Meta: ${cofrinho.linkedGoal}` : "Reserva pessoal")}
+                        {cofrinho.rule ??
+                          (cofrinho.linkedGoal ? t("card.goal", { name: cofrinho.linkedGoal }) : t("card.personal"))}
                       </p>
                     </div>
                     <button
                       type="button"
                       className={`${secondaryAction} size-8 px-0`}
                       onClick={() => setModal({ type: "edit", cofrinho })}
-                      aria-label={`Editar ${cofrinho.name}`}
-                      title="Editar cofrinho"
+                      aria-label={t("card.editNamed", { name: cofrinho.name })}
+                      title={t("card.edit")}
                     >
                       <Icon name="edit" size={15} />
                     </button>
@@ -122,18 +119,15 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
                   <div className="mt-4 flex items-end justify-between gap-2">
                     <div className="flex flex-col">
                       <span className="flex items-center gap-1 text-[11px] text-faint">
-                        Saldo líquido
-                        <HelpTip label="O que são saldo líquido e bruto?">
-                          O líquido é quanto você recebe se resgatar hoje. O bruto é o valor antes de IR, IOF e taxas;
-                          atualize em “Ajustar saldo”.
-                        </HelpTip>
+                        {t("card.netBalance")}
+                        <HelpTip label={t("card.helpLabel")}>{t("card.helpText")}</HelpTip>
                       </span>
                       <Money value={cofrinho.balance} size={28} weight={450} display />
                     </div>
                     <div className="flex flex-col items-end gap-0.5 pb-0.5 text-[11px]">
                       {cofrinho.grossBalance > cofrinho.balance && (
                         <span className="flex flex-col items-end text-faint">
-                          <span>Bruto</span>
+                          <span>{t("card.gross")}</span>
                           <Money value={cofrinho.grossBalance} size={11} weight={600} color="var(--muted)" />
                         </span>
                       )}
@@ -143,17 +137,17 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
                     {cofrinho.target != null && cofrinho.pct != null ? (
                       <>
                         <div className="mb-1.5 flex justify-between gap-2 text-[11px] text-muted">
-                          <span>{Math.round(cofrinho.pct)}% da meta</span>
+                          <span>{t("card.ofTarget", { pct: Math.round(cofrinho.pct) })}</span>
                           <span>{fmt0(cofrinho.target)}</span>
                         </div>
                         <Bar pct={Math.max(0, Math.min(100, cofrinho.pct))} color={hueColor(cofrinho.hue)} height={4} />
                       </>
                     ) : (
-                      <p className="text-[11px] text-faint">Sem meta de valor</p>
+                      <p className="text-[11px] text-faint">{t("card.noTarget")}</p>
                     )}
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-2 text-[11px]">
-                    <span className="text-muted">Rendimento registrado</span>
+                    <span className="text-muted">{t("card.recordedYield")}</span>
                     <Money value={cofrinho.recordedYield} size={12} weight={600} color="var(--pos)" />
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border pt-3">
@@ -169,7 +163,7 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
                       }
                     >
                       <Icon name="arrow-down" size={14} />
-                      Guardar
+                      {t("card.deposit")}
                     </button>
                     <button
                       type="button"
@@ -183,7 +177,7 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
                       }
                     >
                       <Icon name="arrow" size={14} />
-                      Resgatar
+                      {t("card.withdraw")}
                     </button>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
@@ -193,7 +187,7 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
                       onClick={() => setModal({ type: "ledger", cofrinho })}
                     >
                       <Icon name="list" size={14} />
-                      Extrato
+                      {t("card.ledger")}
                       <span className="text-[10px] text-faint">{cofrinho.movementCount}</span>
                     </button>
                     <div className="flex gap-0.5">
@@ -209,7 +203,7 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
                         }
                       >
                         <Icon name="trend" size={14} />
-                        Rendimento
+                        {t("card.yield")}
                       </button>
                       <button
                         type="button"
@@ -221,10 +215,10 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
                             action: "adjust",
                           })
                         }
-                        title="Editar o valor atual do cofrinho"
+                        title={t("card.adjustHint")}
                       >
                         <Icon name="edit" size={13} />
-                        Ajustar saldo
+                        {t("card.adjust")}
                       </button>
                     </div>
                   </div>

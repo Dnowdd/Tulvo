@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Modal } from "@/components/ui/Modal";
@@ -14,11 +15,6 @@ import { btn, field, fieldLabel, inputWrap } from "@/lib/ui";
 
 const input = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
 
-const kindOptions = [
-  { value: "A_RECEBER", label: "A receber" },
-  { value: "A_PAGAR", label: "A pagar" },
-] as const;
-
 interface DebtModalProps {
   debt: DebtDTO | null;
   onClose: () => void;
@@ -26,6 +22,8 @@ interface DebtModalProps {
 
 export function DebtModal({ debt, onClose }: DebtModalProps) {
   const router = useRouter();
+  const t = useTranslations("debts.modal");
+  const tc = useTranslations("common");
   const [kind, setKind] = useState<DebtKind>(debt?.kind ?? "A_RECEBER");
   const [counterpart, setCounterpart] = useState(debt?.counterpart ?? "");
   const [amount, setAmount] = useState(debt ? String(debt.amount) : "");
@@ -43,7 +41,7 @@ export function DebtModal({ debt, onClose }: DebtModalProps) {
       router.refresh();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Algo deu errado. Tente novamente.");
+      setError(e instanceof Error ? e.message : tc("errors.generic"));
       setPending(false);
     }
   };
@@ -66,14 +64,18 @@ export function DebtModal({ debt, onClose }: DebtModalProps) {
     setConfirmDelete(true);
   };
 
+  const kindOptions = [
+    { value: "A_RECEBER", label: t("kinds.A_RECEBER") },
+    { value: "A_PAGAR", label: t("kinds.A_PAGAR") },
+  ] as const;
+
   if (confirmDelete && debt) {
     return (
       <ConfirmDialog
-        title="Excluir dívida?"
+        title={t("deleteTitle")}
         description={
           <>
-            A dívida de {debt.counterpart} será excluída.{" "}
-            {debt.settled && "A baixa lançada na conta também será revertida. "}
+            {t("deleteDescription", { name: debt.counterpart })} {debt.settled && `${t("deleteSettled")} `}
           </>
         }
         onClose={() => setConfirmDelete(false)}
@@ -87,19 +89,19 @@ export function DebtModal({ debt, onClose }: DebtModalProps) {
   }
 
   return (
-    <Modal title={debt ? "Editar dívida" : "Nova dívida"} onClose={onClose}>
+    <Modal title={debt ? t("editTitle") : t("newTitle")} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <Segmented value={kind} options={kindOptions} onChange={setKind} />
 
         <div className={field}>
           <label className={fieldLabel} htmlFor="debt-counterpart">
-            <span>{kind === "A_RECEBER" ? "Quem te deve" : "A quem você deve"}</span>
+            <span>{kind === "A_RECEBER" ? t("fields.owedToYou") : t("fields.youOwe")}</span>
           </label>
           <div className={inputWrap}>
             <input
               className={input}
               id="debt-counterpart"
-              placeholder="Ex.: João (empréstimo)"
+              placeholder={t("fields.counterpartPlaceholder")}
               value={counterpart}
               onChange={(e) => setCounterpart(e.target.value)}
               required
@@ -109,10 +111,17 @@ export function DebtModal({ debt, onClose }: DebtModalProps) {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <CurrencyInput id="debt-amount" label="Valor" value={amount} onValueChange={setAmount} min={0.01} required />
+          <CurrencyInput
+            id="debt-amount"
+            label={t("fields.amount")}
+            value={amount}
+            onValueChange={setAmount}
+            min={0.01}
+            required
+          />
           <div className={field}>
             <label className={fieldLabel} htmlFor="debt-due">
-              <span>Vencimento (opcional)</span>
+              <span>{t("fields.dueDate")}</span>
             </label>
             <DatePicker id="debt-due" value={dueDate} onChange={setDueDate} clearable />
           </div>
@@ -120,13 +129,13 @@ export function DebtModal({ debt, onClose }: DebtModalProps) {
 
         <div className={field}>
           <label className={fieldLabel} htmlFor="debt-desc">
-            <span>Observação (opcional)</span>
+            <span>{t("fields.note")}</span>
           </label>
           <div className={inputWrap}>
             <input
               className={input}
               id="debt-desc"
-              placeholder="Detalhes da dívida"
+              placeholder={t("fields.notePlaceholder")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               maxLength={120}
@@ -146,12 +155,12 @@ export function DebtModal({ debt, onClose }: DebtModalProps) {
         <div className="mt-1.5 flex items-center gap-2.25">
           {debt && (
             <button type="button" className={`${btn} text-neg`} onClick={handleDelete} disabled={pending}>
-              Excluir
+              {tc("actions.delete")}
             </button>
           )}
           <div className="flex-1" />
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tc("actions.cancel")}
           </button>
           <button
             type="submit"
@@ -161,7 +170,7 @@ export function DebtModal({ debt, onClose }: DebtModalProps) {
             {pending && (
               <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
             )}
-            {debt ? "Salvar" : "Adicionar"}
+            {debt ? tc("actions.save") : tc("actions.add")}
           </button>
         </div>
       </form>

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { CsvIssue, CsvRow } from "./statement-csv";
+import type { CsvIssue, CsvIssueCode, CsvRow } from "./statement-csv";
 
 export interface IdentifiedStatementRow extends CsvRow {
   fingerprint: string;
@@ -37,13 +37,9 @@ export function identifyStatementRows(rows: CsvRow[]) {
   for (const { row, base } of entries) {
     if (row.externalId) {
       if (row.externalId.length > 255 || conflicts.has(row.externalId) || seenIds.has(row.externalId)) {
-        const message =
-          row.externalId.length > 255
-            ? "O ID do lançamento excede 255 caracteres."
-            : conflicts.has(row.externalId)
-              ? "Este ID aparece em lançamentos diferentes. Confira a coluna de ID."
-              : "ID repetido. A primeira linha idêntica foi mantida.";
-        issues.push({ line: row.line, message });
+        const code: CsvIssueCode =
+          row.externalId.length > 255 ? "idTooLong" : conflicts.has(row.externalId) ? "idConflict" : "idRepeated";
+        issues.push({ line: row.line, code });
         continue;
       }
       seenIds.add(row.externalId);

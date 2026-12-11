@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { todayUtc } from "@/lib/dates";
 import { AssetClass } from "@/lib/generated/prisma/enums";
 import type { Prisma } from "@/lib/generated/prisma/client";
@@ -14,8 +15,13 @@ export interface HoldingInput {
   currentValue: number;
 }
 
-function parseAmount(value: number, label = "Valor") {
-  if (!Number.isFinite(value) || value <= 0 || value > 999_999_999) throw new Error(`${label} inválido.`);
+type AmountLabel = "value" | "invested" | "currentValue" | "contribution" | "redemption";
+
+async function parseAmount(value: number, label: AmountLabel = "value") {
+  if (!Number.isFinite(value) || value <= 0 || value > 999_999_999) {
+    const t = await getTranslations("investments.errors");
+    throw new Error(t("invalidAmount", { label: t(`labels.${label}`) }));
+  }
   return Math.round(value * 100) / 100;
 }
 
@@ -30,11 +36,12 @@ async function recordValuation(tx: Prisma.TransactionClient, holdingId: string, 
 
 export async function createHolding(input: HoldingInput) {
   const user = await requireUser();
+  const t = await getTranslations("investments.errors");
   const name = input.name.trim();
-  if (!name || name.length > 60) throw new Error("O nome deve ter entre 1 e 60 caracteres.");
-  if (!Object.values(AssetClass).includes(input.assetClass)) throw new Error("Classe inválida.");
-  const invested = parseAmount(input.invested, "Valor aplicado");
-  const currentValue = parseAmount(input.currentValue, "Valor atual");
+  if (!name || name.length > 60) throw new Error(t("invalidName"));
+  if (!Object.values(AssetClass).includes(input.assetClass)) throw new Error(t("invalidClass"));
+  const invested = await parseAmount(input.invested, "invested");
+  const currentValue = await parseAmount(input.currentValue, "currentValue");
 
   await prisma.$transaction(async (tx) => {
     const holding = await tx.holding.create({
@@ -48,22 +55,24 @@ export async function createHolding(input: HoldingInput) {
 
 export async function updateHolding(id: string, name: string, assetClass: AssetClass) {
   const user = await requireUser();
+  const t = await getTranslations("investments.errors");
   const trimmed = name.trim();
-  if (!trimmed || trimmed.length > 60) throw new Error("O nome deve ter entre 1 e 60 caracteres.");
-  if (!Object.values(AssetClass).includes(assetClass)) throw new Error("Classe inválida.");
+  if (!trimmed || trimmed.length > 60) throw new Error(t("invalidName"));
+  if (!Object.values(AssetClass).includes(assetClass)) throw new Error(t("invalidClass"));
   await prisma.holding.update({ where: { id, userId: user.id }, data: { name: trimmed, assetClass } });
   revalidatePath("/", "layout");
 }
 
 export async function updateHoldingValue(id: string, currentValue: number) {
   const user = await requireUser();
-  const value = parseAmount(currentValue, "Valor atual");
+  const t = await getTranslations("investments.errors");
+  const value = await parseAmount(currentValue, "currentValue");
   await prisma.$transaction(async (tx) => {
     const holding = await tx.holding.findFirst({
       where: { id, userId: user.id, archivedAt: null },
       select: { id: true },
     });
-    if (!holding) throw new Error("Ativo não encontrado.");
+    if (!holding) throw new Error(t("holdingNotFound"));
     await tx.holding.update({ where: { id: holding.id }, data: { currentValue: value } });
     await recordValuation(tx, holding.id, value);
   });
@@ -72,11 +81,13 @@ export async function updateHoldingValue(id: string, currentValue: number) {
 
 export async function contributeHolding(id: string, amount: number, accountId: string | null) {
   const user = await requireUser();
-  const value = parseAmount(amount, "Aporte");
+  const t = await getTranslations("investments.errors");
+  const tTx = await getTranslations("investments.transactions");
+  const value = await parseAmount(amount, "contribution");
 
   await prisma.$transaction(async (tx) => {
     const holding = await tx.holding.findFirst({ where: { id, userId: user.id, archivedAt: null } });
-    if (!holding) throw new Error("Ativo não encontrado.");
+    if (!holding) throw new Error(t("holdingNotFound"));
 
     const newValue = holding.currentValue.toNumber() + value;
     await tx.holding.update({
@@ -90,12 +101,12 @@ export async function contributeHolding(id: string, amount: number, accountId: s
         where: { id: accountId, userId: user.id, archivedAt: null },
         select: { id: true },
       });
-      if (!account) throw new Error("Conta não encontrada.");
+      if (!account) throw new Error(t("accountNotFound"));
       await tx.transaction.create({
         data: {
           userId: user.id,
           accountId: account.id,
-          description: `Aporte: ${holding.name}`,
+          description: tTx("contribution", { name: holding.name }),
           amount: -value,
           date: todayUtc(),
           kind: "MOVIMENTACAO",
@@ -110,14 +121,16 @@ export async function contributeHolding(id: string, amount: number, accountId: s
 
 export async function redeemHolding(id: string, amount: number, accountId: string | null) {
   const user = await requireUser();
-  const value = parseAmount(amount, "Resgate");
+  const t = await getTranslations("investments.errors");
+  const tTx = await getTranslations("investments.transactions");
+  const value = await parseAmount(amount, "redemption");
 
   await prisma.$transaction(async (tx) => {
     const holding = await tx.holding.findFirst({ where: { id, userId: user.id, archivedAt: null } });
-    if (!holding) throw new Error("Ativo não encontrado.");
+    if (!holding) throw new Error(t("holdingNotFound"));
 
     const current = holding.currentValue.toNumber();
-    if (value > current) throw new Error("Resgate maior que o valor atual do ativo.");
+    if (value > current) throw new Error(t("redeemTooHigh"));
 
     const fraction = current > 0 ? value / current : 0;
     const newValue = current - value;
@@ -130,12 +143,12 @@ export async function redeemHolding(id: string, amount: number, accountId: strin
         where: { id: accountId, userId: user.id, archivedAt: null },
         select: { id: true },
       });
-      if (!account) throw new Error("Conta não encontrada.");
+      if (!account) throw new Error(t("accountNotFound"));
       await tx.transaction.create({
         data: {
           userId: user.id,
           accountId: account.id,
-          description: `Resgate: ${holding.name}`,
+          description: tTx("redemption", { name: holding.name }),
           amount: value,
           date: todayUtc(),
           kind: "MOVIMENTACAO",

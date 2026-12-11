@@ -1,5 +1,7 @@
 "use server";
 
+import { getLocale, getTranslations } from "next-intl/server";
+import type { Locale } from "@/i18n/config";
 import { dayLabel } from "@/lib/dates";
 import { fmt0 } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
@@ -10,6 +12,8 @@ export async function searchEntities(query: string): Promise<SearchResult[]> {
   const q = query.trim();
   if (q.length < 2) return [];
   const user = await requireUser();
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("shell.search");
   const like = { contains: q, mode: "insensitive" as const };
 
   const [txs, accounts, cards] = await Promise.all([
@@ -38,7 +42,7 @@ export async function searchEntities(query: string): Promise<SearchResult[]> {
       id: `tx-${tx.id}`,
       icon: "list",
       title: tx.description,
-      sub: `${dayLabel(tx.date)} · ${tx.account.name} · ${fmt0(tx.amount.toNumber())}`,
+      sub: `${dayLabel(tx.date, locale)} · ${tx.account.name} · ${fmt0(tx.amount.toNumber())}`,
       href: `/extrato?q=${encodeURIComponent(tx.description)}`,
     });
   }
@@ -47,7 +51,7 @@ export async function searchEntities(query: string): Promise<SearchResult[]> {
       id: `acc-${account.id}`,
       icon: "wallet",
       title: account.name,
-      sub: `Conta · ${account.bank}`,
+      sub: t("account", { bank: account.bank }),
       href: "/contas",
     });
   }
@@ -56,7 +60,7 @@ export async function searchEntities(query: string): Promise<SearchResult[]> {
       id: `card-${card.id}`,
       icon: "card",
       title: card.name,
-      sub: `Cartão · ${card.brand}`,
+      sub: t("card", { brand: card.brand }),
       href: "/cartoes",
     });
   }

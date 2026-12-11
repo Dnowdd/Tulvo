@@ -1,0 +1,61 @@
+{
+  "meta": {
+    "title": "Minha conta"
+  },
+  "header": {
+    "title": "Minha conta",
+    "memberSince": "Membro desde {since}"
+  },
+  "demo": {
+    "title": "Conta de demonstração",
+    "description": "Perfil, senha e exclusão ficam travados aqui.",
+    "body": "Esta conta é compartilhada e usa dados fictícios. Para guardar suas próprias finanças, crie uma conta gratuita."
+  },
+  "profile": {
+    "title": "Perfil",
+    "description": "Como você aparece no app.",
+    "name": "Nome",
+    "email": "E-mail",
+    "nameTooShort": "O nome precisa ter pelo menos 2 letras.",
+    "updated": "Nome atualizado."
+  },
+  "security": {
+    "title": "Segurança",
+    "description": "Troque sua senha. As sessões abertas em outros aparelhos serão encerradas.",
+    "current": "Senha atual",
+    "new": "Nova senha",
+    "confirm": "Confirme a nova senha",
+    "submit": "Alterar senha",
+    "newTooShort": "A nova senha precisa ter pelo menos 8 caracteres.",
+    "mismatch": "As senhas não coincidem.",
+    "wrongCurrent": "A senha atual está incorreta.",
+    "changed": "Senha alterada. Encerramos as sessões em outros aparelhos."
+  },
+  "ai": {
+    "title": "Inteligência artificial",
+    "description": "Lance gastos escrevendo uma frase, categorize extratos e converse sobre suas finanças."
+  },
+  "pluggy": {
+    "title": "Meu Pluggy",
+    "description": "Puxe os lançamentos dos seus bancos pelo Open Finance, sem baixar CSV. Só para uso pessoal."
+  },
+  "merchants": {
+    "title": "Empresas",
+    "description": "As empresas que você cadastrou, com nome e logo. Elas aparecem no select de empresa."
+  },
+  "data": {
+    "title": "Seus dados",
+    "description": "Baixe uma cópia completa de tudo que você cadastrou, em JSON. É seu direito pela LGPD.",
+    "download": "Baixar meus dados"
+  },
+  "delete": {
+    "title": "Excluir conta",
+    "description": "Remove sua conta e todos os dados de forma permanente.",
+    "trigger": "Excluir minha conta",
+    "body": "Isso apaga <b>para sempre</b> sua conta e todos os seus dados: contas, lançamentos, cartões, investimentos, metas, cofrinhos e assinaturas. Não dá para desfazer.",
+    "password": "Sua senha",
+    "confirmWord": "EXCLUIR",
+    "confirmLabel": "Digite {word} para confirmar",
+    "wrongPassword": "Senha incorreta."
+  }
+}

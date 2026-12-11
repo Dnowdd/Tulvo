@@ -3,6 +3,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import * as z from "zod/v4";
 import { describeAiError, getAiClient } from "@/lib/ai/client";
 import { encryptSecret } from "@/lib/ai/crypto";
@@ -16,22 +17,19 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
 export async function saveAiSettings(input: { model: string; apiKey?: string }): Promise<Result<null>> {
   const user = await requireUser();
-  if (isDemoEmail(user.email)) return { ok: false, error: "A conta de demonstração não pode guardar chaves." };
-  if (!isAiModel(input.model)) return { ok: false, error: "Modelo inválido." };
+  const t = await getTranslations("ai.errors");
+  if (isDemoEmail(user.email)) return { ok: false, error: t("demoKeys") };
+  if (!isAiModel(input.model)) return { ok: false, error: t("invalidModel") };
 
   const apiKey = input.apiKey?.trim();
   let encrypted: { apiKeyEncrypted: string; apiKeyHint: string } | null = null;
   if (apiKey) {
-    if (!/^sk-ant-[\w-]{20,200}$/.test(apiKey)) return { ok: false, error: "Isso não parece uma chave da Anthropic." };
+    if (!/^sk-ant-[\w-]{20,200}$/.test(apiKey)) return { ok: false, error: t("notAnthropicKey") };
     try {
       await new Anthropic({ apiKey, maxRetries: 1, timeout: 20_000 }).models.retrieve(input.model);
     } catch (error) {
-      if (error instanceof Anthropic.AuthenticationError)
-        return {
-          ok: false,
-          error: "A Anthropic recusou essa chave. Confira se ela foi copiada inteira e se está ativa.",
-        };
-      return { ok: false, error: describeAiError(error) };
+      if (error instanceof Anthropic.AuthenticationError) return { ok: false, error: t("keyRejected") };
+      return { ok: false, error: await describeAiError(error) };
     }
     encrypted = { apiKeyEncrypted: encryptSecret(apiKey), apiKeyHint: apiKey.slice(-4) };
   }
@@ -68,19 +66,19 @@ const DraftSchema = z.object({
 
 export type TransactionDraft = z.infer<typeof DraftSchema>;
 
-function stopProblem(response: { stop_reason: string | null }) {
-  if (response.stop_reason === "refusal") return "A IA recusou esse pedido.";
-  if (response.stop_reason === "max_tokens") return "A resposta da IA ficou incompleta. Tente de novo.";
+function stopProblem(response: { stop_reason: string | null }, t: (key: "refusal" | "incomplete") => string) {
+  if (response.stop_reason === "refusal") return t("refusal");
+  if (response.stop_reason === "max_tokens") return t("incomplete");
   return null;
 }
 
 export async function draftTransactionFromText(text: string): Promise<Result<TransactionDraft>> {
   const user = await requireUser();
+  const t = await getTranslations("ai.errors");
   const input = text.trim();
-  if (input.length < 3 || input.length > 300)
-    return { ok: false, error: "Descreva o lançamento em até 300 caracteres." };
+  if (input.length < 3 || input.length > 300) return { ok: false, error: t("describeEntry") };
   const ai = await getAiClient(user);
-  if (!ai) return { ok: false, error: "Configure a IA em Minha conta para usar isso." };
+  if (!ai) return { ok: false, error: t("configure") };
 
   const [accounts, categories, cards] = await Promise.all([
     prisma.bankAccount.findMany({
@@ -112,10 +110,10 @@ export async function draftTransactionFromText(text: string): Promise<Result<Tra
       output_config: { effort: "low", format: zodOutputFormat(DraftSchema) },
       messages: [{ role: "user", content: input }],
     });
-    const problem = stopProblem(response);
+    const problem = stopProblem(response, t);
     if (problem) return { ok: false, error: problem };
     const draft = response.parsed_output;
-    if (!draft) return { ok: false, error: "Não entendi esse lançamento. Tente com mais detalhes." };
+    if (!draft) return { ok: false, error: t("didntUnderstand") };
 
     const ids = (list: { id: string }[], id: string | null) => (id && list.some((item) => item.id === id) ? id : null);
     const amount = Math.round(Math.abs(draft.amount) * 100) / 100;
@@ -133,7 +131,7 @@ export async function draftTransactionFromText(text: string): Promise<Result<Tra
       },
     };
   } catch (error) {
-    return { ok: false, error: describeAiError(error) };
+    return { ok: false, error: await describeAiError(error) };
   }
 }
 
@@ -145,10 +143,11 @@ export async function suggestCategories(
   rows: { key: string; description: string; amount: number }[],
 ): Promise<Result<Record<string, string>>> {
   const user = await requireUser();
+  const t = await getTranslations("ai.errors");
   if (rows.length === 0) return { ok: true, data: {} };
-  if (rows.length > 300) return { ok: false, error: "Envie no máximo 300 lançamentos por vez." };
+  if (rows.length > 300) return { ok: false, error: t("tooManyRows") };
   const ai = await getAiClient(user);
-  if (!ai) return { ok: false, error: "Configure a IA em Minha conta para usar isso." };
+  if (!ai) return { ok: false, error: t("configure") };
 
   const categories = await prisma.category.findMany({
     where: { userId: user.id },
@@ -174,7 +173,7 @@ export async function suggestCategories(
       output_config: { effort: "low", format: zodOutputFormat(SuggestionSchema) },
       messages: [{ role: "user", content: JSON.stringify(payload) }],
     });
-    const problem = stopProblem(response);
+    const problem = stopProblem(response, t);
     if (problem) return { ok: false, error: problem };
     const keys = new Set(rows.map((row) => row.key));
     const result: Record<string, string> = {};
@@ -183,6 +182,6 @@ export async function suggestCategories(
     }
     return { ok: true, data: result };
   } catch (error) {
-    return { ok: false, error: describeAiError(error) };
+    return { ok: false, error: await describeAiError(error) };
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { btn } from "@/lib/ui";
@@ -13,13 +14,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
 }
 
-export function ConfirmDialog({
-  title,
-  description,
-  onConfirm,
-  onClose,
-  confirmLabel = "Excluir",
-}: ConfirmDialogProps) {
+export function ConfirmDialog({ title, description, onConfirm, onClose, confirmLabel }: ConfirmDialogProps) {
+  const t = useTranslations("common");
   const descriptionId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +30,7 @@ export function ConfirmDialog({
       await onConfirm();
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível excluir. Tente novamente.");
+      setError(cause instanceof Error ? cause.message : t("confirm.deleteFailed"));
     } finally {
       inFlight.current = false;
       setPending(false);
@@ -48,7 +44,7 @@ export function ConfirmDialog({
       </div>
       <div id={descriptionId}>
         <div className="text-sm leading-relaxed text-muted">{description}</div>
-        <p className="mt-3 text-xs text-faint">Esta ação não pode ser desfeita.</p>
+        <p className="mt-3 text-xs text-faint">{t("confirm.irreversible")}</p>
       </div>
       {error && (
         <p className="mt-4 rounded-field bg-neg-soft p-3 text-sm text-neg" role="alert">
@@ -63,7 +59,7 @@ export function ConfirmDialog({
           disabled={pending}
           onClick={onClose}
         >
-          Cancelar
+          {t("actions.cancel")}
         </button>
         <button
           type="button"
@@ -76,7 +72,7 @@ export function ConfirmDialog({
           ) : (
             <Icon name="trash" size={15} />
           )}
-          {pending ? "Excluindo…" : confirmLabel}
+          {pending ? t("actions.deleting") : (confirmLabel ?? t("actions.delete"))}
         </button>
       </div>
     </Modal>

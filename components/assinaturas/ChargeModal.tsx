@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { listChargeCandidates, recordCharge, skipCharge, type ChargeCandidate } from "@/lib/actions/subscriptions";
+import type { Locale } from "@/i18n/config";
 import { fmt } from "@/lib/format";
 import { fullDate, shortDate } from "@/lib/subscription-schedule";
 import type { SubscriptionDTO } from "@/lib/subscriptions";
@@ -19,6 +21,10 @@ interface ChargeModalProps {
 
 export function ChargeModal({ subscription, onClose }: ChargeModalProps) {
   const router = useRouter();
+  const t = useTranslations("subscriptions.charge");
+  const ts = useTranslations("subscriptions");
+  const tc = useTranslations("common");
+  const locale = useLocale() as Locale;
   const toast = useToast();
   const [amount, setAmount] = useState(subscription.nextAmount.toFixed(2));
   const [candidates, setCandidates] = useState<ChargeCandidate[] | null>(null);
@@ -50,7 +56,7 @@ export function ChargeModal({ subscription, onClose }: ChargeModalProps) {
       router.refresh();
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível salvar. Tente novamente.");
+      setError(cause instanceof Error ? cause.message : ts("saveFailed"));
       setPending(false);
     }
   };
@@ -64,8 +70,8 @@ export function ChargeModal({ subscription, onClose }: ChargeModalProps) {
 
   return (
     <Modal
-      title="Registrar cobrança"
-      description={`${subscription.name} · cobrança prevista para ${fullDate(subscription.nextChargeDate)}`}
+      title={t("title")}
+      description={t("description", { name: subscription.name, date: fullDate(subscription.nextChargeDate, locale) })}
       onClose={onClose}
       busy={pending}
       wide
@@ -73,14 +79,14 @@ export function ChargeModal({ subscription, onClose }: ChargeModalProps) {
       <div className="flex flex-col gap-4">
         <fieldset disabled={pending} className="flex min-w-0 flex-col gap-4 disabled:opacity-70">
           <div className="max-w-60">
-            <CurrencyInput id="charge-amount" label="Valor cobrado" value={amount} onValueChange={setAmount} min={0} />
+            <CurrencyInput id="charge-amount" label={t("amount")} value={amount} onValueChange={setAmount} min={0} />
           </div>
           <div>
-            <div className="mb-2 text-[13px] font-semibold text-muted">Vincular a um lançamento</div>
+            <div className="mb-2 text-[13px] font-semibold text-muted">{t("link")}</div>
             {candidates === null ? (
-              <p className="rounded-field bg-surface-2 px-3.5 py-3 text-sm text-faint">Procurando lançamentos…</p>
+              <p className="rounded-field bg-surface-2 px-3.5 py-3 text-sm text-faint">{t("searching")}</p>
             ) : (
-              <div className="grid gap-2" role="radiogroup" aria-label="Lançamento da cobrança">
+              <div className="grid gap-2" role="radiogroup" aria-label={t("groupLabel")}>
                 {candidates.map((candidate) => {
                   const key = `${candidate.kind}:${candidate.id}`;
                   const checked = selected === key;
@@ -102,7 +108,7 @@ export function ChargeModal({ subscription, onClose }: ChargeModalProps) {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-text">{candidate.description}</span>
                         <span className="block text-xs text-muted">
-                          {candidate.source} · {shortDate(candidate.date)}
+                          {candidate.source} · {shortDate(candidate.date, locale)}
                         </span>
                       </span>
                       <span className="text-sm font-semibold text-text tabular-nums">{fmt(candidate.amount)}</span>
@@ -120,11 +126,9 @@ export function ChargeModal({ subscription, onClose }: ChargeModalProps) {
                     className="size-4 shrink-0 accent-accent"
                   />
                   <span className="min-w-0 text-sm">
-                    <span className="block font-semibold text-text">Registrar sem vincular</span>
+                    <span className="block font-semibold text-text">{t("unlinked")}</span>
                     <span className="block text-xs text-muted">
-                      {candidates.length
-                        ? "Nenhum desses é a cobrança."
-                        : "Nenhum lançamento parecido no extrato ou nos cartões perto dessa data."}
+                      {candidates.length ? t("noneMatch") : t("noneFound")}
                     </span>
                   </span>
                 </label>
@@ -144,13 +148,13 @@ export function ChargeModal({ subscription, onClose }: ChargeModalProps) {
             type="button"
             className={btn}
             disabled={pending}
-            onClick={() => run(() => skipCharge(subscription.id), "Cobrança pulada. Próxima data atualizada.")}
+            onClick={() => run(() => skipCharge(subscription.id), t("skipped"))}
           >
-            Não houve cobrança
+            {t("skip")}
           </button>
           <div className="flex-1" />
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tc("actions.cancel")}
           </button>
           <button
             type="button"
@@ -163,11 +167,11 @@ export function ChargeModal({ subscription, onClose }: ChargeModalProps) {
                     amount: Number(amount.replace(",", ".")) || 0,
                     link: link ? { kind: link.kind, id: link.id } : null,
                   }),
-                "Cobrança registrada.",
+                t("recorded"),
               )
             }
           >
-            Registrar cobrança
+            {t("submit")}
           </button>
         </div>
       </div>

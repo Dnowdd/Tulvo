@@ -2,11 +2,13 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { AiSettingsForm } from "@/components/ai/AiSettingsForm";
 import { MerchantManager } from "@/components/merchants/MerchantManager";
 import { PluggySettingsForm } from "@/components/pluggy/PluggySettingsForm";
-import { translateAuthError } from "@/components/auth/AuthView";
+import { useTranslateAuthError } from "@/components/auth/AuthView";
 import { Icon } from "@/components/ui/Icon";
+import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -55,6 +57,9 @@ function Spinner() {
 function ProfileForm({ name: initialName, email }: { name: string; email: string }) {
   const router = useRouter();
   const toast = useToast();
+  const t = useTranslations("account");
+  const tCommon = useTranslations("common");
+  const translateAuthError = useTranslateAuthError();
   const [name, setName] = useState(initialName);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,13 +68,13 @@ function ProfileForm({ name: initialName, email }: { name: string; email: string
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (pending) return;
-    if (trimmed.length < 2) return setError("O nome precisa ter pelo menos 2 letras.");
+    if (trimmed.length < 2) return setError(t("profile.nameTooShort"));
     setPending(true);
     setError(null);
     const { error: authError } = await authClient.updateUser({ name: trimmed });
     setPending(false);
     if (authError) return setError(translateAuthError(authError));
-    toast("Nome atualizado.");
+    toast(t("profile.updated"));
     router.refresh();
   };
 
@@ -77,7 +82,7 @@ function ProfileForm({ name: initialName, email }: { name: string; email: string
     <form className="flex max-w-md flex-col gap-4" onSubmit={submit}>
       <div className={field}>
         <label className={fieldLabel} htmlFor="profile-name">
-          Nome
+          {t("profile.name")}
         </label>
         <div className={inputWrap}>
           <input
@@ -91,14 +96,14 @@ function ProfileForm({ name: initialName, email }: { name: string; email: string
         </div>
       </div>
       <div className={field}>
-        <span className={fieldLabel}>E-mail</span>
+        <span className={fieldLabel}>{t("profile.email")}</span>
         <div className={`${inputWrap} text-[14.5px] font-medium text-muted`}>{email}</div>
       </div>
       {error && <ErrorBox>{error}</ErrorBox>}
       <div>
         <button className={btnAccent} type="submit" disabled={pending || trimmed === initialName}>
           {pending && <Spinner />}
-          Salvar
+          {tCommon("actions.save")}
         </button>
       </div>
     </form>
@@ -107,6 +112,8 @@ function ProfileForm({ name: initialName, email }: { name: string; email: string
 
 function PasswordForm() {
   const toast = useToast();
+  const t = useTranslations("account.security");
+  const translateAuthError = useTranslateAuthError();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -117,8 +124,8 @@ function PasswordForm() {
     event.preventDefault();
     if (pending) return;
     setError(null);
-    if (next.length < 8) return setError("A nova senha precisa ter pelo menos 8 caracteres.");
-    if (next !== confirm) return setError("As senhas não coincidem.");
+    if (next.length < 8) return setError(t("newTooShort"));
+    if (next !== confirm) return setError(t("mismatch"));
     setPending(true);
     const { error: authError } = await authClient.changePassword({
       currentPassword: current,
@@ -127,20 +134,18 @@ function PasswordForm() {
     });
     setPending(false);
     if (authError) {
-      return setError(
-        authError.code === "INVALID_PASSWORD" ? "A senha atual está incorreta." : translateAuthError(authError),
-      );
+      return setError(authError.code === "INVALID_PASSWORD" ? t("wrongCurrent") : translateAuthError(authError));
     }
     setCurrent("");
     setNext("");
     setConfirm("");
-    toast("Senha alterada. Encerramos as sessões em outros aparelhos.");
+    toast(t("changed"));
   };
 
   const fields = [
-    { id: "current-password", label: "Senha atual", value: current, set: setCurrent, auto: "current-password" },
-    { id: "new-password", label: "Nova senha", value: next, set: setNext, auto: "new-password" },
-    { id: "confirm-password", label: "Confirme a nova senha", value: confirm, set: setConfirm, auto: "new-password" },
+    { id: "current-password", label: t("current"), value: current, set: setCurrent, auto: "current-password" },
+    { id: "new-password", label: t("new"), value: next, set: setNext, auto: "new-password" },
+    { id: "confirm-password", label: t("confirm"), value: confirm, set: setConfirm, auto: "new-password" },
   ];
 
   return (
@@ -168,7 +173,7 @@ function PasswordForm() {
       <div>
         <button className={btnAccent} type="submit" disabled={pending}>
           {pending && <Spinner />}
-          Alterar senha
+          {t("submit")}
         </button>
       </div>
     </form>
@@ -177,11 +182,14 @@ function PasswordForm() {
 
 function DeleteAccountModal({ onClose }: { onClose: () => void }) {
   const router = useRouter();
+  const t = useTranslations("account.delete");
+  const tCommon = useTranslations("common");
+  const translateAuthError = useTranslateAuthError();
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ready = confirmation.trim().toUpperCase() === "EXCLUIR" && password.length > 0;
+  const ready = confirmation.trim().toUpperCase() === t("confirmWord") && password.length > 0;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -191,22 +199,21 @@ function DeleteAccountModal({ onClose }: { onClose: () => void }) {
     const { error: authError } = await authClient.deleteUser({ password });
     if (authError) {
       setPending(false);
-      return setError(authError.code === "INVALID_PASSWORD" ? "Senha incorreta." : translateAuthError(authError));
+      return setError(authError.code === "INVALID_PASSWORD" ? t("wrongPassword") : translateAuthError(authError));
     }
     router.replace("/login");
     router.refresh();
   };
 
   return (
-    <Modal title="Excluir conta" role="alertdialog" onClose={onClose} busy={pending}>
+    <Modal title={t("title")} role="alertdialog" onClose={onClose} busy={pending}>
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <p className="text-sm leading-relaxed text-muted">
-          Isso apaga <strong className="text-text">para sempre</strong> sua conta e todos os seus dados: contas,
-          lançamentos, cartões, investimentos, metas, cofrinhos e assinaturas. Não dá para desfazer.
+          {t.rich("body", { b: (chunks) => <strong className="text-text">{chunks}</strong> })}
         </p>
         <div className={field}>
           <label className={fieldLabel} htmlFor="delete-password">
-            Sua senha
+            {t("password")}
           </label>
           <div className={inputWrap}>
             <input
@@ -222,7 +229,7 @@ function DeleteAccountModal({ onClose }: { onClose: () => void }) {
         </div>
         <div className={field}>
           <label className={fieldLabel} htmlFor="delete-confirm">
-            Digite EXCLUIR para confirmar
+            {t("confirmLabel", { word: t("confirmWord") })}
           </label>
           <div className={inputWrap}>
             <input
@@ -237,7 +244,7 @@ function DeleteAccountModal({ onClose }: { onClose: () => void }) {
         {error && <ErrorBox>{error}</ErrorBox>}
         <div className="mt-1 flex justify-end gap-2.25">
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tCommon("actions.cancel")}
           </button>
           <button
             type="submit"
@@ -245,7 +252,7 @@ function DeleteAccountModal({ onClose }: { onClose: () => void }) {
             className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[22px] bg-neg px-4.5 text-[13.5px] font-semibold text-white transition hover:brightness-[1.07] active:scale-[0.97] disabled:cursor-default disabled:opacity-50"
           >
             {pending && <Spinner />}
-            Excluir minha conta
+            {t("trigger")}
           </button>
         </div>
       </form>
@@ -270,77 +277,68 @@ export function ContaView({
   merchants: MerchantDTO[];
   demo?: boolean;
 }) {
+  const t = useTranslations("account");
+  const tCommon = useTranslations("common");
+  const locale = useLocale();
   const [deleting, setDeleting] = useState(false);
-  const since = new Date(createdAt).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const since = new Date(createdAt).toLocaleDateString(locale, { month: "long", year: "numeric" });
 
   return (
     <div className={page}>
-      <PageHeader title="Minha conta" sub={`Membro desde ${since}`} />
+      <PageHeader title={t("header.title")} sub={t("header.memberSince", { since })} />
 
       {demo ? (
-        <Section title="Conta de demonstração" description="Perfil, senha e exclusão ficam travados aqui.">
-          <p className="text-sm leading-relaxed text-muted">
-            Esta conta é compartilhada e usa dados fictícios. Para guardar suas próprias finanças, crie uma conta
-            gratuita.
-          </p>
+        <Section title={t("demo.title")} description={t("demo.description")}>
+          <p className="text-sm leading-relaxed text-muted">{t("demo.body")}</p>
         </Section>
       ) : (
         <>
-          <Section title="Perfil" description="Como você aparece no app.">
+          <Section title={t("profile.title")} description={t("profile.description")}>
             <ProfileForm name={name} email={email} />
           </Section>
 
-          <Section
-            title="Segurança"
-            description="Troque sua senha. As sessões abertas em outros aparelhos serão encerradas."
-          >
+          <Section title={t("security.title")} description={t("security.description")}>
             <PasswordForm />
           </Section>
 
-          <Section
-            title="Inteligência artificial"
-            description="Lance gastos escrevendo uma frase, categorize extratos e converse sobre suas finanças."
-          >
+          <Section title={t("ai.title")} description={t("ai.description")}>
             <AiSettingsForm status={ai} />
           </Section>
 
           {pluggy.enabled && (
-            <Section
-              title="Meu Pluggy"
-              description="Puxe os lançamentos dos seus bancos pelo Open Finance, sem baixar CSV. Só para uso pessoal."
-            >
+            <Section title={t("pluggy.title")} description={t("pluggy.description")}>
               <PluggySettingsForm status={pluggy} />
             </Section>
           )}
         </>
       )}
 
-      <Section
-        title="Empresas"
-        description="As empresas que você cadastrou, com nome e logo. Elas aparecem no select de empresa."
-      >
+      <Section title={tCommon("language.label")} description={tCommon("language.description")}>
+        <div className="w-fit">
+          <LanguageSwitcher size="md" />
+        </div>
+      </Section>
+
+      <Section title={t("merchants.title")} description={t("merchants.description")}>
         <MerchantManager merchants={merchants} />
       </Section>
 
-      <Section
-        title="Seus dados"
-        description="Baixe uma cópia completa de tudo que você cadastrou, em JSON. É seu direito pela LGPD."
-      >
+      <Section title={t("data.title")} description={t("data.description")}>
         <a href="/api/conta/exportar" download className={`${btn} w-fit`}>
           <Icon name="arrow-down" size={15} sw={1.9} />
-          Baixar meus dados
+          {t("data.download")}
         </a>
       </Section>
 
       {!demo && (
-        <Section danger title="Excluir conta" description="Remove sua conta e todos os dados de forma permanente.">
+        <Section danger title={t("delete.title")} description={t("delete.description")}>
           <button
             type="button"
             className="inline-flex h-10 w-fit cursor-pointer items-center gap-1.75 rounded-[22px] border border-neg/30 bg-surface px-4 text-[13.5px] font-semibold text-neg transition hover:bg-neg-soft active:scale-[0.97]"
             onClick={() => setDeleting(true)}
           >
             <Icon name="trash" size={15} sw={1.9} />
-            Excluir minha conta
+            {t("delete.trigger")}
           </button>
         </Section>
       )}

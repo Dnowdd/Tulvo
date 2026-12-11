@@ -1,0 +1,56 @@
+{
+  "modal": {
+    "title": "Categorias",
+    "description": "Organize seus lançamentos do seu jeito."
+  },
+  "form": {
+    "editTitle": "Editar categoria",
+    "newTitle": "Nova categoria",
+    "nameLabel": "Nome da categoria",
+    "namePlaceholder": "Ex.: Alimentação, educação…",
+    "colorLabel": "Cor de identificação",
+    "colorGroup": "Cor da categoria",
+    "cancelEdit": "Cancelar edição",
+    "add": "Adicionar categoria"
+  },
+  "kinds": {
+    "expense": "Despesa",
+    "income": "Receita"
+  },
+  "colors": {
+    "green": "Verde",
+    "violet": "Violeta",
+    "orange": "Laranja",
+    "blue": "Azul",
+    "purple": "Roxo",
+    "pink": "Rosa",
+    "cyan": "Ciano",
+    "lime": "Lima",
+    "coral": "Coral"
+  },
+  "list": {
+    "title": "Suas categorias",
+    "empty": {
+      "title": "Tudo pronto para organizar",
+      "description": "Crie sua primeira categoria no formulário acima."
+    },
+    "editAria": "Editar categoria {name}",
+    "deleteAria": "Excluir categoria {name}"
+  },
+  "delete": {
+    "title": "Excluir categoria?",
+    "description": "A categoria <strong>{name}</strong> será excluída. Os lançamentos e gastos de cartão serão mantidos, mas ficarão sem categoria.",
+    "confirm": "Excluir categoria"
+  },
+  "toast": {
+    "added": "Categoria adicionada.",
+    "updated": "Categoria atualizada.",
+    "deleted": "Categoria excluída. Seus lançamentos foram mantidos."
+  },
+  "errors": {
+    "saveFailed": "Não foi possível salvar a categoria. Tente novamente.",
+    "nameLength": "O nome deve ter entre 1 e 40 caracteres.",
+    "invalidKind": "Tipo de categoria inválido.",
+    "invalidColor": "Cor inválida."
+  }
+}

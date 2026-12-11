@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { AssinaturasView } from "@/components/views/AssinaturasView";
 import { getBankAccounts } from "@/lib/bank-accounts";
 import { getCategories } from "@/lib/categories";
@@ -6,9 +7,10 @@ import { getStatementOptions } from "@/lib/statement-options";
 import { requireUser } from "@/lib/session";
 import { getSubscriptions } from "@/lib/subscriptions";
 
-export const metadata: Metadata = {
-  title: "Assinaturas",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("subscriptions");
+  return { title: t("meta.title") };
+}
 
 export default async function AssinaturasPage() {
   const user = await requireUser();

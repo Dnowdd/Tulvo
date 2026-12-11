@@ -1,0 +1,48 @@
+{
+  "select": {
+    "label": "Empresa",
+    "placeholder": "Escolha ou cadastre uma empresa",
+    "search": "Buscar empresa",
+    "listLabel": "Empresas",
+    "mine": "Sua",
+    "empty": "Nenhuma empresa encontrada",
+    "register": "Cadastrar “{name}”",
+    "new": "Nova empresa",
+    "backToList": "Voltar para a lista",
+    "changeImage": "Trocar imagem",
+    "chooseImage": "Escolher imagem",
+    "image": "Imagem",
+    "namePlaceholder": "Nome da empresa",
+    "save": "Salvar empresa"
+  },
+  "manager": {
+    "empty": "Você ainda não cadastrou empresas. O catálogo já traz as mais comuns; cadastre as que faltarem para ver o logo nos lançamentos.",
+    "edit": "Editar {name}",
+    "delete": "Excluir {name}",
+    "add": "Nova empresa",
+    "deleteTitle": "Excluir {name}?",
+    "deleteDescription": "Os lançamentos e assinaturas ligados a ela continuam salvos, só perdem o logo.",
+    "deleted": "Empresa excluída.",
+    "created": "Empresa cadastrada.",
+    "updated": "Empresa atualizada.",
+    "editTitle": "Editar empresa",
+    "newTitle": "Nova empresa",
+    "swap": "Trocar",
+    "imageHint": "PNG, JPG ou WebP. A imagem é recortada em círculo.",
+    "removeImage": "Remover imagem",
+    "name": "Nome"
+  },
+  "errors": {
+    "unreadable": "Não foi possível ler a imagem.",
+    "notImage": "Escolha um arquivo de imagem.",
+    "imageTooLarge": "A imagem precisa ter até 8 MB.",
+    "save": "Não foi possível salvar.",
+    "saveMerchant": "Não foi possível salvar a empresa.",
+    "invalidImageType": "Use uma imagem PNG, JPG ou WebP.",
+    "imageTooBig": "A imagem precisa ter até 200 KB.",
+    "invalidName": "O nome da empresa deve ter entre 1 e 60 caracteres.",
+    "limit": "Você chegou ao limite de 500 empresas.",
+    "notOwner": "Só dá para editar empresas que você criou.",
+    "notFound": "Empresa não encontrada."
+  }
+}

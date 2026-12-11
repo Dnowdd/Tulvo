@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { motion } from "motion/react";
 import { useShell } from "@/components/layout/ShellProvider";
 import { NAV, NAV_GROUPS, isActive, type NavItem } from "@/components/layout/nav";
@@ -10,10 +11,16 @@ import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 
 const PRIMARY = ["/", "/extrato", "/cartoes"];
-const SHORT: Record<string, string> = { "/": "Início", "/extrato": "Extrato", "/cartoes": "Cartões" };
+const SHORT: Record<string, "home" | "statement" | "cards"> = {
+  "/": "home",
+  "/extrato": "statement",
+  "/cartoes": "cards",
+};
 const spring = { type: "spring" as const, stiffness: 480, damping: 36 };
 
 function TabLink({ item, active }: { item: NavItem; active: boolean }) {
+  const t = useTranslations("shell.nav");
+  const short = SHORT[item.href];
   return (
     <Link
       href={item.href}
@@ -28,12 +35,13 @@ function TabLink({ item, active }: { item: NavItem; active: boolean }) {
       <span className="relative">
         <Icon name={item.icon} size={19} sw={active ? 2.1 : 1.8} />
       </span>
-      <span className="relative truncate">{SHORT[item.href] ?? item.label}</span>
+      <span className="relative truncate">{short ? t(`short.${short}`) : t(`items.${item.key}`)}</span>
     </Link>
   );
 }
 
 export function MobileNav() {
+  const t = useTranslations("shell");
   const pathname = usePathname();
   const { openAdd, openAssistant } = useShell();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -44,7 +52,7 @@ export function MobileNav() {
   return (
     <>
       <nav
-        aria-label="Navegação principal"
+        aria-label={t("nav.main")}
         className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 md:hidden"
       >
         <div className="flex h-16 items-stretch gap-1 rounded-full bg-surface/85 p-1.5 shadow-popover ring-1 ring-border/60 backdrop-blur-xl">
@@ -53,7 +61,7 @@ export function MobileNav() {
           <div className="flex flex-1 items-center justify-center">
             <motion.button
               whileTap={{ scale: 0.88, rotate: 90 }}
-              aria-label="Adicionar lançamento"
+              aria-label={t("search.add")}
               onClick={openAdd}
               className="flex size-12 cursor-pointer items-center justify-center rounded-full bg-accent text-accent-text shadow-[0_10px_24px_-8px_var(--accent)]"
             >
@@ -74,13 +82,13 @@ export function MobileNav() {
             <span className="relative">
               <Icon name="dots" size={19} />
             </span>
-            <span className="relative">Mais</span>
+            <span className="relative">{t("nav.more")}</span>
           </button>
         </div>
       </nav>
 
       {moreOpen && (
-        <Modal title="Menu" onClose={() => setMoreOpen(false)}>
+        <Modal title={t("nav.menu")} onClose={() => setMoreOpen(false)}>
           <div className="flex flex-col gap-4">
             <button
               type="button"
@@ -94,13 +102,13 @@ export function MobileNav() {
                 <Icon name="sparkle" size={18} />
               </span>
               <span>
-                <span className="block text-[14px] font-semibold">Assistente</span>
-                <span className="block text-[12px] opacity-80">Pergunte qualquer coisa sobre o seu dinheiro</span>
+                <span className="block text-[14px] font-semibold">{t("assistant.title")}</span>
+                <span className="block text-[12px] opacity-80">{t("assistant.menuSub")}</span>
               </span>
             </button>
             {NAV_GROUPS.map((group, gi) => (
-              <div key={group.label}>
-                <div className="mb-2 px-1 text-[12px] font-semibold text-faint">{group.label}</div>
+              <div key={group.key}>
+                <div className="mb-2 px-1 text-[12px] font-semibold text-faint">{t(`nav.groups.${group.key}`)}</div>
                 <div className="grid grid-cols-3 gap-2">
                   {group.items.map((item, i) => {
                     const active = isActive(pathname, item.href);
@@ -119,7 +127,7 @@ export function MobileNav() {
                           }`}
                         >
                           <Icon name={item.icon} size={20} />
-                          {item.label}
+                          {t(`nav.items.${item.key}`)}
                         </Link>
                       </motion.div>
                     );
@@ -133,7 +141,7 @@ export function MobileNav() {
               className="flex items-center gap-3 rounded-[18px] bg-surface-2 p-3 text-[13.5px] font-semibold"
             >
               <Icon name="gear" size={18} />
-              Minha conta
+              {t("user.account")}
               <span className="ml-auto text-faint">
                 <Icon name="chevron" size={14} />
               </span>

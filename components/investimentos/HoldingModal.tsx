@@ -2,11 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/Modal";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { FieldSelect } from "@/components/ui/FieldSelect";
 import { archiveHolding, createHolding, updateHolding } from "@/lib/actions/investments";
-import { ASSET_CLASS_LABELS, ASSET_CLASS_ORDER } from "@/lib/asset-classes";
+import { ASSET_CLASS_ORDER } from "@/lib/asset-classes";
 import { AssetClass } from "@/lib/generated/prisma/enums";
 import type { HoldingDTO } from "@/lib/investments";
 import { btn, field, fieldLabel, inputWrap } from "@/lib/ui";
@@ -20,6 +21,8 @@ interface HoldingModalProps {
 
 export function HoldingModal({ holding, onClose }: HoldingModalProps) {
   const router = useRouter();
+  const t = useTranslations("investments.holdingModal");
+  const tc = useTranslations("common");
   const [name, setName] = useState(holding?.name ?? "");
   const [assetClass, setAssetClass] = useState<AssetClass>(holding?.assetClass ?? "RENDA_FIXA");
   const [invested, setInvested] = useState("");
@@ -35,7 +38,7 @@ export function HoldingModal({ holding, onClose }: HoldingModalProps) {
       router.refresh();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Algo deu errado. Tente novamente.");
+      setError(e instanceof Error ? e.message : tc("errors.generic"));
       setPending(false);
     }
   };
@@ -54,25 +57,25 @@ export function HoldingModal({ holding, onClose }: HoldingModalProps) {
 
   const handleArchive = () => {
     if (!holding || pending) return;
-    if (!window.confirm(`Arquivar o ativo "${holding.name}"? Ele some da carteira, mas o histórico fica guardado.`))
-      return;
+    if (!window.confirm(t("archiveConfirm", { name: holding.name }))) return;
     run(() => archiveHolding(holding.id));
   };
 
-  const assetClassOptions = ASSET_CLASS_ORDER.map((value) => ({ value, label: ASSET_CLASS_LABELS[value] }));
+  const tClasses = useTranslations("investments.assetClasses");
+  const assetClassOptions = ASSET_CLASS_ORDER.map((value) => ({ value, label: tClasses(value) }));
 
   return (
-    <Modal title={holding ? "Editar ativo" : "Novo ativo"} onClose={onClose}>
+    <Modal title={holding ? t("editTitle") : t("newTitle")} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <div className={field}>
           <label className={fieldLabel} htmlFor="holding-name">
-            <span>Nome do ativo</span>
+            <span>{t("fields.name")}</span>
           </label>
           <div className={inputWrap}>
             <input
               className={input}
               id="holding-name"
-              placeholder="Tesouro Selic 2029"
+              placeholder={t("fields.namePlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -83,7 +86,7 @@ export function HoldingModal({ holding, onClose }: HoldingModalProps) {
 
         <FieldSelect
           id="holding-class"
-          label="Classe"
+          label={t("fields.class")}
           value={assetClass}
           options={assetClassOptions}
           onChange={(v) => setAssetClass(v as AssetClass)}
@@ -94,7 +97,7 @@ export function HoldingModal({ holding, onClose }: HoldingModalProps) {
           <div className="grid grid-cols-2 gap-3">
             <CurrencyInput
               id="holding-invested"
-              label="Valor aplicado"
+              label={t("fields.invested")}
               value={invested}
               onValueChange={setInvested}
               min={0.01}
@@ -102,10 +105,10 @@ export function HoldingModal({ holding, onClose }: HoldingModalProps) {
             />
             <CurrencyInput
               id="holding-value"
-              label="Valor atual"
+              label={t("fields.currentValue")}
               value={currentValue}
               onValueChange={setCurrentValue}
-              placeholder="igual ao aplicado"
+              placeholder={t("fields.currentValuePlaceholder")}
             />
           </div>
         )}
@@ -122,12 +125,12 @@ export function HoldingModal({ holding, onClose }: HoldingModalProps) {
         <div className="mt-1.5 flex items-center gap-2.25">
           {holding && (
             <button type="button" className={`${btn} text-neg`} onClick={handleArchive} disabled={pending}>
-              Arquivar
+              {t("archive")}
             </button>
           )}
           <div className="flex-1" />
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tc("actions.cancel")}
           </button>
           <button
             type="submit"
@@ -137,7 +140,7 @@ export function HoldingModal({ holding, onClose }: HoldingModalProps) {
             {pending && (
               <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
             )}
-            {holding ? "Salvar" : "Adicionar"}
+            {holding ? tc("actions.save") : tc("actions.add")}
           </button>
         </div>
       </form>

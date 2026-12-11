@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   AuthError,
   AuthHeading,
@@ -11,10 +12,12 @@ import {
   Spinner,
   authSubmit,
 } from "@/components/auth/AuthShell";
-import { translateAuthError } from "@/components/auth/AuthView";
+import { useTranslateAuthError } from "@/components/auth/AuthView";
 import { authClient } from "@/lib/auth-client";
 
 export function VerifyEmailView({ expired }: { expired: boolean }) {
+  const t = useTranslations("auth.verify");
+  const translateAuthError = useTranslateAuthError();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -38,7 +41,7 @@ export function VerifyEmailView({ expired }: { expired: boolean }) {
   if (sentTo) {
     return (
       <AuthShell>
-        <AuthHeading title="Confira seu e-mail" subtitle="Clique no novo link para ativar sua conta." />
+        <AuthHeading title={t("sentTitle")} subtitle={t("sentSubtitle")} />
         <MailNotice email={sentTo} />
       </AuthShell>
     );
@@ -46,21 +49,18 @@ export function VerifyEmailView({ expired }: { expired: boolean }) {
 
   return (
     <AuthShell>
-      <AuthHeading
-        title={expired ? "Esse link expirou" : "Link inválido"}
-        subtitle="O link de confirmação vale por 24 horas e só funciona uma vez. Informe seu e-mail para receber um novo."
-      />
+      <AuthHeading title={expired ? t("expiredTitle") : t("invalidTitle")} subtitle={t("subtitle")} />
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <EmailField value={email} onChange={setEmail} />
         {error && <AuthError>{error}</AuthError>}
         <button className={authSubmit} type="submit" disabled={pending}>
           {pending && <Spinner />}
-          {pending ? "Enviando…" : "Enviar novo link"}
+          {pending ? t("pending") : t("submit")}
         </button>
       </form>
       <div className="text-center text-[13px] text-faint">
         <Link href="/login" className="font-bold text-accent-soft-text hover:underline">
-          Voltar para o login
+          {t("backToLogin")}
         </Link>
       </div>
     </AuthShell>

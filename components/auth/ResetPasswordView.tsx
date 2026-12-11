@@ -2,11 +2,16 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { AuthError, AuthHeading, AuthShell, PasswordField, Spinner, authSubmit } from "@/components/auth/AuthShell";
-import { translateAuthError } from "@/components/auth/AuthView";
+import { useTranslateAuthError } from "@/components/auth/AuthView";
 import { authClient } from "@/lib/auth-client";
 
 export function ResetPasswordView({ token }: { token: string | null }) {
+  const t = useTranslations("auth.reset");
+  const tAuth = useTranslations("auth");
+  const tCommon = useTranslations("common");
+  const translateAuthError = useTranslateAuthError();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -18,8 +23,8 @@ export function ResetPasswordView({ token }: { token: string | null }) {
     event.preventDefault();
     if (pending || !token) return;
     setError(null);
-    if (password.length < 8) return setError("A senha precisa ter pelo menos 8 caracteres.");
-    if (password !== confirm) return setError("As senhas não coincidem.");
+    if (password.length < 8) return setError(tAuth("errors.passwordTooShort"));
+    if (password !== confirm) return setError(tAuth("validation.passwordMismatch"));
     setPending(true);
     const { error: authError } = await authClient.resetPassword({ newPassword: password, token });
     setPending(false);
@@ -33,12 +38,9 @@ export function ResetPasswordView({ token }: { token: string | null }) {
   if (invalid) {
     return (
       <AuthShell>
-        <AuthHeading
-          title="Link inválido ou expirado"
-          subtitle="Por segurança, o link de redefinição vale por 1 hora e só pode ser usado uma vez. Peça um novo."
-        />
+        <AuthHeading title={t("invalidTitle")} subtitle={t("invalidSubtitle")} />
         <Link href="/login?modo=recuperar" className={authSubmit}>
-          Pedir novo link
+          {t("requestNew")}
         </Link>
       </AuthShell>
     );
@@ -47,12 +49,9 @@ export function ResetPasswordView({ token }: { token: string | null }) {
   if (done) {
     return (
       <AuthShell>
-        <AuthHeading
-          title="Senha redefinida"
-          subtitle="Pronto! Use a nova senha para entrar. Por segurança, encerramos as sessões abertas em outros aparelhos."
-        />
+        <AuthHeading title={t("doneTitle")} subtitle={t("doneSubtitle")} />
         <Link href="/login" className={authSubmit}>
-          Ir para o login
+          {t("goToLogin")}
         </Link>
       </AuthShell>
     );
@@ -60,28 +59,28 @@ export function ResetPasswordView({ token }: { token: string | null }) {
 
   return (
     <AuthShell>
-      <AuthHeading title="Crie uma nova senha" subtitle="Escolha uma senha forte, com pelo menos 8 caracteres." />
+      <AuthHeading title={t("title")} subtitle={t("subtitle")} />
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <PasswordField
           id="new-password"
-          label="Nova senha"
+          label={t("newPassword")}
           value={password}
           onChange={setPassword}
           autoComplete="new-password"
-          placeholder="Mínimo de 8 caracteres"
+          placeholder={tAuth("fields.passwordPlaceholderNew")}
         />
         <PasswordField
           id="confirm-password"
-          label="Confirme a nova senha"
+          label={t("confirmPassword")}
           value={confirm}
           onChange={setConfirm}
           autoComplete="new-password"
-          placeholder="Digite de novo"
+          placeholder={t("confirmPlaceholder")}
         />
         {error && <AuthError>{error}</AuthError>}
         <button className={authSubmit} type="submit" disabled={pending}>
           {pending && <Spinner />}
-          {pending ? "Salvando…" : "Salvar nova senha"}
+          {pending ? tCommon("actions.saving") : t("submit")}
         </button>
       </form>
     </AuthShell>

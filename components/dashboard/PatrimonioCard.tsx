@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "motion/react";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { Delta } from "@/components/ui/Delta";
@@ -13,18 +14,8 @@ import { card } from "@/lib/ui";
 
 type Period = "mes" | "ano" | "tudo";
 
-const periodOptions = [
-  { value: "mes", label: "Mês" },
-  { value: "ano", label: "Ano" },
-  { value: "tudo", label: "Tudo" },
-] as const;
-
 const periodDays: Record<Period, number | null> = { mes: 30, ano: 365, tudo: null };
-const periodCaption: Record<Period, string> = {
-  mes: "nos últimos 30 dias",
-  ano: "nos últimos 12 meses",
-  tudo: "desde o início",
-};
+const periodKeys = { mes: "month", ano: "year", tudo: "all" } as const;
 
 interface PatrimonioCardProps {
   netWorth: NetWorthBreakdown;
@@ -32,7 +23,13 @@ interface PatrimonioCardProps {
 }
 
 export function PatrimonioCard({ netWorth, history }: PatrimonioCardProps) {
+  const t = useTranslations("dashboard.netWorth");
   const [period, setPeriod] = useState<Period>("mes");
+  const periodOptions = [
+    { value: "mes", label: t("periods.month") },
+    { value: "ano", label: t("periods.year") },
+    { value: "tudo", label: t("periods.all") },
+  ] as const;
 
   const points = useMemo(() => {
     const days = periodDays[period];
@@ -49,10 +46,10 @@ export function PatrimonioCard({ netWorth, history }: PatrimonioCardProps) {
   const deltaPct = first !== 0 ? (deltaAbs / Math.abs(first)) * 100 : 0;
 
   const splits: [string, number][] = [
-    ["Contas", netWorth.accountsTotal],
-    ["Cofrinhos", netWorth.cofrinhosTotal],
-    ["Investimentos", netWorth.investmentsTotal],
-    ["Cartões", -netWorth.cardsDebt],
+    [t("splits.accounts"), netWorth.accountsTotal],
+    [t("splits.savingsBoxes"), netWorth.cofrinhosTotal],
+    [t("splits.investments"), netWorth.investmentsTotal],
+    [t("splits.cards"), -netWorth.cardsDebt],
   ];
 
   return (
@@ -60,7 +57,7 @@ export function PatrimonioCard({ netWorth, history }: PatrimonioCardProps) {
       <Guilloche />
       <div className="relative flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="text-[14px] font-medium text-white/80">Patrimônio total</span>
+          <span className="text-[14px] font-medium text-white/80">{t("title")}</span>
           <div className="mt-2">
             <Money value={netWorth.total} size="clamp(36px, 10.5vw, 56px)" weight={400} display dimOpacity={0.5} />
           </div>
@@ -70,11 +67,11 @@ export function PatrimonioCard({ netWorth, history }: PatrimonioCardProps) {
                 <Delta pct={deltaPct} />
                 <span className="text-[13px] text-white/75">
                   {deltaAbs >= 0 ? "+" : "−"}
-                  {fmt0(Math.abs(deltaAbs))} {periodCaption[period]}
+                  {fmt0(Math.abs(deltaAbs))} {t(`captions.${periodKeys[period]}`)}
                 </span>
               </>
             ) : (
-              <span className="text-[13px] text-white/75">O histórico aparece conforme você usa o app</span>
+              <span className="text-[13px] text-white/75">{t("historyHint")}</span>
             )}
           </div>
         </div>
@@ -92,9 +89,7 @@ export function PatrimonioCard({ netWorth, history }: PatrimonioCardProps) {
             {series.length >= 2 ? (
               <TrendChart data={series} />
             ) : (
-              <div className="flex h-26 items-center justify-center text-[13px] text-white/70">
-                Sem histórico suficiente para o gráfico ainda
-              </div>
+              <div className="flex h-26 items-center justify-center text-[13px] text-white/70">{t("noChart")}</div>
             )}
           </motion.div>
         </AnimatePresence>

@@ -1,5 +1,5 @@
 import "server-only";
-
+import { getTranslations } from "next-intl/server";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { guessMerchant, type MerchantCandidate } from "@/lib/merchants/match";
 import type { MerchantDTO } from "@/lib/merchants/types";
@@ -58,7 +58,7 @@ export async function resolveMerchantId(
       where: { id: merchantId, ...visibleMerchants(userId) },
       select: { id: true },
     });
-    if (!found) throw new Error("Empresa não encontrada.");
+    if (!found) throw new Error((await getTranslations("merchants.errors"))("notFound"));
     return found.id;
   }
   const list = candidates ?? (await loadMerchantCandidates(userId));

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
 import { CartoesCard } from "@/components/dashboard/CartoesCard";
 import { ContasCard } from "@/components/dashboard/ContasCard";
 import { DistribuicaoCard } from "@/components/dashboard/DistribuicaoCard";
@@ -15,8 +16,8 @@ import { getDashboard } from "@/lib/dashboard";
 import { requireUser } from "@/lib/session";
 import { btn } from "@/lib/ui";
 
-function todayLabel() {
-  const label = new Intl.DateTimeFormat("pt-BR", {
+function todayLabel(locale: string) {
+  const label = new Intl.DateTimeFormat(locale, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -27,20 +28,22 @@ function todayLabel() {
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const data = await getDashboard(user.id);
+  const locale = await getLocale();
+  const t = await getTranslations("dashboard.header");
+  const data = await getDashboard(user.id, locale);
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 pt-4 pb-6 md:px-6 md:pt-5 lg:px-8">
       <Reveal className="mb-5 flex flex-wrap items-end justify-between gap-3 px-0.5">
         <div>
-          <p className="text-[13px] text-muted">{todayLabel()}</p>
+          <p className="text-[13px] text-muted">{todayLabel(locale)}</p>
           <h1 className="mt-0.5 font-display text-[30px] leading-tight font-semibold text-text md:text-[36px]">
-            Olá, {user.name.trim().split(/\s+/)[0]}
+            {t("greeting", { name: user.name.trim().split(/\s+/)[0] })}
           </h1>
         </div>
         <Link className={btn} href="/extrato?importar=1">
           <Icon name="arrow-down" size={15} sw={2} />
-          Importar extrato
+          {t("importStatement")}
         </Link>
       </Reveal>
       <Stagger className="grid grid-cols-12 gap-(--gap)" gap={0.05} delay={0.05}>

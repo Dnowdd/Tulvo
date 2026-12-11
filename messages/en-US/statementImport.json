@@ -1,0 +1,354 @@
+{
+  "titles": {
+    "file": "Import statement",
+    "review": "Review transactions",
+    "balance": "Check the balance",
+    "done": "Import complete"
+  },
+  "steps": {
+    "ariaLabel": "Import steps",
+    "file": "File",
+    "entries": "Transactions",
+    "balance": "Balance"
+  },
+  "closeWindow": "Close window",
+  "discard": {
+    "title": "Leave the import?",
+    "description": "The choices you made in this review will be discarded. You can open the file again.",
+    "confirm": "Discard and leave",
+    "continue": "Keep reviewing"
+  },
+  "intro": {
+    "pluggy": "Choose the app account and the period. Transactions come from your bank through Meu Pluggy, and you review everything before saving.",
+    "file": "Choose the account and the file you downloaded from your bank. You'll review the transactions before saving."
+  },
+  "fields": {
+    "saveToAccount": "Save to account",
+    "statementAccount": "Statement account",
+    "selectAccount": "Select an account"
+  },
+  "source": {
+    "ariaLabel": "Transaction source",
+    "pluggy": "Meu Pluggy",
+    "file": "CSV file"
+  },
+  "fileFormat": "File format",
+  "profiles": {
+    "santander": "Santander",
+    "nubank": "Nubank",
+    "custom": "Custom CSV"
+  },
+  "noAccounts": "Add a bank account to choose where transactions will be saved.",
+  "backToStatement": "Back to statement",
+  "goToAccounts": "Go to accounts",
+  "actions": {
+    "reading": "Reading file…",
+    "review": "Review transactions",
+    "confirm": "Confirm import",
+    "checkBalance": "Check balance",
+    "finishUnchanged": "Finish without changes",
+    "closeReview": "Close review"
+  },
+  "footer": {
+    "awaiting": "{count, plural, one {# row awaiting a decision} other {# rows awaiting a decision}}",
+    "projectedBalance": "Projected balance"
+  },
+  "errors": {
+    "pickFile": "Choose a .csv file up to {size} KB.",
+    "headerNotDetected": "Couldn't detect the header. Open Map CSV columns to choose the delimiter and the header row.",
+    "readFile": "Couldn't read this CSV.",
+    "checkStructure": "Check the delimiter and the header row.",
+    "chooseFileAndAccount": "Choose the CSV file and the statement account.",
+    "preview": "Couldn't prepare the preview. Try opening the CSV again.",
+    "transferAccount": "Choose the other account of the transfer on line {line}.",
+    "existingEntry": "Choose an existing transaction for line {line}.",
+    "description": "Fill in the description on line {line}.",
+    "commit": "Couldn't confirm the import. Please try again.",
+    "incompleteData": "The import data is incomplete.",
+    "invalidData": "The import data is invalid. Open the preview again.",
+    "chooseAccount": "Choose a bank account.",
+    "chooseFile": "Select a CSV file up to 512 KB.",
+    "checkMapping": "Check the CSV column mapping.",
+    "readFailed": "Couldn't read the CSV.",
+    "tooManyRows": "Select a statement with up to 1,500 rows.",
+    "chooseAtLeastOne": "Choose at least one transaction to import or link.",
+    "invalidChoice": "One of the choices is invalid. Open the preview again.",
+    "checkSplit": "Check the split on line {line}.",
+    "checkLineChoices": "Check the choices on line {line}.",
+    "checkSelectedEntries": "Check the transactions selected on line {line}.",
+    "checkRenameEntries": "Check the transactions chosen for the name update.",
+    "invalidRename": "One of the name update choices is invalid.",
+    "accountUnavailable": "This account isn't available.",
+    "previewFailed": "Couldn't generate the statement preview. Please try again.",
+    "entryUnavailable": "The transaction selected on line {line} is unavailable or was used on another line. Review the statement.",
+    "statementChanged": "The file or the column mapping changed. Open the preview again.",
+    "linkChanged": "The link for line {line} changed. Open the preview again.",
+    "conflictingNames": "Two lines suggest different names for the same transaction. Check line {line}.",
+    "splitSameChoice": "Lines that add up to the same transaction need the same choice. Check line {line}.",
+    "alreadyLinked": "The transaction selected on line {line} is already linked to another statement line.",
+    "checkTransferAccounts": "Check the transfer accounts on line {line}.",
+    "counterpartInTransfer": "The counterpart chosen on line {line} is already part of a transfer.",
+    "invalidCategory": "Choose a valid category on line {line}.",
+    "invalidAction": "Choose a valid action on line {line}.",
+    "splitMismatch": "Lines {lines} no longer add up to the chosen transaction. Review the statement.",
+    "accountsUnavailable": "One of the selected accounts isn't available.",
+    "balanceLimit": "The projected balance exceeds the account limit.",
+    "concurrentChanges": "The statement changed during the import. Open the preview again.",
+    "saveFailed": "Couldn't save the import. Review the statement and try again.",
+    "csv": {
+      "invalidText": "The CSV contains invalid text.",
+      "notCsv": "Select a CSV file.",
+      "headerNotFound": "Check the CSV delimiter and header row.",
+      "invalidOptions": "The CSV options are invalid.",
+      "invalidDelimiter": "Choose a delimiter that matches the CSV.",
+      "invalidHeaderRow": "Enter a valid header row.",
+      "invalidDateFormat": "Choose a compatible date format.",
+      "invalidAmountFormat": "Choose a compatible amount format.",
+      "invalidOrder": "Choose the order of the transactions in the statement.",
+      "invalidMapping": "Check the CSV column mapping.",
+      "missingMappedColumns": "One or more mapped columns are missing from the CSV.",
+      "mapDateDescription": "Map the date and description columns.",
+      "mapAmount": "Map the amount column or the debit and credit columns.",
+      "mapAmountExclusive": "Choose either a single amount column or separate debit and credit columns."
+    }
+  },
+  "issues": {
+    "summary": "{count, plural, one {# row needs attention} other {# rows need attention}}",
+    "line": "Line {line}",
+    "codes": {
+      "malformedRow": "The row has invalid quotes or a different number of columns than the header.",
+      "invalidDate": "The date is missing, invalid or ambiguous. Check the date format.",
+      "missingDescription": "The description is missing.",
+      "invalidAmount": "The amount is missing, zero, invalid or ambiguous. Check the amount format.",
+      "invalidBalance": "The balance is invalid.",
+      "idTooLong": "The transaction ID exceeds 255 characters.",
+      "idConflict": "This ID appears on different transactions. Check the ID column.",
+      "idRepeated": "Repeated ID. The first identical row was kept."
+    }
+  },
+  "notes": {
+    "previousName": "Previous name:"
+  },
+  "file": {
+    "inputLabel": "Statement CSV file",
+    "choose": "Choose CSV file",
+    "chooseAnother": "Choose another file",
+    "dropHint": "Click here or drag your statement (.csv, up to 512 KB)"
+  },
+  "mapping": {
+    "title": "Map CSV columns",
+    "delimiter": "Delimiter",
+    "headerRow": "Header row",
+    "dateFormat": "Date format",
+    "decimalSeparator": "Decimal separator",
+    "order": "Transaction order",
+    "detect": "Detect from CSV",
+    "delimiters": {
+      "semicolon": "Semicolon (;)",
+      "comma": "Comma (,)",
+      "tab": "Tab",
+      "pipe": "Vertical bar (|)"
+    },
+    "dateFormats": {
+      "dmy": "Day / month / year",
+      "mdy": "Month / day / year",
+      "ymd": "Year / month / day"
+    },
+    "amountFormats": {
+      "comma": "Comma (1.234,56)",
+      "point": "Point (1,234.56)"
+    },
+    "orders": {
+      "oldestFirst": "Oldest first",
+      "newestFirst": "Newest first"
+    },
+    "help": "Match the date, description and amount columns. If the CSV has separate debit and credit columns, leave the signed amount without a column. Use the bank ID if it stays the same across different exports.",
+    "columns": {
+      "date": "Date",
+      "description": "Description",
+      "amount": "Signed amount",
+      "debit": "Debit",
+      "credit": "Credit",
+      "direction": "Debit or credit indicator",
+      "detail": "Detail",
+      "balance": "Balance after the transaction",
+      "externalId": "Bank transaction ID",
+      "category": "Category or tag"
+    },
+    "noColumn": "No column",
+    "unnamedColumn": "Unnamed column"
+  },
+  "pluggy": {
+    "setup": "Connect Meu Pluggy with your Client ID, Client Secret and connection IDs to fetch transactions straight from your bank.",
+    "configure": "Set up in My account",
+    "noEntries": "No confirmed transactions in this period.",
+    "bankAccount": "Bank account",
+    "selectAccount": "Select the connected account",
+    "loadingAccounts": "Loading accounts…",
+    "from": "From",
+    "to": "To",
+    "fetching": "Fetching…",
+    "fetch": "Fetch transactions",
+    "fetchAgain": "Fetch again",
+    "ready": "{count, plural, one {# transaction ready to review} other {# transactions ready to review}}"
+  },
+  "summary": {
+    "balanceAria": "Account balance",
+    "currentBalance": "Current balance",
+    "newEntriesTotal": "Total of new transactions",
+    "balanceAfter": "Balance after import",
+    "csvClosingBalance": "Closing balance stated in the CSV",
+    "otherAccounts": "Other accounts' balances after the transfers",
+    "entriesAria": "Transactions summary",
+    "fileEntries": "Transactions in the file",
+    "counts": {
+      "add": "Add to statement",
+      "link": "Link to existing transactions",
+      "recorded": "Already imported",
+      "skip": "Leave out"
+    },
+    "linkNote": "When you link, you match the file row to the transaction that's already in your statement. The amount is counted once."
+  },
+  "names": {
+    "title": "Update the names of the matched transactions?",
+    "description": "{count, plural, one {1 matched transaction has a different name than the CSV.} other {# matched transactions have different names than the CSV.}} If nothing is selected, the current names stay as they are.",
+    "rename": "Replace with the CSV names",
+    "keepPrevious": "Keep the old name in the notes",
+    "keepPreviousHint": "Each renamed transaction gets a “Previous name: …” note.",
+    "compare": "Compare names ({count})",
+    "compareAria": "Name comparison",
+    "currentName": "Current name",
+    "csvName": "Name in the CSV"
+  },
+  "complete": {
+    "balanceOf": "Balance of {name}",
+    "added": "Added to statement",
+    "linked": "Linked to existing transactions",
+    "alreadyImported": "Already imported",
+    "divided": "Split transactions",
+    "renamed": "Names updated"
+  },
+  "review": {
+    "reasons": {
+      "sameDateAndAmount": "Same date and amount",
+      "sameAmountDaysApart": "Same amount, {days, plural, one {# day} other {# days}} apart",
+      "similarDescription": "Similar description",
+      "linkedElsewhere": "Already linked to another statement",
+      "consecutive": "{count} consecutive amounts",
+      "oppositeSameDate": "Same amount with opposite sign on the same date",
+      "oppositeDaysApart": "Same amount with opposite sign, {days, plural, one {# day} other {# days}} apart",
+      "onlyEntryForDateAmount": "Only transaction with this amount on this date",
+      "anotherPossibleMatch": "There is another possible match"
+    },
+    "ai": {
+      "noneSure": "AI wasn't sure about any row. Choose the categories manually.",
+      "categorized": "{done} of {total} transactions categorized. Review before saving.",
+      "missing": "{count, plural, one {1 new transaction has} other {# new transactions have}} no category.",
+      "working": "Categorizing…",
+      "action": "Categorize with AI"
+    },
+    "lineKeyword": "line {line}",
+    "filters": {
+      "all": "All",
+      "review": "To review",
+      "found": "Found",
+      "new": "New",
+      "recorded": "Already imported"
+    },
+    "help": {
+      "all": "Green: already in your statement and won't be duplicated. Yellow: needs your decision before continuing.",
+      "found": "These rows already exist in your statement with the same amount and a close date. They'll be linked, without duplicating the amount.",
+      "review": "These rows need your decision: they may already exist in your statement, add up to one of your transactions or be transfers between your accounts.",
+      "new": "No similar transaction was found. These rows will be added as new.",
+      "recorded": "These rows came from a previous import. The amount is already recorded."
+    },
+    "ariaLabel": "Statement transactions",
+    "searchLabel": "Search transactions",
+    "pending": {
+      "title": "{count, plural, one {1 row needs} other {# rows need}} your decision.",
+      "description": "They may already be in your statement. Check each one before continuing so you don't duplicate or lose transactions.",
+      "action": "Review now"
+    },
+    "filterGroup": "Filter transactions",
+    "table": {
+      "caption": "Preview of the transactions and decisions for the import",
+      "date": "Date",
+      "description": "Description",
+      "amount": "Amount",
+      "decision": "On confirm"
+    },
+    "emptySearch": "No transactions found for this search.",
+    "emptyFilter": "No transactions in this filter.",
+    "pagination": {
+      "ariaLabel": "Review pages",
+      "page": "Page {current} of {total}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "decision": {
+      "recorded": "Already imported",
+      "undecided": "Decide this row",
+      "divide": "Split transaction",
+      "sum": "Sum of rows",
+      "skip": "Left out",
+      "transfer": "Transfer",
+      "match": "Found",
+      "import": "Add as new"
+    },
+    "options": {
+      "splitTitle": "These {count} rows add up to “{description}” of {amount}",
+      "splitDetail": "{date} · statement lines {lines}. You recorded a single transaction and the bank shows it split.",
+      "matchTitle": "This is it: {label}",
+      "importTitle": "Add as new",
+      "importDetail": "None of the transactions above is this one.",
+      "skipTitle": "Leave out",
+      "skipDetail": "This row won't be saved now."
+    },
+    "confidence": "Confidence {score}/100",
+    "toggle": {
+      "close": "Close",
+      "details": "Details",
+      "review": "Review"
+    },
+    "row": {
+      "inStatementAs": "In your statement as “{description}”",
+      "inOtherAccountAs": "In the other account as “{description}”",
+      "partOf": "Part of “{description}” ({amount})",
+      "ownTransfer": "Pix to yourself · choose the other account",
+      "mayExist": "May already exist · check it",
+      "toggleAria": "{action} · line {line} · {decision}",
+      "possibleTransfer": "Possible transfer"
+    },
+    "details": {
+      "title": "Line {line} details",
+      "bankId": "The bank identifier confirms this transaction was already imported.",
+      "previousImport": "This transaction was already included in a previous import.",
+      "currentName": "Current name in the account",
+      "similarLinked": "The similar transactions are already linked to other rows in this file.",
+      "question": "Is this row already in your statement?",
+      "questionNoMatch": "What should we do with this row?"
+    },
+    "divide": {
+      "label": "Split into {count} transactions, one for each statement row",
+      "on": "“{description}” stops being a single {amount} transaction and becomes {count}, with the bank's amounts, the same name and the same category. The balance doesn't change.",
+      "off": "The {count} rows stay linked to the same {amount} transaction, with nothing changed."
+    },
+    "fields": {
+      "category": "Category",
+      "noCategory": "No category",
+      "description": "Description"
+    },
+    "transfer": {
+      "income": "Income",
+      "expense": "Expense",
+      "type": "Transaction type",
+      "keepType": "Keep the current type",
+      "betweenAccounts": "Transfer between accounts",
+      "sourceAccount": "Source account",
+      "destinationAccount": "Destination account",
+      "chooseAccount": "Choose an account",
+      "counterpart": "Transaction in the other account",
+      "createCounterpart": "Create transaction in the other account"
+    }
+  }
+}

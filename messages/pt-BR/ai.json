@@ -1,0 +1,70 @@
+{
+  "settings": {
+    "statusUser": "Ativa com a sua chave terminada em {hint}.",
+    "statusServer": "Ativa com a chave deste servidor.",
+    "statusOff": "Desligada. Cole uma chave da API da Anthropic para ativar.",
+    "model": "Modelo",
+    "changeKey": "Trocar chave da API",
+    "key": "Chave da API",
+    "createKey": "Criar uma chave",
+    "keyHelp": "A chave fica criptografada no banco e só é usada para os seus pedidos. O custo vai para a sua conta da Anthropic.",
+    "verifying": "Verificando…",
+    "removeKey": "Remover chave",
+    "pasteKey": "Cole sua chave da API para ativar.",
+    "saved": "IA configurada.",
+    "keyRemoved": "Chave removida."
+  },
+  "models": {
+    "claude-haiku-5-5": "Rápido e muito barato. Ótimo para o dia a dia.",
+    "claude-sonnet-5-5": "Mais cuidadoso nas análises, custa cerca de 20 vezes mais.",
+    "claude-opus-5-5": "O mais capaz. Para perguntas difíceis, com custo maior."
+  },
+  "assistant": {
+    "title": "Assistente",
+    "readingData": "{model}, lendo os seus dados",
+    "off": "Desligado",
+    "newChat": "Nova conversa",
+    "offTitle": "Pergunte qualquer coisa sobre o seu dinheiro",
+    "offBody": "Para ligar o assistente, cole uma chave da API da Anthropic e escolha o modelo. O uso é cobrado na sua conta da Anthropic, e o Claude Haiku custa centavos por mês.",
+    "configure": "Configurar a IA",
+    "demoUnavailable": "A IA não está disponível na conta de demonstração.",
+    "intro": "Eu consulto suas contas, cartões, metas e lançamentos para responder. Não altero nada.",
+    "suggestions": {
+      "spent": "Quanto gastei este mês?",
+      "save": "Onde eu poderia economizar?",
+      "compare": "Compare meus gastos com o mês passado",
+      "goals": "Como estão minhas metas?"
+    },
+    "thinking": "Consultando seus dados…",
+    "inputLabel": "Sua pergunta",
+    "placeholder": "Pergunte sobre suas finanças…",
+    "send": "Enviar",
+    "noReply": "O assistente não respondeu. Tente de novo."
+  },
+  "errors": {
+    "demoKeys": "A conta de demonstração não pode guardar chaves.",
+    "invalidModel": "Modelo inválido.",
+    "notAnthropicKey": "Isso não parece uma chave da Anthropic.",
+    "keyRejected": "A Anthropic recusou essa chave. Confira se ela foi copiada inteira e se está ativa.",
+    "describeEntry": "Descreva o lançamento em até 300 caracteres.",
+    "configure": "Configure a IA em Minha conta para usar isso.",
+    "didntUnderstand": "Não entendi esse lançamento. Tente com mais detalhes.",
+    "tooManyRows": "Envie no máximo 300 lançamentos por vez.",
+    "refusal": "A IA recusou esse pedido.",
+    "incomplete": "A resposta da IA ficou incompleta. Tente de novo.",
+    "assistantRefusal": "A IA recusou responder essa pergunta.",
+    "assistantEmpty": "A IA não conseguiu responder. Tente reformular a pergunta.",
+    "loginRequired": "Faça login para usar o assistente.",
+    "invalidMessage": "Mensagem inválida.",
+    "configureAssistant": "Configure a IA em Minha conta para usar o assistente.",
+    "authentication": "A chave da API foi recusada. Confira em Minha conta.",
+    "permission": "Sua chave não tem acesso a esse modelo.",
+    "modelNotFound": "Modelo não encontrado para essa chave.",
+    "rateLimit": "Limite de uso da sua chave atingido. Tente em instantes.",
+    "noCredits": "Sua conta da Anthropic está sem créditos.",
+    "badRequest": "A IA não conseguiu processar esse pedido.",
+    "connection": "Não foi possível falar com a IA agora. Tente de novo.",
+    "unavailable": "A IA está indisponível no momento. Tente de novo.",
+    "generic": "Algo deu errado com a IA. Tente de novo."
+  }
+}

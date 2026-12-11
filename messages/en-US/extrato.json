@@ -1,0 +1,239 @@
+{
+  "meta": {
+    "title": "Statement"
+  },
+  "header": {
+    "title": "Statement",
+    "sub": "All your transactions, in one place.",
+    "import": "Import CSV",
+    "newEntry": "New transaction"
+  },
+  "list": {
+    "ariaLabel": "Transactions and filters",
+    "updating": "Updating transactions…",
+    "shown": "{count, plural, one {# transaction shown} other {# transactions shown}}",
+    "newestFirst": "Newest first"
+  },
+  "summary": {
+    "title": "Change in accounts",
+    "hint": "Change in your accounts based on the filters. Card purchases are tracked separately.",
+    "count": "{count, plural, one {# transaction} other {# transactions}}",
+    "categories": "Categories"
+  },
+  "filters": {
+    "type": {
+      "all": "All",
+      "income": "Income",
+      "expense": "Expenses"
+    },
+    "searchLabel": "Search transactions",
+    "searchPlaceholder": "Search statement…",
+    "clearSearch": "Clear search",
+    "period": "Period",
+    "allPeriod": "All time",
+    "category": "Category",
+    "categories": "Categories",
+    "account": "Account",
+    "allAccounts": "All accounts",
+    "card": "Card",
+    "includePurchases": "Include card purchases"
+  },
+  "chips": {
+    "search": "Search: {query}",
+    "categoryFallback": "Selected category",
+    "accountFallback": "Selected account",
+    "cards": "With credit card",
+    "remove": "Remove filter: {label}",
+    "clear": "Clear filters"
+  },
+  "empty": {
+    "filtered": {
+      "title": "No transactions found",
+      "description": "Adjust the filters or try another search to find your transactions."
+    },
+    "initial": {
+      "title": "Your statement starts here",
+      "description": "Record income, expenses and transfers to keep track of your accounts.",
+      "action": "Add your first transaction"
+    }
+  },
+  "day": {
+    "ariaLabel": "Transactions on {date}",
+    "inAccounts": "In accounts",
+    "addAria": "Add transaction on {date}",
+    "addTitle": "Add on this date"
+  },
+  "entry": {
+    "transfer": "Transfer",
+    "cofrinho": "Savings box",
+    "uncategorized": "Uncategorized",
+    "cardPurchase": "Card purchase",
+    "betweenAccounts": "Between accounts",
+    "cofrinhoMovement": "Savings box activity",
+    "notes": "Notes",
+    "notesOf": "for {description}",
+    "manageCard": "Manage on card",
+    "manageCofrinho": "Manage in savings box",
+    "viewCard": "View on card: {description}",
+    "viewCofrinho": "View in savings box: {description}",
+    "edit": "Edit transaction",
+    "editAria": "Edit: {description}",
+    "duplicate": "Duplicate transaction",
+    "duplicateAria": "Duplicate: {description}",
+    "deleteTransfer": "Delete transfer",
+    "delete": "Delete transaction",
+    "deleteAria": "Delete: {description}"
+  },
+  "pagination": {
+    "loadError": "Couldn't load more transactions.",
+    "retry": "Try again",
+    "loadMore": "Load more transactions",
+    "progress": "{loaded} of {total} account transactions"
+  },
+  "delete": {
+    "transfer": {
+      "title": "Delete transfer?",
+      "description": "Both records of the transfer will be removed and both account balances will be reverted.",
+      "confirm": "Delete transfer",
+      "toast": "Transfer deleted."
+    },
+    "entry": {
+      "title": "Delete transaction?",
+      "description": "The transaction will be removed and its effect on the account balance will be reverted.",
+      "confirm": "Delete transaction",
+      "toast": "Transaction deleted."
+    }
+  },
+  "modal": {
+    "title": {
+      "edit": "Edit transaction",
+      "duplicate": "Duplicate transaction",
+      "new": "New transaction"
+    },
+    "description": {
+      "duplicate": "Review the copy's details before saving.",
+      "edit": "Adjust the transaction details.",
+      "new": "Accounts, cards and savings boxes in one place."
+    },
+    "modes": {
+      "expense": "Expense",
+      "income": "Income",
+      "transfer": "Transfer"
+    },
+    "payment": {
+      "account": "On account",
+      "card": "On card"
+    },
+    "transferKinds": {
+      "accounts": "Between accounts",
+      "deposit": "Deposit",
+      "withdraw": "Withdraw"
+    },
+    "typeGroup": "Transaction type",
+    "whereToPost": "Where to record it?",
+    "transferType": "Transfer type",
+    "missing": {
+      "card": {
+        "text": "Add a card to record purchases on its bill.",
+        "action": "Add card"
+      },
+      "account": {
+        "text": "Create an account to record your transactions.",
+        "action": "Create my first account"
+      },
+      "transfer": {
+        "text": "Add another account to transfer between accounts, or choose Deposit to send money to a savings box.",
+        "action": "Add account"
+      },
+      "cofrinho": {
+        "text": "Create a savings box to deposit or withdraw money.",
+        "action": "Create savings box"
+      }
+    },
+    "validation": {
+      "amountRange": "Enter an amount between R$ 0,01 and R$ 999.999.999,00.",
+      "description": "Describe the transaction so you can find it later.",
+      "card": "Select an available card.",
+      "account": "Select an available account.",
+      "differentAccounts": "Choose two different, available accounts.",
+      "cofrinho": "Select an available savings box.",
+      "category": "Select an available category or choose No category."
+    },
+    "toast": {
+      "converted": "Transaction converted into a transfer.",
+      "updated": "Transaction updated.",
+      "cardAdded": "Purchase added to the bill.",
+      "deposited": "Money deposited into the savings box.",
+      "withdrawn": "Withdrawal sent to the account.",
+      "transferred": "Transfer recorded.",
+      "duplicated": "Transaction duplicated.",
+      "created": "Transaction recorded."
+    },
+    "saveFailed": "Couldn't save. Please try again.",
+    "unavailable": {
+      "account": "Original account unavailable",
+      "accountHint": "Select another account",
+      "category": "Category unavailable"
+    },
+    "submit": {
+      "card": "Add to bill",
+      "duplicate": "Save copy",
+      "deposit": "Deposit to savings box",
+      "withdraw": "Withdraw to account",
+      "transfer": "Confirm transfer",
+      "create": "Save transaction"
+    },
+    "ai": {
+      "label": "Write it your way and AI fills it in",
+      "placeholder": "E.g. lunch 42 reais yesterday on card",
+      "reading": "Reading…",
+      "fill": "Fill in"
+    },
+    "fields": {
+      "description": "Description",
+      "descriptionPlaceholderIncome": "E.g. salary",
+      "descriptionPlaceholderExpense": "E.g. groceries",
+      "notes": "Notes",
+      "amount": "Amount",
+      "date": "Transaction date",
+      "sourceCofrinho": "Source savings box",
+      "destinationCofrinho": "Destination savings box",
+      "sourceAccount": "Source account",
+      "destinationAccount": "Destination account",
+      "card": "Card",
+      "account": "Account",
+      "category": "Category",
+      "noCategory": "No category"
+    },
+    "hints": {
+      "deposit": "The amount leaves the account and is kept in the savings box. This movement doesn't count as income or expense.",
+      "withdraw": "The amount leaves the savings box and returns to the account. This movement doesn't count as income or expense.",
+      "accounts": "The amount leaves the source account and enters the destination account. This movement doesn't count as income or expense.",
+      "card": "The purchase goes on the open bill. The account balance only changes when the bill is paid."
+    },
+    "convert": {
+      "originalAccount": "Original account",
+      "incomingOnDestination": "Income in the destination account",
+      "outgoingOnSource": "Expense in the source account",
+      "createNew": "Create a new transaction in the other account",
+      "hint": "We found a transaction with the same amount in the other account. Using it avoids counting the money twice.",
+      "joinNote": "Both transactions become the two sides of the same transfer. This movement no longer counts as income or expense.",
+      "createNote": "The matching transaction will be created in the other account. This movement no longer counts as income or expense."
+    }
+  },
+  "errors": {
+    "invalidAmount": "Invalid amount.",
+    "invalidDate": "Invalid date.",
+    "descriptionLength": "The description must be between 1 and 80 characters.",
+    "invalidKind": "Invalid transaction type.",
+    "accountNotFound": "Account not found.",
+    "categoryNotFound": "Category not found.",
+    "entryNotFound": "Transaction not found.",
+    "cofrinhoMovement": "Edit or delete this movement from the savings box statement.",
+    "transferNotEditable": "Transfers can't be edited — delete it and create it again.",
+    "differentAccounts": "Choose different accounts to transfer between.",
+    "wrongSide": "The transaction must belong to one of the transfer's accounts.",
+    "alreadyTransfer": "This transaction is already a transfer.",
+    "counterpartUnavailable": "The transaction chosen in the other account is no longer available."
+  }
+}

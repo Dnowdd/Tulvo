@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { isoDay, parseDay } from "@/lib/dates";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { resolveMerchantId } from "@/lib/merchants/data";
@@ -53,23 +54,24 @@ function money(value: number, message: string, allowZero = false) {
 }
 
 async function parseInput(tx: Prisma.TransactionClient, userId: string, input: SubscriptionInput) {
+  const t = await getTranslations("subscriptions.errors");
   const name = input.name.trim();
-  if (!name || name.length > 60) throw new Error("Informe o nome da assinatura (até 60 caracteres).");
+  if (!name || name.length > 60) throw new Error(t("nameRequired"));
   const plan = input.plan.trim().slice(0, 60) || null;
   const notes = input.notes.trim().slice(0, 500) || null;
-  const amount = money(input.amount, "Informe o valor da cobrança.");
-  if (!UNITS.includes(input.intervalUnit)) throw new Error("Frequência inválida.");
+  const amount = money(input.amount, t("amountRequired"));
+  if (!UNITS.includes(input.intervalUnit)) throw new Error(t("invalidInterval"));
   if (!Number.isInteger(input.intervalCount) || input.intervalCount < 1 || input.intervalCount > 36) {
-    throw new Error("A frequência deve ficar entre 1 e 36.");
+    throw new Error(t("intervalRange"));
   }
 
   const introKind = input.introKind && INTROS.includes(input.introKind) ? input.introKind : null;
   const introEndsAt = introKind ? (input.introEndsAt ? parseDay(input.introEndsAt) : null) : null;
-  if (introKind && !introEndsAt) throw new Error("Informe até quando vale a condição especial.");
+  if (introKind && !introEndsAt) throw new Error(t("introEndsRequired"));
   const introAmount =
-    introKind === "DISCOUNT" ? money(input.introAmount ?? Number.NaN, "Informe o valor promocional.", true) : null;
+    introKind === "DISCOUNT" ? money(input.introAmount ?? Number.NaN, t("introAmountRequired"), true) : null;
   if (introAmount !== null && introAmount >= amount) {
-    throw new Error("O valor promocional precisa ser menor que o valor normal.");
+    throw new Error(t("introAmountTooHigh"));
   }
   const nextChargeDate =
     introKind === "FREE" || introKind === "PREPAID" ? introEndsAt! : parseDay(input.nextChargeDate);
@@ -80,7 +82,7 @@ async function parseInput(tx: Prisma.TransactionClient, userId: string, input: S
       where: { id: input.categoryId, userId, kind: "DESPESA" },
       select: { id: true },
     });
-    if (!category) throw new Error("Categoria não encontrada.");
+    if (!category) throw new Error(t("categoryNotFound"));
     categoryId = category.id;
   }
   let cardId: string | null = null;
@@ -90,14 +92,14 @@ async function parseInput(tx: Prisma.TransactionClient, userId: string, input: S
       where: { id: input.cardId, userId, archivedAt: null },
       select: { id: true },
     });
-    if (!card) throw new Error("Cartão não encontrado.");
+    if (!card) throw new Error(t("cardNotFound"));
     cardId = card.id;
   } else if (input.payment === "account") {
     const account = await tx.bankAccount.findFirst({
       where: { id: input.accountId, userId, archivedAt: null },
       select: { id: true },
     });
-    if (!account) throw new Error("Conta não encontrada.");
+    if (!account) throw new Error(t("accountNotFound"));
     accountId = account.id;
   }
 
@@ -123,7 +125,7 @@ async function parseInput(tx: Prisma.TransactionClient, userId: string, input: S
 
 async function findOwned(tx: Prisma.TransactionClient, userId: string, id: string) {
   const subscription = await tx.subscription.findFirst({ where: { id, userId } });
-  if (!subscription) throw new Error("Assinatura não encontrada.");
+  if (!subscription) throw new Error((await getTranslations("subscriptions.errors"))("notFound"));
   return subscription;
 }
 
@@ -152,9 +154,10 @@ export async function updateSubscription(id: string, input: SubscriptionInput) {
 
 export async function reactivateSubscription(id: string, input: SubscriptionInput) {
   const user = await requireUser();
+  const t = await getTranslations("subscriptions.errors");
   await prisma.$transaction(async (tx) => {
     const subscription = await findOwned(tx, user.id, id);
-    if (subscription.status !== "CANCELED") throw new Error("Esta assinatura já está ativa.");
+    if (subscription.status !== "CANCELED") throw new Error(t("alreadyActive"));
     const data = await parseInput(tx, user.id, input);
     await tx.subscription.update({
       where: { id },
@@ -166,10 +169,11 @@ export async function reactivateSubscription(id: string, input: SubscriptionInpu
 
 export async function cancelSubscription(id: string, accessUntil: string | null) {
   const user = await requireUser();
+  const t = await getTranslations("subscriptions.errors");
   const until = accessUntil ? parseDay(accessUntil) : null;
   await prisma.$transaction(async (tx) => {
     const subscription = await findOwned(tx, user.id, id);
-    if (subscription.status === "CANCELED") throw new Error("Esta assinatura já está cancelada.");
+    if (subscription.status === "CANCELED") throw new Error(t("alreadyCanceled"));
     await tx.subscription.update({
       where: { id },
       data: { status: "CANCELED", canceledAt: new Date(), cancelReminder: false, accessUntil: until },
@@ -261,10 +265,11 @@ export async function listChargeCandidates(id: string): Promise<ChargeCandidate[
 
 export async function recordCharge(id: string, input: ChargeInput) {
   const user = await requireUser();
+  const t = await getTranslations("subscriptions.errors");
   await prisma.$transaction(async (tx) => {
     const subscription = await findOwned(tx, user.id, id);
-    if (subscription.status !== "ACTIVE") throw new Error("Reative a assinatura para registrar cobranças.");
-    const amount = money(input.amount, "Informe o valor cobrado.", true);
+    if (subscription.status !== "ACTIVE") throw new Error(t("reactivateToCharge"));
+    const amount = money(input.amount, t("chargedAmountRequired"), true);
     let transactionId: string | null = null;
     let cardExpenseId: string | null = null;
     if (input.link?.kind === "transaction") {
@@ -272,14 +277,14 @@ export async function recordCharge(id: string, input: ChargeInput) {
         where: { id: input.link.id, userId: user.id, subscriptionCharge: null },
         select: { id: true },
       });
-      if (!row) throw new Error("O lançamento escolhido não está mais disponível.");
+      if (!row) throw new Error(t("transactionUnavailable"));
       transactionId = row.id;
     } else if (input.link?.kind === "card") {
       const row = await tx.cardExpense.findFirst({
         where: { id: input.link.id, userId: user.id, subscriptionCharge: null },
         select: { id: true },
       });
-      if (!row) throw new Error("A compra escolhida não está mais disponível.");
+      if (!row) throw new Error(t("cardExpenseUnavailable"));
       cardExpenseId = row.id;
     }
     const plan = schedule(subscription);
@@ -307,9 +312,10 @@ export async function recordCharge(id: string, input: ChargeInput) {
 
 export async function skipCharge(id: string) {
   const user = await requireUser();
+  const t = await getTranslations("subscriptions.errors");
   await prisma.$transaction(async (tx) => {
     const subscription = await findOwned(tx, user.id, id);
-    if (subscription.status !== "ACTIVE") throw new Error("Esta assinatura está cancelada.");
+    if (subscription.status !== "ACTIVE") throw new Error(t("isCanceled"));
     const plan = schedule(subscription);
     await tx.subscription.update({
       where: { id },
@@ -325,12 +331,13 @@ export async function skipCharge(id: string) {
 
 export async function deleteCharge(chargeId: string) {
   const user = await requireUser();
+  const t = await getTranslations("subscriptions.errors");
   await prisma.$transaction(async (tx) => {
     const charge = await tx.subscriptionCharge.findFirst({
       where: { id: chargeId, userId: user.id },
       include: { subscription: true },
     });
-    if (!charge) throw new Error("Cobrança não encontrada.");
+    if (!charge) throw new Error(t("chargeNotFound"));
     const latest = await tx.subscriptionCharge.findFirst({
       where: { subscriptionId: charge.subscriptionId },
       orderBy: [{ dueDate: "desc" }, { createdAt: "desc" }],

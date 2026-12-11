@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { motion } from "motion/react";
 import { Icon } from "@/components/ui/Icon";
 import { Logo, LogoMark } from "@/components/brand/Logo";
@@ -12,6 +13,7 @@ import type { SessionUser } from "@/components/layout/AppShell";
 import { avatar } from "@/lib/ui";
 
 export function Sidebar({ user }: { user: SessionUser }) {
+  const t = useTranslations("shell");
   const pathname = usePathname();
   const { openAssistant, data } = useShell();
   const { mode, toggleMode } = useTheme();
@@ -22,7 +24,7 @@ export function Sidebar({ user }: { user: SessionUser }) {
         <Link
           href="/"
           className="mb-6 flex items-center justify-center lg:justify-start lg:px-2"
-          aria-label="Visão geral"
+          aria-label={t("nav.items.overview")}
         >
           <span className="lg:hidden">
             <LogoMark size={38} />
@@ -30,11 +32,14 @@ export function Sidebar({ user }: { user: SessionUser }) {
           <Logo size={36} className="hidden lg:flex" />
         </Link>
 
-        <nav aria-label="Navegação principal" className="flex flex-col gap-5">
+        <nav aria-label={t("nav.main")} className="flex flex-col gap-5">
           {NAV_GROUPS.map((group) => (
-            <div key={group.label} className="flex flex-col gap-0.5">
-              <span className="mb-1 hidden px-3 text-[11.5px] font-semibold text-faint lg:block">{group.label}</span>
-              {group.items.map(({ href, icon, label }) => {
+            <div key={group.key} className="flex flex-col gap-0.5">
+              <span className="mb-1 hidden px-3 text-[11.5px] font-semibold text-faint lg:block">
+                {t(`nav.groups.${group.key}`)}
+              </span>
+              {group.items.map(({ href, icon, key }) => {
+                const label = t(`nav.items.${key}`);
                 const active = isActive(pathname, href);
                 return (
                   <Link
@@ -79,16 +84,16 @@ export function Sidebar({ user }: { user: SessionUser }) {
             <Icon name="sparkle" size={16} />
           </span>
           <span className="relative mt-3 block text-[14px] leading-snug font-semibold">
-            {data.ai.available ? "Pergunte sobre o seu dinheiro" : "Ligue o assistente de IA"}
+            {data.ai.available ? t("assistant.askTitle") : t("assistant.enableTitle")}
           </span>
           <span className="relative mt-1 block text-[12px] leading-snug opacity-80">
-            {data.ai.available ? "Respostas com os seus números de verdade." : "Use a sua chave e pague centavos."}
+            {data.ai.available ? t("assistant.askSub") : t("assistant.enableSub")}
           </span>
         </button>
         <button
           type="button"
           onClick={openAssistant}
-          title="Assistente"
+          title={t("assistant.title")}
           className="mx-auto mb-3 flex size-11 cursor-pointer items-center justify-center rounded-full bg-accent-soft text-accent-soft-text transition-transform hover:scale-105 lg:hidden"
         >
           <Icon name="sparkle" size={18} />
@@ -97,7 +102,7 @@ export function Sidebar({ user }: { user: SessionUser }) {
         <div className="flex flex-none items-center gap-2 rounded-[20px] p-1 lg:bg-surface-2 lg:p-1.5">
           <Link
             href="/conta"
-            title="Minha conta"
+            title={t("user.account")}
             className="flex min-w-0 flex-1 items-center justify-center gap-2.5 rounded-[16px] p-1 transition-colors hover:bg-surface-hover lg:justify-start"
           >
             <span className={`${avatar} size-9 text-[13px]`}>{user.initials}</span>
@@ -109,8 +114,8 @@ export function Sidebar({ user }: { user: SessionUser }) {
           <button
             type="button"
             onClick={toggleMode}
-            title={mode === "dark" ? "Tema claro" : "Tema escuro"}
-            aria-label={mode === "dark" ? "Tema claro" : "Tema escuro"}
+            title={mode === "dark" ? t("theme.light") : t("theme.dark")}
+            aria-label={mode === "dark" ? t("theme.light") : t("theme.dark")}
             className="hidden size-9 flex-none cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-text lg:flex"
           >
             <motion.span key={mode} initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }}>

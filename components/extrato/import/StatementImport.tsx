@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { ImportComplete, ImportNameOptions, ImportSummary, summarizeImport } from "./ImportSummary";
 import { commitStatementImport, previewStatementImport } from "@/lib/actions/statement-import";
-import { inspectStatementCsv, type CsvInspection, type CsvOptions } from "@/lib/statement-csv";
+import { CsvError, inspectStatementCsv, type CsvInspection, type CsvOptions } from "@/lib/statement-csv";
 import {
   MAX_STATEMENT_BYTES,
   type ImportDecision,
@@ -27,12 +28,6 @@ import {
   type ReviewChoice,
   type ReviewFilter,
 } from "./ImportReview";
-
-const profileName: Record<CsvInspection["profile"], string> = {
-  santander: "Santander",
-  nubank: "Nubank",
-  custom: "CSV personalizado",
-};
 
 const buttonState = " disabled:cursor-not-allowed disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-accent";
 
@@ -57,6 +52,8 @@ export function StatementImport({
   pluggy = "off",
   onClose,
 }: Props) {
+  const t = useTranslations("statementImport");
+  const tc = useTranslations("common");
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -76,6 +73,10 @@ export function StatementImport({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const account = accounts.find(({ id }) => id === accountId);
+
+  function csvProblem(problem: unknown, fallback: string) {
+    return problem instanceof CsvError ? t(`errors.csv.${problem.code}`) : fallback;
+  }
 
   const step = result ? 3 : summaryOpen ? 2 : preview && !editingFile ? 1 : 0;
   const totals = preview ? summarizeImport(preview, choices) : null;
@@ -152,7 +153,7 @@ export function StatementImport({
     setSelected(null);
     setOptions({});
     if (!/\.csv$/i.test(file.name) || !file.size || file.size > MAX_STATEMENT_BYTES) {
-      setError("Escolha um arquivo .csv de até " + MAX_STATEMENT_BYTES / 1024 + " KB.");
+      setError(t("errors.pickFile", { size: MAX_STATEMENT_BYTES / 1024 }));
       return;
     }
     setPending(true);
@@ -162,12 +163,10 @@ export function StatementImport({
         setSelected({ file, bytes, inspection: inspectStatementCsv(bytes) });
       } catch {
         setSelected({ file, bytes, inspection: unknownHeader });
-        setError(
-          "Não foi possível detectar o cabeçalho. Abra Mapear colunas do CSV para escolher o separador e a linha do cabeçalho.",
-        );
+        setError(t("errors.headerNotDetected"));
       }
     } catch {
-      setError("Não foi possível ler este CSV.");
+      setError(t("errors.readFile"));
     } finally {
       setPending(false);
     }
@@ -187,13 +186,13 @@ export function StatementImport({
         setSelected({ ...selected, inspection: { ...unknownHeader, delimiter } });
         setOptions({ ...options, delimiter, headerRow: undefined, mapping: undefined });
       }
-      setError(problem instanceof Error ? problem.message : "Confira o separador e a linha do cabeçalho.");
+      setError(csvProblem(problem, t("errors.checkStructure")));
       return false;
     }
   }
 
   function submission() {
-    if (!selected || !account) throw new Error("Escolha o arquivo CSV e a conta do extrato.");
+    if (!selected || !account) throw new Error(t("errors.chooseFileAndAccount"));
     const data = new FormData();
     data.set("file", selected.file);
     data.set("accountId", account.id);
@@ -223,7 +222,7 @@ export function StatementImport({
       setEditingFile(false);
       setPreview(response.data);
     } catch {
-      setError("Não foi possível preparar a prévia. Tente abrir o CSV novamente.");
+      setError(t("errors.preview"));
     } finally {
       setPending(false);
     }
@@ -238,17 +237,17 @@ export function StatementImport({
       if (row.existingId || choice.action === "skip") continue;
       if (choice.transfer && !choice.transferAccountId) {
         setSummaryOpen(false);
-        setError("Escolha a outra conta da transferência na linha " + row.line + ".");
+        setError(t("errors.transferAccount", { line: row.line }));
         return;
       }
       if ((choice.action === "match" || choice.action === "split") && !choice.transactionId) {
         setSummaryOpen(false);
-        setError("Escolha um lançamento existente para a linha " + row.line + ".");
+        setError(t("errors.existingEntry", { line: row.line }));
         return;
       }
       if (choice.action === "import" && !choice.description.trim()) {
         setSummaryOpen(false);
-        setError("Preencha a descrição na linha " + row.line + ".");
+        setError(t("errors.description", { line: row.line }));
         return;
       }
       decisions.push({
@@ -286,14 +285,14 @@ export function StatementImport({
       }
       setResult(response.data);
     } catch {
-      setError("Não foi possível confirmar a importação. Tente novamente.");
+      setError(t("errors.commit"));
     } finally {
       setPending(false);
     }
   }
 
-  const titles = ["Importar extrato", "Conferir lançamentos", "Conferir o saldo", "Importação concluída"];
-  const steps = ["Arquivo", "Lançamentos", "Saldo"];
+  const titles = [t("titles.file"), t("titles.review"), t("titles.balance"), t("titles.done")];
+  const steps = [t("steps.file"), t("steps.entries"), t("steps.balance")];
   const wide = step === 1 && !discard;
   const action = btnAccent + buttonState + " min-h-11 justify-center !text-[15px]";
   const secondary = btn + buttonState + " min-h-11 justify-center !text-[15px]";
@@ -324,11 +323,11 @@ export function StatementImport({
               tabIndex={-1}
               className="min-w-0 flex-1 text-[22px] leading-tight font-bold tracking-tight outline-none sm:text-2xl"
             >
-              {discard ? "Sair da importação?" : titles[step]}
+              {discard ? t("discard.title") : titles[step]}
             </h2>
             <button
               type="button"
-              aria-label="Fechar janela"
+              aria-label={t("closeWindow")}
               className={iconBtn + " size-11 focus-visible:ring-2 focus-visible:ring-accent"}
               disabled={pending}
               onClick={() => (discard ? setDiscard(false) : requestClose())}
@@ -337,7 +336,7 @@ export function StatementImport({
             </button>
           </div>
           {!discard && !result && accounts.length > 0 && (
-            <ol aria-label="Etapas da importação" className="mt-4 flex flex-wrap items-center gap-2 sm:gap-3">
+            <ol aria-label={t("steps.ariaLabel")} className="mt-4 flex flex-wrap items-center gap-2 sm:gap-3">
               {steps.map((label, i) => (
                 <li
                   key={label}
@@ -360,7 +359,7 @@ export function StatementImport({
         </header>
         <div ref={body} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7 sm:py-6">
           {discard ? (
-            <p>As escolhas feitas nesta revisão serão descartadas. Você poderá abrir o arquivo novamente.</p>
+            <p>{t("discard.description")}</p>
           ) : result && account ? (
             <ImportComplete result={result} account={account} />
           ) : preview && account && !editingFile ? (
@@ -402,11 +401,9 @@ export function StatementImport({
           ) : accounts.length ? (
             <form id="statement-file" onSubmit={buildPreview} className="grid gap-5">
               <p className="text-base leading-relaxed text-muted">
-                {source === "pluggy"
-                  ? "Escolha a conta do app e o período. Os lançamentos vêm do seu banco pelo Meu Pluggy, e você confere tudo antes de salvar."
-                  : "Escolha a conta e o arquivo que você baixou do banco. Você vai conferir os lançamentos antes de salvar."}
+                {source === "pluggy" ? t("intro.pluggy") : t("intro.file")}
               </p>
-              <ImportField label={source === "pluggy" ? "Salvar na conta" : "Conta do extrato"}>
+              <ImportField label={source === "pluggy" ? t("fields.saveToAccount") : t("fields.statementAccount")}>
                 <ImportSelect
                   value={accountId}
                   onValueChange={(value) => {
@@ -415,14 +412,14 @@ export function StatementImport({
                   }}
                   required
                   disabled={pending}
-                  placeholder="Selecione uma conta"
+                  placeholder={t("fields.selectAccount")}
                   options={accounts.map(({ id, name, bank }) => ({ value: id, label: `${name} · ${bank}` }))}
                 />
               </ImportField>
               {pluggy !== "off" && (
                 <div
                   role="tablist"
-                  aria-label="Origem dos lançamentos"
+                  aria-label={t("source.ariaLabel")}
                   className="grid grid-cols-2 gap-1 rounded-field border border-border bg-surface-2 p-1"
                 >
                   {(["pluggy", "file"] as const).map((item) => (
@@ -445,7 +442,7 @@ export function StatementImport({
                         setError(null);
                       }}
                     >
-                      {item === "pluggy" ? "Meu Pluggy" : "Arquivo CSV"}
+                      {item === "pluggy" ? t("source.pluggy") : t("source.file")}
                     </button>
                   ))}
                 </div>
@@ -459,8 +456,8 @@ export function StatementImport({
                 <div className="grid gap-3">
                   {!!selected.inspection.headers.length && (
                     <p className="text-sm text-muted">
-                      Formato do arquivo{" "}
-                      <strong className="ml-1 text-text">{profileName[selected.inspection.profile]}</strong>
+                      {t("fileFormat")}{" "}
+                      <strong className="ml-1 text-text">{t(`profiles.${selected.inspection.profile}`)}</strong>
                     </p>
                   )}
                   <fieldset disabled={pending}>
@@ -480,7 +477,7 @@ export function StatementImport({
               {error && <ImportError>{error}</ImportError>}
             </form>
           ) : (
-            <p>Cadastre uma conta bancária para escolher onde os lançamentos serão salvos.</p>
+            <p>{t("noAccounts")}</p>
           )}
           {summaryOpen && !discard && error && <ImportError>{error}</ImportError>}
         </div>
@@ -488,24 +485,24 @@ export function StatementImport({
           {discard ? (
             <>
               <button className={secondary} onClick={onClose}>
-                Descartar e sair
+                {t("discard.confirm")}
               </button>
               <button className={action} onClick={() => setDiscard(false)}>
-                Continuar revisão
+                {t("discard.continue")}
               </button>
             </>
           ) : result && account ? (
             <button className={action} onClick={onClose}>
-              Voltar ao extrato
+              {t("backToStatement")}
             </button>
           ) : !accounts.length ? (
             <Link href="/contas" className={action}>
-              Ir para contas
+              {t("goToAccounts")}
             </Link>
           ) : !preview || editingFile ? (
             <>
               <button className={secondary} onClick={requestClose} disabled={pending}>
-                Cancelar
+                {tc("actions.cancel")}
               </button>
               <button
                 form="statement-file"
@@ -513,20 +510,20 @@ export function StatementImport({
                 className={action}
                 disabled={pending || !selected?.inspection.headers.length || !account}
               >
-                {pending ? "Lendo arquivo…" : "Conferir lançamentos"}
+                {pending ? t("actions.reading") : t("actions.review")}
               </button>
             </>
           ) : (
             <>
               {!summaryOpen && unreviewed > 0 ? (
                 <p className="mr-auto text-sm font-semibold text-warn max-sm:w-full">
-                  {unreviewed === 1 ? "1 linha aguardando decisão" : unreviewed + " linhas aguardando decisão"}
+                  {t("footer.awaiting", { count: unreviewed })}
                 </p>
               ) : (
                 !summaryOpen &&
                 totals && (
                   <p className="mr-auto text-sm text-muted max-sm:w-full">
-                    Saldo previsto{" "}
+                    {t("footer.projectedBalance")}{" "}
                     <span className="ml-1">
                       <Money value={(preview.balanceCents + totals.net) / 100} weight={700} />
                     </span>
@@ -542,19 +539,19 @@ export function StatementImport({
                   else setEditingFile(true);
                 }}
               >
-                Voltar
+                {tc("actions.back")}
               </button>
               {summaryOpen && canSave ? (
                 <button className={action} disabled={pending} onClick={confirm}>
-                  {pending ? "Salvando…" : "Confirmar importação"}
+                  {pending ? tc("actions.saving") : t("actions.confirm")}
                 </button>
               ) : !summaryOpen && (canSave || canRename || unreviewed > 0) ? (
                 <button className={action} onClick={openSummary}>
-                  Conferir saldo <Icon name="chevron" size={15} />
+                  {t("actions.checkBalance")} <Icon name="chevron" size={15} />
                 </button>
               ) : (
                 <button className={action} onClick={onClose}>
-                  {summaryOpen ? "Concluir sem alterações" : "Fechar revisão"}
+                  {summaryOpen ? t("actions.finishUnchanged") : t("actions.closeReview")}
                 </button>
               )}
             </>
@@ -566,15 +563,16 @@ export function StatementImport({
 }
 
 function ImportIssues({ issues }: { issues: ImportPreview["issues"] }) {
+  const t = useTranslations("statementImport.issues");
   return (
     <details className="rounded-field border border-neg/20 bg-neg-soft text-neg">
       <summary className="cursor-pointer rounded-field px-3.5 py-2.5 text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-neg">
-        {issues.length} {issues.length === 1 ? "linha precisa de atenção" : "linhas precisam de atenção"}
+        {t("summary", { count: issues.length })}
       </summary>
       <ul className="max-h-56 space-y-1.5 overflow-auto border-t border-neg/20 px-3.5 py-2.5 text-xs">
-        {issues.map(({ line, message }, index) => (
+        {issues.map(({ line, code }, index) => (
           <li key={line + "-" + index}>
-            Linha {line} · {message}
+            {t("line", { line })} · {t(`codes.${code}`)}
           </li>
         ))}
       </ul>

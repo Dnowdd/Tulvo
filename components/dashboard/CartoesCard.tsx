@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { Bar } from "@/components/ui/Bar";
 import { CardLabel } from "@/components/ui/CardLabel";
 import { Icon } from "@/components/ui/Icon";
@@ -11,25 +12,26 @@ interface CartoesCardProps {
   cards: CreditCardDTO[];
 }
 
-export function CartoesCard({ cards }: CartoesCardProps) {
+export async function CartoesCard({ cards }: CartoesCardProps) {
+  const t = await getTranslations("dashboard.cards");
   const open = cards.reduce((sum, c) => sum + c.openAmount, 0);
   return (
     <section className={`${cardCls} h-full`}>
-      <CardLabel action="Gerenciar" href="/cartoes" icon={<Icon name="card" size={15} />}>
-        Cartões
+      <CardLabel action={t("manage")} href="/cartoes" icon={<Icon name="card" size={15} />}>
+        {t("title")}
       </CardLabel>
       {cards.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-4 text-center text-[13px] text-muted">
-          Nenhum cartão cadastrado ainda
+          {t("empty")}
           <Link className="font-semibold text-accent-soft-text hover:underline" href="/cartoes">
-            Adicionar cartão
+            {t("add")}
           </Link>
         </div>
       ) : (
         <>
           <div className="mb-3">
             <Money value={open} size={30} weight={400} display />
-            <div className="mt-0.5 text-[12.5px] text-faint">em faturas abertas</div>
+            <div className="mt-0.5 text-[12.5px] text-faint">{t("openInvoices")}</div>
           </div>
           <div className="flex flex-1 flex-col justify-end gap-2">
             {cards.slice(0, 3).map((card, i) => {
@@ -47,7 +49,7 @@ export function CartoesCard({ cards }: CartoesCardProps) {
                         {card.name} <span className="font-medium text-faint">•• {card.last4 ?? "••••"}</span>
                       </span>
                     </span>
-                    <span className="flex-none text-[11.5px] text-faint">dia {card.dueDay}</span>
+                    <span className="flex-none text-[11.5px] text-faint">{t("dueDay", { day: card.dueDay })}</span>
                   </div>
                   <Bar
                     pct={pct}
@@ -57,7 +59,7 @@ export function CartoesCard({ cards }: CartoesCardProps) {
                   />
                   <div className="mt-2 flex justify-between text-[12px]">
                     <Money value={card.openAmount} size={12.5} weight={600} />
-                    <span className="text-faint">de {fmt0(card.creditLimit)}</span>
+                    <span className="text-faint">{t("ofLimit", { limit: fmt0(card.creditLimit) })}</span>
                   </div>
                 </Link>
               );

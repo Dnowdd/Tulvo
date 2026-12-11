@@ -1,0 +1,239 @@
+{
+  "meta": {
+    "title": "Extrato"
+  },
+  "header": {
+    "title": "Extrato",
+    "sub": "Todas as movimentações, em um só lugar.",
+    "import": "Importar CSV",
+    "newEntry": "Novo lançamento"
+  },
+  "list": {
+    "ariaLabel": "Lançamentos e filtros",
+    "updating": "Atualizando lançamentos…",
+    "shown": "{count, plural, one {# lançamento exibido} other {# lançamentos exibidos}}",
+    "newestFirst": "Mais recentes primeiro"
+  },
+  "summary": {
+    "title": "Variação nas contas",
+    "hint": "Variação nas contas conforme os filtros. Compras no cartão ficam à parte.",
+    "count": "{count, plural, one {# movimentação} other {# movimentações}}",
+    "categories": "Categorias"
+  },
+  "filters": {
+    "type": {
+      "all": "Todos",
+      "income": "Entradas",
+      "expense": "Saídas"
+    },
+    "searchLabel": "Buscar lançamentos",
+    "searchPlaceholder": "Buscar no extrato…",
+    "clearSearch": "Limpar busca",
+    "period": "Período",
+    "allPeriod": "Todo o período",
+    "category": "Categoria",
+    "categories": "Categorias",
+    "account": "Conta",
+    "allAccounts": "Todas as contas",
+    "card": "Cartão",
+    "includePurchases": "Incluir compras"
+  },
+  "chips": {
+    "search": "Busca: {query}",
+    "categoryFallback": "Categoria selecionada",
+    "accountFallback": "Conta selecionada",
+    "cards": "Com cartão de crédito",
+    "remove": "Remover filtro: {label}",
+    "clear": "Limpar filtros"
+  },
+  "empty": {
+    "filtered": {
+      "title": "Nenhum lançamento encontrado",
+      "description": "Ajuste os filtros ou tente outra busca para encontrar suas movimentações."
+    },
+    "initial": {
+      "title": "Seu extrato começa aqui",
+      "description": "Registre receitas, despesas e transferências para acompanhar suas contas.",
+      "action": "Adicionar primeiro lançamento"
+    }
+  },
+  "day": {
+    "ariaLabel": "Lançamentos de {date}",
+    "inAccounts": "Nas contas",
+    "addAria": "Adicionar lançamento em {date}",
+    "addTitle": "Adicionar nesta data"
+  },
+  "entry": {
+    "transfer": "Transferência",
+    "cofrinho": "Cofrinho",
+    "uncategorized": "Sem categoria",
+    "cardPurchase": "Compra no cartão",
+    "betweenAccounts": "Entre contas",
+    "cofrinhoMovement": "Movimentação do cofrinho",
+    "notes": "Observações",
+    "notesOf": "de {description}",
+    "manageCard": "Gerenciar no cartão",
+    "manageCofrinho": "Gerenciar no cofrinho",
+    "viewCard": "Ver no cartão: {description}",
+    "viewCofrinho": "Ver no cofrinho: {description}",
+    "edit": "Editar lançamento",
+    "editAria": "Editar: {description}",
+    "duplicate": "Duplicar lançamento",
+    "duplicateAria": "Duplicar: {description}",
+    "deleteTransfer": "Excluir transferência",
+    "delete": "Excluir lançamento",
+    "deleteAria": "Excluir: {description}"
+  },
+  "pagination": {
+    "loadError": "Não foi possível carregar mais lançamentos.",
+    "retry": "Tentar novamente",
+    "loadMore": "Carregar mais lançamentos",
+    "progress": "{loaded} de {total} movimentações nas contas"
+  },
+  "delete": {
+    "transfer": {
+      "title": "Excluir transferência?",
+      "description": "Os dois registros da transferência serão removidos e os saldos das duas contas serão revertidos.",
+      "confirm": "Excluir transferência",
+      "toast": "Transferência excluída."
+    },
+    "entry": {
+      "title": "Excluir lançamento?",
+      "description": "O lançamento será removido e seu efeito no saldo da conta será revertido.",
+      "confirm": "Excluir lançamento",
+      "toast": "Lançamento excluído."
+    }
+  },
+  "modal": {
+    "title": {
+      "edit": "Editar lançamento",
+      "duplicate": "Duplicar lançamento",
+      "new": "Novo lançamento"
+    },
+    "description": {
+      "duplicate": "Revise os dados da cópia antes de salvar.",
+      "edit": "Ajuste os dados do lançamento.",
+      "new": "Contas, cartões e caixinhas em um só lugar."
+    },
+    "modes": {
+      "expense": "Despesa",
+      "income": "Receita",
+      "transfer": "Transferência"
+    },
+    "payment": {
+      "account": "Na conta",
+      "card": "No cartão"
+    },
+    "transferKinds": {
+      "accounts": "Entre contas",
+      "deposit": "Guardar",
+      "withdraw": "Resgatar"
+    },
+    "typeGroup": "Tipo de lançamento",
+    "whereToPost": "Onde lançar?",
+    "transferType": "Tipo de transferência",
+    "missing": {
+      "card": {
+        "text": "Cadastre um cartão para adicionar compras à fatura.",
+        "action": "Cadastrar cartão"
+      },
+      "account": {
+        "text": "Crie uma conta para registrar suas movimentações.",
+        "action": "Criar minha primeira conta"
+      },
+      "transfer": {
+        "text": "Adicione outra conta para transferir entre contas, ou escolha Guardar para enviar a uma caixinha.",
+        "action": "Adicionar conta"
+      },
+      "cofrinho": {
+        "text": "Crie uma caixinha para guardar ou resgatar dinheiro.",
+        "action": "Criar caixinha"
+      }
+    },
+    "validation": {
+      "amountRange": "Informe um valor entre R$ 0,01 e R$ 999.999.999,00.",
+      "description": "Descreva o lançamento para encontrá-lo depois.",
+      "card": "Selecione um cartão disponível.",
+      "account": "Selecione uma conta disponível.",
+      "differentAccounts": "Escolha duas contas diferentes e disponíveis.",
+      "cofrinho": "Selecione uma caixinha disponível.",
+      "category": "Selecione uma categoria disponível ou escolha Sem categoria."
+    },
+    "toast": {
+      "converted": "Lançamento convertido em transferência.",
+      "updated": "Lançamento atualizado.",
+      "cardAdded": "Compra adicionada à fatura.",
+      "deposited": "Dinheiro guardado na caixinha.",
+      "withdrawn": "Resgate enviado para a conta.",
+      "transferred": "Transferência registrada.",
+      "duplicated": "Lançamento duplicado.",
+      "created": "Lançamento registrado."
+    },
+    "saveFailed": "Não foi possível salvar. Tente novamente.",
+    "unavailable": {
+      "account": "Conta original indisponível",
+      "accountHint": "Selecione outra conta",
+      "category": "Categoria indisponível"
+    },
+    "submit": {
+      "card": "Adicionar à fatura",
+      "duplicate": "Salvar duplicação",
+      "deposit": "Guardar na caixinha",
+      "withdraw": "Resgatar para conta",
+      "transfer": "Confirmar transferência",
+      "create": "Salvar lançamento"
+    },
+    "ai": {
+      "label": "Escreva do seu jeito e a IA preenche",
+      "placeholder": "Ex.: almoço 42 reais ontem no cartão",
+      "reading": "Lendo…",
+      "fill": "Preencher"
+    },
+    "fields": {
+      "description": "Descrição",
+      "descriptionPlaceholderIncome": "Ex.: salário",
+      "descriptionPlaceholderExpense": "Ex.: compras do mercado",
+      "notes": "Observações",
+      "amount": "Valor",
+      "date": "Data do lançamento",
+      "sourceCofrinho": "Caixinha de origem",
+      "destinationCofrinho": "Caixinha de destino",
+      "sourceAccount": "Conta de origem",
+      "destinationAccount": "Conta de destino",
+      "card": "Cartão",
+      "account": "Conta",
+      "category": "Categoria",
+      "noCategory": "Sem categoria"
+    },
+    "hints": {
+      "deposit": "O valor sai da conta e fica guardado na caixinha. A movimentação não conta como receita ou despesa.",
+      "withdraw": "O valor sai da caixinha e volta para a conta. A movimentação não conta como receita ou despesa.",
+      "accounts": "O valor sai da conta de origem e entra na conta de destino. A movimentação não conta como receita ou despesa.",
+      "card": "A compra entra na fatura em aberto. O saldo da conta só muda quando a fatura é paga."
+    },
+    "convert": {
+      "originalAccount": "Conta original",
+      "incomingOnDestination": "Entrada na conta de destino",
+      "outgoingOnSource": "Saída na conta de origem",
+      "createNew": "Criar um lançamento novo na outra conta",
+      "hint": "Encontramos um lançamento com o mesmo valor na outra conta. Usá-lo evita contar o dinheiro duas vezes.",
+      "joinNote": "Os dois lançamentos viram as duas pontas da mesma transferência. A movimentação deixa de contar como receita ou despesa.",
+      "createNote": "Será criado o lançamento correspondente na outra conta. A movimentação deixa de contar como receita ou despesa."
+    }
+  },
+  "errors": {
+    "invalidAmount": "Valor inválido.",
+    "invalidDate": "Data inválida.",
+    "descriptionLength": "A descrição deve ter entre 1 e 80 caracteres.",
+    "invalidKind": "Tipo de lançamento inválido.",
+    "accountNotFound": "Conta não encontrada.",
+    "categoryNotFound": "Categoria não encontrada.",
+    "entryNotFound": "Lançamento não encontrado.",
+    "cofrinhoMovement": "Edite ou exclua esta movimentação pelo extrato do cofrinho.",
+    "transferNotEditable": "Transferências não podem ser editadas — exclua e refaça.",
+    "differentAccounts": "Escolha contas diferentes para transferir.",
+    "wrongSide": "O lançamento precisa ficar em uma das contas da transferência.",
+    "alreadyTransfer": "Este lançamento já é uma transferência.",
+    "counterpartUnavailable": "O lançamento escolhido na outra conta não está mais disponível."
+  }
+}

@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import type { IconName } from "@/components/ui/Icon";
 import { getCofrinhos } from "@/lib/cofrinhos";
 import { getCreditCards } from "@/lib/cards";
@@ -5,7 +6,6 @@ import { getDebts } from "@/lib/debts";
 import { todayUtc } from "@/lib/dates";
 import { fmt, fmt0 } from "@/lib/format";
 import { getGoals } from "@/lib/goals";
-import { relativeDays } from "@/lib/subscription-schedule";
 import { getSubscriptions } from "@/lib/subscriptions";
 
 export interface AppNotification {
@@ -26,7 +26,25 @@ function daysUntilDue(dueDay: number): number {
   return Math.round((due.getTime() - now.getTime()) / 86_400_000);
 }
 
+type Translator = Awaited<ReturnType<typeof getTranslations<"shell.notifications">>>;
+
+function relativeDays(t: Translator, days: number) {
+  if (days < -1) return t("relative.ago", { days: -days });
+  if (days === -1) return t("relative.yesterday");
+  if (days === 0) return t("relative.today");
+  if (days === 1) return t("relative.tomorrow");
+  return t("relative.in", { days });
+}
+
+function dueLabel(t: Translator, days: number) {
+  if (days < 0) return t("due.overdue");
+  if (days === 0) return t("due.today");
+  if (days === 1) return t("due.tomorrow");
+  return t("due.in", { days });
+}
+
 export async function getNotifications(userId: string): Promise<AppNotification[]> {
+  const t = await getTranslations("shell.notifications");
   const [cards, goals, savings, debts, subscriptions] = await Promise.all([
     getCreditCards(userId),
     getGoals(userId),
@@ -40,12 +58,12 @@ export async function getNotifications(userId: string): Promise<AppNotification[
     if (card.openAmount <= 0) continue;
     const days = daysUntilDue(card.dueDay);
     if (days > 7) continue;
-    const when = days <= 0 ? "vence hoje" : days === 1 ? "vence amanhã" : `vence em ${days} dias`;
+    const when = dueLabel(t, Math.max(days, 0));
     items.push({
       id: `card-${card.id}`,
       icon: "card",
-      title: `Fatura ${card.name} ${when}`,
-      sub: `${fmt0(card.openAmount)} em aberto`,
+      title: t("card.title", { name: card.name, when }),
+      sub: t("card.sub", { amount: fmt0(card.openAmount) }),
       href: "/cartoes",
       tone: "warn",
     });
@@ -56,8 +74,8 @@ export async function getNotifications(userId: string): Promise<AppNotification[
       items.push({
         id: `goal-${goal.id}`,
         icon: "target",
-        title: `Meta atingida: ${goal.name}`,
-        sub: `Você alcançou ${fmt0(goal.target)}`,
+        title: t("goal.title", { name: goal.name }),
+        sub: t("goal.sub", { amount: fmt0(goal.target) }),
         href: "/metas",
         tone: "pos",
       });
@@ -68,8 +86,8 @@ export async function getNotifications(userId: string): Promise<AppNotification[
       items.push({
         id: `cofrinho-${cofrinho.id}`,
         icon: "coin",
-        title: `Cofrinho completo: ${cofrinho.name}`,
-        sub: `Meta de ${fmt0(cofrinho.target)} atingida`,
+        title: t("savingsBox.title", { name: cofrinho.name }),
+        sub: t("savingsBox.sub", { amount: fmt0(cofrinho.target) }),
         href: "/cofrinhos",
         tone: "pos",
       });
@@ -82,13 +100,15 @@ export async function getNotifications(userId: string): Promise<AppNotification[
     const days = Math.round((new Date(`${debt.dueDate}T00:00:00.000Z`).getTime() - todayMs) / 86_400_000);
     if (days > 7) continue;
     const receiving = debt.kind === "A_RECEBER";
-    const when =
-      days < 0 ? "venceu" : days === 0 ? "vence hoje" : days === 1 ? "vence amanhã" : `vence em ${days} dias`;
+    const when = dueLabel(t, days);
+    const amount = fmt0(debt.amount);
     items.push({
       id: `debt-${debt.id}`,
       icon: "debt",
-      title: `${receiving ? "Receber de" : "Pagar"} ${debt.counterpart} — ${when}`,
-      sub: `${fmt0(debt.amount)} ${receiving ? "a receber" : "a pagar"}`,
+      title: receiving
+        ? t("debt.receiveTitle", { counterpart: debt.counterpart, when })
+        : t("debt.payTitle", { counterpart: debt.counterpart, when }),
+      sub: receiving ? t("debt.receiveSub", { amount }) : t("debt.paySub", { amount }),
       href: "/dividas",
       tone: "warn",
     });
@@ -100,8 +120,10 @@ export async function getNotifications(userId: string): Promise<AppNotification[
       items.push({
         id: `subscription-cancel-${subscription.id}`,
         icon: "repeat",
-        title: `Cancelar ${subscription.name}`,
-        sub: `Cobra ${relativeDays(days)}${subscription.nextAmount ? ` · ${fmt(subscription.nextAmount)}` : ""}`,
+        title: t("subscription.cancelTitle", { name: subscription.name }),
+        sub: subscription.nextAmount
+          ? t("subscription.cancelSubWithAmount", { when: relativeDays(t, days), amount: fmt(subscription.nextAmount) })
+          : t("subscription.cancelSub", { when: relativeDays(t, days) }),
         href: "/assinaturas",
         tone: "warn",
       });
@@ -109,8 +131,8 @@ export async function getNotifications(userId: string): Promise<AppNotification[
       items.push({
         id: `subscription-overdue-${subscription.id}`,
         icon: "repeat",
-        title: `Confirme a cobrança de ${subscription.name}`,
-        sub: `Prevista ${relativeDays(days)}`,
+        title: t("subscription.confirmTitle", { name: subscription.name }),
+        sub: t("subscription.confirmSub", { when: relativeDays(t, days) }),
         href: "/assinaturas",
         tone: "warn",
       });
@@ -118,7 +140,7 @@ export async function getNotifications(userId: string): Promise<AppNotification[
       items.push({
         id: `subscription-${subscription.id}`,
         icon: "repeat",
-        title: `${subscription.name} cobra ${relativeDays(days)}`,
+        title: t("subscription.upcomingTitle", { name: subscription.name, when: relativeDays(t, days) }),
         sub: fmt(subscription.nextAmount),
         href: "/assinaturas",
         tone: "warn",

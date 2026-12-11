@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { CancelModal } from "@/components/assinaturas/CancelModal";
 import { ChargeModal } from "@/components/assinaturas/ChargeModal";
 import { SubscriptionDetailModal } from "@/components/assinaturas/SubscriptionDetailModal";
@@ -11,7 +12,7 @@ import {
   type SubscriptionCategory,
 } from "@/components/assinaturas/SubscriptionModal";
 import { MerchantLogo } from "@/components/merchants/MerchantLogo";
-import { initialHue, introBadge } from "@/components/assinaturas/badges";
+import { initialHue, useIntroBadge } from "@/components/assinaturas/badges";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Icon } from "@/components/ui/Icon";
@@ -19,11 +20,12 @@ import { Money } from "@/components/ui/Money";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
 import { Stat } from "@/components/ui/Stat";
+import type { Locale } from "@/i18n/config";
 import { deleteSubscription } from "@/lib/actions/subscriptions";
 import { hueColor, hueSoft } from "@/lib/colors";
 import { fmt } from "@/lib/format";
 import type { CardOption } from "@/lib/statement-options";
-import { billingRule, intervalLabel, relativeDays, shortDate } from "@/lib/subscription-schedule";
+import { billingRule, intervalLabel, relativeDays, shortDate, shortMonth } from "@/lib/subscription-schedule";
 import type { MerchantDTO } from "@/lib/merchants/types";
 import type { SubscriptionDTO, SubscriptionsData } from "@/lib/subscriptions";
 import { card, emptyIc, page, statGrid } from "@/lib/ui";
@@ -62,6 +64,9 @@ function Avatar({ name, merchant, faded = false }: { name: string; merchant: Mer
 
 export function AssinaturasView({ data, categories, accounts, cards }: AssinaturasViewProps) {
   const router = useRouter();
+  const t = useTranslations("subscriptions.view");
+  const tc = useTranslations("common");
+  const locale = useLocale() as Locale;
   const [modal, setModal] = useState<ModalState>(null);
   const [filter, setFilter] = useState<ListFilter>("all");
   const all = [...data.active, ...data.canceled];
@@ -93,8 +98,8 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
 
   return (
     <div className={page}>
-      <PageHeader title="Assinaturas" sub="Cobranças recorrentes, testes grátis e renovações.">
-        <AddBtn onClick={() => setModal({ type: "new" })}>Nova assinatura</AddBtn>
+      <PageHeader title={t("title")} sub={t("subtitle")}>
+        <AddBtn onClick={() => setModal({ type: "new" })}>{t("new")}</AddBtn>
       </PageHeader>
 
       {isEmpty ? (
@@ -103,36 +108,30 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
             <div className={emptyIc}>
               <Icon name="repeat" size={26} sw={1.8} />
             </div>
-            <span className="text-base font-semibold text-text">Nenhuma assinatura cadastrada</span>
-            <span className="max-w-96 text-[13px] leading-relaxed text-muted">
-              Cadastre streamings, apps, domínios e planos anuais para saber quanto gasta por mês e quando vem a próxima
-              cobrança. Dá para marcar testes grátis e o que você quer cancelar.
-            </span>
+            <span className="text-base font-semibold text-text">{t("empty.title")}</span>
+            <span className="max-w-96 text-[13px] leading-relaxed text-muted">{t("empty.description")}</span>
             <button
               className="mt-1 flex h-10 cursor-pointer items-center gap-2 rounded-[22px] bg-accent px-4.5 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:brightness-[1.07] active:scale-[0.97]"
               onClick={() => setModal({ type: "new" })}
             >
               <Icon name="plus" size={16} sw={2.1} />
-              Adicionar assinatura
+              {t("empty.add")}
             </button>
           </div>
         </section>
       ) : (
         <>
           <div className={statGrid}>
-            <Stat label="Custo mensal" foot="Média por mês, preço normal">
+            <Stat label={t("stats.monthly")} foot={t("stats.monthlyFoot")}>
               <Money value={data.monthly} size={30} weight={450} display dimOpacity={0.45} />
             </Stat>
-            <Stat label="Custo anual" foot="Projeção de 12 meses">
+            <Stat label={t("stats.yearly")} foot={t("stats.yearlyFoot")}>
               <Money value={data.yearly} size={30} weight={450} display dimOpacity={0.45} />
             </Stat>
-            <Stat
-              label="Próximos 30 dias"
-              foot={data.next30Count === 1 ? "1 cobrança prevista" : `${data.next30Count} cobranças previstas`}
-            >
+            <Stat label={t("stats.next30")} foot={t("stats.next30Foot", { count: data.next30Count })}>
               <Money value={data.next30} size={30} weight={450} display dimOpacity={0.45} />
             </Stat>
-            <Stat label={`Pago em ${year}`} foot="Cobranças registradas">
+            <Stat label={t("stats.paidYear", { year })} foot={t("stats.paidYearFoot")}>
               <Money value={data.paidThisYear} size={30} weight={450} display dimOpacity={0.45} />
             </Stat>
           </div>
@@ -146,13 +145,11 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
                 <Icon name="help" size={20} />
               </span>
               <p className="min-w-0 flex-1 text-sm leading-relaxed">
-                <strong className="font-bold">
-                  {data.toCancel === 1 ? "1 assinatura para cancelar." : `${data.toCancel} assinaturas para cancelar.`}
-                </strong>{" "}
+                <strong className="font-bold">{t("banner.title", { count: data.toCancel })}</strong>{" "}
                 {data.active
                   .filter((item) => item.cancelReminder)
                   .slice(0, 3)
-                  .map((item) => `${item.name} cobra ${relativeDays(item.daysUntil)}`)
+                  .map((item) => t("banner.item", { name: item.name, when: relativeDays(item.daysUntil, locale) }))
                   .join(" · ")}
               </p>
               {filter !== "cancel" && (
@@ -161,7 +158,7 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
                   className="h-9 cursor-pointer rounded-[20px] border border-warn/50 bg-surface px-3.5 text-[13px] font-semibold text-text transition hover:bg-surface-hover"
                   onClick={() => setFilter("cancel")}
                 >
-                  Ver quais
+                  {t("banner.show")}
                 </button>
               )}
             </div>
@@ -170,22 +167,20 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
           <div className={statGrid}>
             <section className={`${card} col-span-12 lg:col-span-8`}>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-[15px] font-bold text-text">Ativas ({data.active.length})</h2>
+                <h2 className="text-[15px] font-bold text-text">{t("active.title", { count: data.active.length })}</h2>
                 {data.toCancel > 0 && (
                   <Segmented
                     value={filter}
                     options={[
-                      { value: "all", label: "Todas" },
-                      { value: "cancel", label: `Para cancelar (${data.toCancel})` },
+                      { value: "all", label: t("active.filterAll") },
+                      { value: "cancel", label: t("active.filterCancel", { count: data.toCancel }) },
                     ]}
                     onChange={setFilter}
                   />
                 )}
               </div>
               {visible.length === 0 ? (
-                <p className="py-8 text-center text-sm text-faint">
-                  Nenhuma assinatura ativa. As canceladas ficam salvas logo abaixo para reativar quando quiser.
-                </p>
+                <p className="py-8 text-center text-sm text-faint">{t("active.empty")}</p>
               ) : (
                 <ul className="-mx-2 flex flex-col">
                   {visible.map((item) => (
@@ -202,10 +197,10 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
             </section>
 
             <section className={`${card} col-span-12 lg:col-span-4`}>
-              <h2 className="mb-1 text-[15px] font-bold text-text">Próximas cobranças</h2>
-              <p className="mb-3 text-xs text-faint">Próximos 60 dias</p>
+              <h2 className="mb-1 text-[15px] font-bold text-text">{t("upcoming.title")}</h2>
+              <p className="mb-3 text-xs text-faint">{t("upcoming.range")}</p>
               {timeline.length === 0 ? (
-                <p className="py-6 text-center text-sm text-faint">Nada previsto para os próximos 60 dias.</p>
+                <p className="py-6 text-center text-sm text-faint">{t("upcoming.empty")}</p>
               ) : (
                 <ol className="flex flex-col gap-0.5">
                   {timeline.slice(0, 14).map((charge) => (
@@ -220,7 +215,7 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
                         >
                           <span className="text-[15px] font-bold tabular-nums">{charge.date.slice(8, 10)}</span>
                           <span className="mt-0.5 text-[10px] font-semibold uppercase">
-                            {shortDate(charge.date).slice(3)}
+                            {shortMonth(charge.date, locale)}
                           </span>
                         </span>
                         <span className="min-w-0 flex-1">
@@ -231,21 +226,25 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
                           </span>
                           <span className={`block text-xs ${charge.overdue ? "text-warn" : "text-faint"}`}>
                             {charge.accessEnd
-                              ? `Acesso termina ${relativeDays(charge.daysUntil)}`
+                              ? t("upcoming.accessEnds", { when: relativeDays(charge.daysUntil, locale) })
                               : charge.overdue
-                                ? "Aguardando confirmação"
-                                : relativeDays(charge.daysUntil)}
+                                ? t("upcoming.awaiting")
+                                : relativeDays(charge.daysUntil, locale)}
                             {charge.intro === "FREE" || charge.intro === "PREPAID"
-                              ? " · já pago"
+                              ? ` · ${t("upcoming.alreadyPaid")}`
                               : charge.intro === "DISCOUNT"
-                                ? " · promoção"
+                                ? ` · ${t("upcoming.promo")}`
                                 : ""}
                           </span>
                         </span>
                         <span
                           className={`text-[13.5px] font-semibold tabular-nums ${charge.accessEnd ? "text-faint" : "text-text"}`}
                         >
-                          {charge.accessEnd ? "Cancelada" : charge.amount === 0 ? "Grátis" : fmt(charge.amount)}
+                          {charge.accessEnd
+                            ? t("upcoming.canceled")
+                            : charge.amount === 0
+                              ? t("upcoming.free")
+                              : fmt(charge.amount)}
                         </span>
                       </button>
                     </li>
@@ -258,11 +257,9 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
           {withAccess.length > 0 && (
             <section className={`${card} col-span-12 border-dashed`}>
               <h2 className="mb-1 text-[15px] font-bold text-text">
-                Canceladas, ainda com acesso ({withAccess.length})
+                {t("withAccess.title", { count: withAccess.length })}
               </h2>
-              <p className="mb-2 text-xs text-faint">
-                Já canceladas e sem novas cobranças. Os benefícios continuam até a data indicada.
-              </p>
+              <p className="mb-2 text-xs text-faint">{t("withAccess.description")}</p>
               <ul className="-mx-2 flex flex-col">
                 {withAccess.map((item) => (
                   <CanceledRow
@@ -278,8 +275,10 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
 
           {fullyCanceled.length > 0 && (
             <section className={`${card} col-span-12`}>
-              <h2 className="mb-1 text-[15px] font-bold text-muted">Canceladas ({fullyCanceled.length})</h2>
-              <p className="mb-2 text-xs text-faint">Ficam salvas para você reativar com o mesmo plano ou um novo.</p>
+              <h2 className="mb-1 text-[15px] font-bold text-muted">
+                {t("canceled.title", { count: fullyCanceled.length })}
+              </h2>
+              <p className="mb-2 text-xs text-faint">{t("canceled.description")}</p>
               <ul className="-mx-2 flex flex-col">
                 {fullyCanceled.map((item) => (
                   <CanceledRow
@@ -330,9 +329,9 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
       {current && modal?.type === "cancel" && <CancelModal subscription={current} onClose={close} />}
       {current && modal?.type === "delete" && (
         <ConfirmDialog
-          title={`Excluir ${current.name}?`}
-          description="A assinatura e o histórico de cobranças serão apagados. Os lançamentos do extrato e dos cartões continuam onde estão."
-          confirmLabel="Excluir"
+          title={t("delete.title", { name: current.name })}
+          description={t("delete.description")}
+          confirmLabel={tc("actions.delete")}
           onClose={close}
           onConfirm={async () => {
             await deleteSubscription(current.id);
@@ -354,6 +353,8 @@ function CanceledRow({
   onOpen: () => void;
   onReactivate: () => void;
 }) {
+  const t = useTranslations("subscriptions.view.row");
+  const locale = useLocale() as Locale;
   return (
     <li className="flex items-center gap-3 rounded-field px-2 py-2.5">
       <Avatar name={item.name} merchant={item.merchant} faded={!item.hasAccess} />
@@ -366,14 +367,16 @@ function CanceledRow({
           </span>
           {item.hasAccess && (
             <span className="rounded-md border border-dashed border-border-strong px-1.75 py-0.5 text-[10.5px] font-bold text-muted">
-              Acesso até {shortDate(item.accessUntil!)}
+              {t("accessUntilBadge", { date: shortDate(item.accessUntil!, locale) })}
             </span>
           )}
         </span>
         <span className="block text-xs text-faint">
-          {fmt(item.amount)} {intervalLabel(item.intervalUnit, item.intervalCount)}
-          {item.canceledAt ? ` · cancelada em ${shortDate(item.canceledAt)}` : ""}
-          {!item.hasAccess && item.accessUntil ? ` · acesso até ${shortDate(item.accessUntil)}` : ""}
+          {fmt(item.amount)} {intervalLabel(item.intervalUnit, item.intervalCount, locale)}
+          {item.canceledAt ? ` · ${t("canceledOn", { date: shortDate(item.canceledAt, locale) })}` : ""}
+          {!item.hasAccess && item.accessUntil
+            ? ` · ${t("accessUntil", { date: shortDate(item.accessUntil, locale) })}`
+            : ""}
         </span>
       </button>
       <button
@@ -382,7 +385,7 @@ function CanceledRow({
         onClick={onReactivate}
       >
         <Icon name="repeat" size={14} />
-        Reativar
+        {t("reactivate")}
       </button>
     </li>
   );
@@ -399,6 +402,9 @@ function SubscriptionRow({
   onCharge: () => void;
   onCancel: () => void;
 }) {
+  const t = useTranslations("subscriptions.view.row");
+  const locale = useLocale() as Locale;
+  const introBadge = useIntroBadge();
   const badge = introBadge(item);
   const due = item.daysUntil <= 0;
   return (
@@ -417,24 +423,24 @@ function SubscriptionRow({
           )}
           {item.cancelReminder && (
             <span className="rounded-md bg-warn-soft px-1.75 py-0.5 text-[10.5px] font-bold text-warn">
-              Para cancelar
+              {t("forCancel")}
             </span>
           )}
         </span>
         <span className="mt-0.5 block truncate text-xs text-faint">
-          {fmt(item.amount)} {intervalLabel(item.intervalUnit, item.intervalCount)} ·{" "}
-          {billingRule(item.intervalUnit, item.billingDay, item.nextChargeDate)}
+          {fmt(item.amount)} {intervalLabel(item.intervalUnit, item.intervalCount, locale)} ·{" "}
+          {billingRule(item.intervalUnit, item.billingDay, item.nextChargeDate, locale)}
           {item.cardName ? ` · ${item.cardName}` : item.accountName ? ` · ${item.accountName}` : ""}
         </span>
       </button>
       <div className="hidden flex-none text-right sm:block">
         <div className={`text-[13.5px] font-semibold ${item.overdue ? "text-warn" : "text-text"}`}>
-          {shortDate(item.nextChargeDate)}
+          {shortDate(item.nextChargeDate, locale)}
         </div>
         <div className={`text-xs ${item.overdue ? "text-warn" : "text-faint"}`}>
-          {item.overdue ? "não confirmada" : relativeDays(item.daysUntil)}
+          {item.overdue ? t("notConfirmed") : relativeDays(item.daysUntil, locale)}
           {" · "}
-          {item.nextAmount === 0 ? "grátis" : fmt(item.nextAmount)}
+          {item.nextAmount === 0 ? t("free") : fmt(item.nextAmount)}
         </div>
       </div>
       {item.cancelReminder && (
@@ -444,7 +450,7 @@ function SubscriptionRow({
           onClick={onCancel}
         >
           <Icon name="close" size={14} />
-          Já cancelei
+          {t("alreadyCanceled")}
         </button>
       )}
       {due && (
@@ -454,7 +460,7 @@ function SubscriptionRow({
           onClick={onCharge}
         >
           <Icon name="check" size={14} />
-          Confirmar
+          {t("confirm")}
         </button>
       )}
     </li>

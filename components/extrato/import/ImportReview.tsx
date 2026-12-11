@@ -1,9 +1,15 @@
 import { Fragment, useId, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { suggestCategories } from "@/lib/actions/ai";
 import { fmt } from "@/lib/format";
-import { statementDescription, type ImportCandidate, type ImportPreviewRow } from "@/lib/statement-import-types";
+import {
+  statementDescription,
+  type ImportCandidate,
+  type ImportPreviewRow,
+  type ImportReason,
+} from "@/lib/statement-import-types";
 import { btn } from "@/lib/ui";
 import { ImportField, ImportInput, ImportSelect } from "./ImportFields";
 
@@ -48,15 +54,28 @@ function reviewGroups(rows: ImportPreviewRow[]) {
   return groups;
 }
 
-const dateLabel = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "UTC" });
 const reviewPageSize = 10;
 
-function candidateLabel(candidate: ImportCandidate) {
-  return formatDate(candidate.date) + " · " + candidate.description;
+type ReviewT = ReturnType<typeof useTranslations<"statementImport.review">>;
+
+function candidateLabel(candidate: ImportCandidate, locale: string) {
+  return formatDate(candidate.date, locale) + " · " + candidate.description;
 }
 
-function formatDate(date: string) {
-  return dateLabel.format(new Date(date + "T00:00:00Z"));
+function formatDate(date: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "short", timeZone: "UTC" }).format(new Date(date + "T00:00:00Z"));
+}
+
+function reasonLabel(reason: ImportReason, t: ReviewT) {
+  switch (reason.code) {
+    case "sameAmountDaysApart":
+    case "oppositeDaysApart":
+      return t(`reasons.${reason.code}`, { days: reason.days });
+    case "consecutive":
+      return t("reasons.consecutive", { count: reason.count });
+    default:
+      return t(`reasons.${reason.code}`);
+  }
 }
 
 export function initialChoices(rows: ImportPreviewRow[]) {
@@ -117,6 +136,7 @@ function AiCategorize({
   onChange: (line: number, next: Partial<ReviewChoice>) => void;
   disabled: boolean;
 }) {
+  const t = useTranslations("statementImport.review.ai");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ tone: "pos" | "neg"; text: string } | null>(null);
   const missing = rows.filter((row) => {
@@ -141,10 +161,7 @@ function AiCategorize({
     for (const [line, categoryId] of entries) onChange(Number(line), { categoryId });
     setMessage({
       tone: "pos",
-      text:
-        entries.length === 0
-          ? "A IA não teve certeza sobre nenhuma linha. Escolha as categorias manualmente."
-          : `${entries.length} de ${missing.length} lançamentos categorizados. Confira antes de salvar.`,
+      text: entries.length === 0 ? t("noneSure") : t("categorized", { done: entries.length, total: missing.length }),
     });
   }
 
@@ -157,10 +174,7 @@ function AiCategorize({
         {message ? (
           <span className={message.tone === "neg" ? "font-semibold text-neg" : "text-text"}>{message.text}</span>
         ) : (
-          <>
-            {missing.length === 1 ? "1 lançamento novo está" : `${missing.length} lançamentos novos estão`} sem
-            categoria.
-          </>
+          <>{t("missing", { count: missing.length })}</>
         )}
       </p>
       {missing.length > 0 && (
@@ -170,7 +184,7 @@ function AiCategorize({
           disabled={disabled || pending}
           className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[20px] border border-border bg-surface px-3.5 text-[13px] font-semibold text-text transition hover:bg-surface-hover disabled:cursor-default disabled:opacity-60"
         >
-          {pending ? "Categorizando…" : "Categorizar com IA"}
+          {pending ? t("working") : t("action")}
         </button>
       )}
     </div>
@@ -189,22 +203,24 @@ export function ReviewRows({
   onFilter,
   ai = false,
 }: ReviewRowsProps) {
+  const t = useTranslations("statementImport.review");
+  const locale = useLocale();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [expandedLine, setExpandedLine] = useState<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const query = search.trim().toLocaleLowerCase("pt-BR");
+  const query = search.trim().toLocaleLowerCase(locale);
   const searched = query
     ? rows.filter((row) =>
         [
-          "linha " + row.line,
+          t("lineKeyword", { line: row.line }),
           row.date,
-          formatDate(row.date),
+          formatDate(row.date, locale),
           row.description,
           row.detail ?? "",
           fmt(row.amountCents / 100),
           choices[row.line].description,
-        ].some((value) => value.toLocaleLowerCase("pt-BR").includes(query)),
+        ].some((value) => value.toLocaleLowerCase(locale).includes(query)),
       )
     : rows;
   const [groups] = useState(() => reviewGroups(rows));
@@ -216,20 +232,18 @@ export function ReviewRows({
   for (const row of searched) counts[groupOf(row)]++;
   const pending = pendingReviews(rows, choices).length;
   const filters: { id: ReviewFilter; label: string; count: number }[] = [
-    { id: "all" as const, label: "Todos", count: searched.length },
-    { id: "review" as const, label: "Para revisar", count: counts.review },
-    { id: "found" as const, label: "Encontrados", count: counts.found },
-    { id: "new" as const, label: "Novos", count: counts.new },
-    { id: "recorded" as const, label: "Já importados", count: counts.recorded },
+    { id: "all" as const, label: t("filters.all"), count: searched.length },
+    { id: "review" as const, label: t("filters.review"), count: counts.review },
+    { id: "found" as const, label: t("filters.found"), count: counts.found },
+    { id: "new" as const, label: t("filters.new"), count: counts.new },
+    { id: "recorded" as const, label: t("filters.recorded"), count: counts.recorded },
   ].filter(({ id, count }) => id === "all" || id === filter || count > 0);
   const filterHelp: Record<ReviewFilter, string> = {
-    all: "Verde: já existe no seu extrato e não será duplicado. Amarelo: precisa da sua decisão antes de continuar.",
-    found:
-      "Estas linhas já existem no seu extrato com o mesmo valor e data próxima. Elas serão vinculadas, sem duplicar o valor.",
-    review:
-      "Estas linhas precisam da sua decisão: podem já existir no extrato, somar um lançamento seu ou ser transferências entre as suas contas.",
-    new: "Nenhum lançamento parecido foi encontrado. Estas linhas serão adicionadas como novas.",
-    recorded: "Estas linhas vieram de uma importação anterior. O valor já está registrado.",
+    all: t("help.all"),
+    found: t("help.found"),
+    review: t("help.review"),
+    new: t("help.new"),
+    recorded: t("help.recorded"),
   };
   const claimed = new Map<string, number>();
   for (const row of rows) {
@@ -249,7 +263,7 @@ export function ReviewRows({
   }
 
   return (
-    <section aria-label="Lançamentos do extrato" className="@container min-w-0">
+    <section aria-label={t("ariaLabel")} className="@container min-w-0">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h3 ref={heading} tabIndex={-1} className="text-xl font-bold tracking-tight text-text outline-none">
@@ -259,8 +273,8 @@ export function ReviewRows({
         <div className="w-full @xl:w-64">
           <ImportInput
             type="search"
-            aria-label="Buscar lançamentos"
-            placeholder="Buscar lançamentos"
+            aria-label={t("searchLabel")}
+            placeholder={t("searchLabel")}
             value={search}
             onChange={(event) => {
               setSearch(event.currentTarget.value);
@@ -280,11 +294,7 @@ export function ReviewRows({
             <Icon name="help" size={20} />
           </span>
           <p className="min-w-0 flex-1 text-sm leading-relaxed">
-            <strong className="font-bold">
-              {pending === 1 ? "1 linha precisa" : pending + " linhas precisam"} da sua decisão.
-            </strong>{" "}
-            Elas podem já estar no seu extrato. Confira cada uma antes de continuar para não duplicar nem perder
-            lançamentos.
+            <strong className="font-bold">{t("pending.title", { count: pending })}</strong> {t("pending.description")}
           </p>
           {filter !== "review" && (
             <button
@@ -296,12 +306,12 @@ export function ReviewRows({
                 setExpandedLine(null);
               }}
             >
-              Revisar agora
+              {t("pending.action")}
             </button>
           )}
         </div>
       )}
-      <div aria-label="Filtrar lançamentos" role="group" className="mb-3 flex flex-wrap gap-1.5">
+      <div aria-label={t("filterGroup")} role="group" className="mb-3 flex flex-wrap gap-1.5">
         {filters.map(({ id, label, count }) => (
           <button
             key={id}
@@ -324,20 +334,20 @@ export function ReviewRows({
       {visibleRows.length ? (
         <div className="overflow-hidden rounded-field border border-border bg-surface">
           <table role="table" className="w-full table-fixed border-collapse text-left text-text @max-2xl:block">
-            <caption className="sr-only">Prévia dos lançamentos e decisões para a importação</caption>
+            <caption className="sr-only">{t("table.caption")}</caption>
             <thead className="bg-surface-2 text-sm font-semibold text-muted @max-2xl:sr-only">
               <tr>
                 <th scope="col" className="w-27 px-3 py-3">
-                  Data
+                  {t("table.date")}
                 </th>
                 <th scope="col" className="px-3 py-3">
-                  Descrição
+                  {t("table.description")}
                 </th>
                 <th scope="col" className="w-[21%] px-3 py-3 text-right">
-                  Valor
+                  {t("table.amount")}
                 </th>
                 <th scope="col" className="w-[28%] px-3 py-3">
-                  Ao confirmar
+                  {t("table.decision")}
                 </th>
               </tr>
             </thead>
@@ -361,17 +371,15 @@ export function ReviewRows({
         </div>
       ) : (
         <p className="rounded-field border border-border px-4 py-6 text-center text-base text-muted">
-          {search ? "Nenhum lançamento encontrado para essa busca." : "Nenhum lançamento neste filtro."}
+          {search ? t("emptySearch") : t("emptyFilter")}
         </p>
       )}
       {pages > 1 && (
         <nav
-          aria-label="Páginas de revisão"
+          aria-label={t("pagination.ariaLabel")}
           className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-muted"
         >
-          <span aria-live="polite">
-            Página {currentPage} de {pages}
-          </span>
+          <span aria-live="polite">{t("pagination.page", { current: currentPage, total: pages })}</span>
           <div className="flex gap-2">
             <button
               type="button"
@@ -379,7 +387,7 @@ export function ReviewRows({
               disabled={currentPage === 1}
               onClick={() => changePage(currentPage - 1)}
             >
-              Anterior
+              {t("pagination.previous")}
             </button>
             <button
               type="button"
@@ -387,7 +395,7 @@ export function ReviewRows({
               disabled={currentPage === pages}
               onClick={() => changePage(currentPage + 1)}
             >
-              Próxima
+              {t("pagination.next")}
             </button>
           </div>
         </nav>
@@ -396,16 +404,24 @@ export function ReviewRows({
   );
 }
 
-function decisionLabel(row: ImportPreviewRow, choice: ReviewChoice): { label: string; icon: IconName; style: string } {
-  if (row.existingId) return { label: "Já importado", icon: "check", style: "text-pos" };
-  if (!choice.reviewed) return { label: "Decida esta linha", icon: "help", style: "text-warn" };
+function decisionLabel(
+  row: ImportPreviewRow,
+  choice: ReviewChoice,
+  t: ReviewT,
+): { label: string; icon: IconName; style: string } {
+  if (row.existingId) return { label: t("decision.recorded"), icon: "check", style: "text-pos" };
+  if (!choice.reviewed) return { label: t("decision.undecided"), icon: "help", style: "text-warn" };
   if (choice.action === "split") {
-    return { label: choice.divide ? "Dividir lançamento" : "Soma de linhas", icon: "check", style: "text-pos" };
+    return {
+      label: choice.divide ? t("decision.divide") : t("decision.sum"),
+      icon: "check",
+      style: "text-pos",
+    };
   }
-  if (choice.action === "skip") return { label: "Fica de fora", icon: "close", style: "text-muted" };
-  if (choice.transfer) return { label: "Transferência", icon: "transfer", style: "text-accent-soft-text" };
-  if (choice.action === "match") return { label: "Encontrado", icon: "check", style: "text-pos" };
-  return { label: "Adicionar como novo", icon: "plus", style: "text-accent-soft-text" };
+  if (choice.action === "skip") return { label: t("decision.skip"), icon: "close", style: "text-muted" };
+  if (choice.transfer) return { label: t("decision.transfer"), icon: "transfer", style: "text-accent-soft-text" };
+  if (choice.action === "match") return { label: t("decision.match"), icon: "check", style: "text-pos" };
+  return { label: t("decision.import"), icon: "plus", style: "text-accent-soft-text" };
 }
 
 function rowTint(row: ImportPreviewRow, choice: ReviewChoice) {
@@ -438,6 +454,8 @@ function ReviewRow({
   onToggle: () => void;
   onChange: (next: Partial<ReviewChoice>) => void;
 }) {
+  const t = useTranslations("statementImport.review");
+  const locale = useLocale();
   const panelId = useId();
   const unavailable = (id: string) => claimed.has(id) && claimed.get(id) !== row.line;
   const availableCandidates = row.candidates.filter(({ id }) => !unavailable(id));
@@ -447,7 +465,7 @@ function ReviewRow({
     accounts.length > 0 &&
     (choice.action === "import" || (choice.action === "match" && !!choice.transactionId && !candidate?.isTransfer));
   const tint = rowTint(row, choice);
-  const decision = decisionLabel(row, choice);
+  const decision = decisionLabel(row, choice, t);
   const reset = { transfer: false, transferAccountId: undefined, counterpartTransactionId: undefined };
   const split = row.split;
   const options: { value: string; title: string; detail?: string; next: Partial<ReviewChoice> }[] = [
@@ -455,33 +473,40 @@ function ReviewRow({
       ? [
           {
             value: "split",
-            title: `Estas ${split.lines.length} linhas somam “${split.description}” de ${fmt(split.amountCents / 100)}`,
-            detail: `${formatDate(split.date)} · linhas ${split.lines.join(", ")} do extrato. Você registrou um lançamento só e o banco mostra separado.`,
+            title: t("options.splitTitle", {
+              count: split.lines.length,
+              description: split.description,
+              amount: fmt(split.amountCents / 100),
+            }),
+            detail: t("options.splitDetail", {
+              date: formatDate(split.date, locale),
+              lines: split.lines.join(", "),
+            }),
             next: { action: "split" as const, transactionId: split.transactionId, reviewed: true, ...reset },
           },
         ]
       : []),
     ...availableCandidates.map((item) => ({
       value: "match:" + item.id,
-      title: "É este: " + candidateLabel(item),
-      detail: `Confiança ${item.confidence}/100 · ${item.reason}`,
+      title: t("options.matchTitle", { label: candidateLabel(item, locale) }),
+      detail: `${t("confidence", { score: item.confidence })} · ${item.reasons.map((reason) => reasonLabel(reason, t)).join(" · ")}`,
       next: { action: "match" as const, transactionId: item.id, reviewed: true, ...reset },
     })),
     {
       value: "import",
-      title: "Adicionar como novo",
-      detail: availableCandidates.length ? "Nenhum dos lançamentos acima é este." : undefined,
+      title: t("options.importTitle"),
+      detail: availableCandidates.length ? t("options.importDetail") : undefined,
       next: { action: "import", transactionId: undefined, reviewed: true, ...reset },
     },
     {
       value: "skip",
-      title: "Deixar de fora",
-      detail: "Esta linha não será salva agora.",
+      title: t("options.skipTitle"),
+      detail: t("options.skipDetail"),
       next: { action: "skip", transactionId: undefined, reviewed: true, ...reset },
     },
   ];
   const selectedOption = choice.action === "match" ? "match:" + choice.transactionId : choice.action;
-  const toggleLabel = expanded ? "Fechar" : row.existingId ? "Detalhes" : "Revisar";
+  const toggleLabel = expanded ? t("toggle.close") : row.existingId ? t("toggle.details") : t("toggle.review");
   const changedDescription =
     choice.action === "import" && choice.description && choice.description !== statementDescription(row);
   return (
@@ -491,30 +516,30 @@ function ReviewRow({
         className={`border-t border-border align-middle @max-2xl:grid @max-2xl:grid-cols-[minmax(0,1fr)_auto] @max-2xl:gap-x-2 @max-2xl:gap-y-1 @max-2xl:p-3 ${tint}`}
       >
         <td className="px-3 py-3 text-sm text-muted tabular-nums @max-2xl:col-span-2 @max-2xl:p-0">
-          <time dateTime={row.date}>{formatDate(row.date)}</time>
+          <time dateTime={row.date}>{formatDate(row.date, locale)}</time>
         </td>
         <td className="min-w-0 px-3 py-3 @max-2xl:p-0">
           {choice.action === "match" && candidate && (
             <span className="mb-1 block text-sm font-semibold wrap-anywhere text-pos">
-              No extrato como “{candidate.description}”
+              {t("row.inStatementAs", { description: candidate.description })}
             </span>
           )}
           {choice.action === "import" && choice.transfer && choice.counterpartTransactionId && (
             <span className="mb-1 block text-sm font-semibold wrap-anywhere text-pos">
-              Na outra conta como “
-              {row.transferCandidates.find(({ id }) => id === choice.counterpartTransactionId)?.description}”
+              {t("row.inOtherAccountAs", {
+                description:
+                  row.transferCandidates.find(({ id }) => id === choice.counterpartTransactionId)?.description ?? "",
+              })}
             </span>
           )}
           {choice.action === "split" && row.split && (
             <span className="mb-1 block text-sm font-semibold wrap-anywhere text-pos">
-              Parte de “{row.split.description}” ({fmt(row.split.amountCents / 100)})
+              {t("row.partOf", { description: row.split.description, amount: fmt(row.split.amountCents / 100) })}
             </span>
           )}
           {!choice.reviewed && (
             <span className="mb-1 block text-sm font-semibold text-warn">
-              {row.ownTransfer && choice.transfer
-                ? "Pix para você mesmo · escolha a outra conta"
-                : "Pode já existir · confira"}
+              {row.ownTransfer && choice.transfer ? t("row.ownTransfer") : t("row.mayExist")}
             </span>
           )}
           <div className="text-base leading-snug font-semibold wrap-anywhere">
@@ -539,7 +564,7 @@ function ReviewRow({
             aria-expanded={expanded}
             aria-controls={expanded ? panelId : undefined}
             onClick={onToggle}
-            aria-label={`${toggleLabel} · linha ${row.line} · ${decision.label}`}
+            aria-label={t("row.toggleAria", { action: toggleLabel, line: row.line, decision: decision.label })}
             aria-describedby={!row.existingId && candidate ? panelId + "-confidence" : undefined}
             className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-field py-1.5 pr-1 text-left text-sm font-semibold outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent"
           >
@@ -553,11 +578,11 @@ function ReviewRow({
                 </span>
                 {!row.existingId && candidate && (
                   <span id={panelId + "-confidence"} className="block text-sm font-normal text-muted">
-                    Confiança {candidate.confidence}/100
+                    {t("confidence", { score: candidate.confidence })}
                   </span>
                 )}
                 {!row.existingId && row.possibleTransfer && !choice.transfer && (
-                  <span className="block text-sm font-normal text-muted">Possível transferência</span>
+                  <span className="block text-sm font-normal text-muted">{t("row.possibleTransfer")}</span>
                 )}
               </span>
             </span>
@@ -573,17 +598,13 @@ function ReviewRow({
       {expanded && (
         <tr id={panelId} role="row" className="@max-2xl:block">
           <td colSpan={4} className="border-t border-border bg-surface-2 p-3 @max-2xl:block @2xl:p-5">
-            <div className="mb-2 text-base font-bold text-text">Detalhes da linha {row.line}</div>
+            <div className="mb-2 text-base font-bold text-text">{t("details.title", { line: row.line })}</div>
             {row.existingId ? (
               <div className="space-y-2 text-sm leading-relaxed text-muted">
-                <p>
-                  {row.identityReason === "bank-id"
-                    ? "O identificador do banco confirma que este lançamento já foi importado."
-                    : "Este lançamento já foi incluído em uma importação anterior."}
-                </p>
+                <p>{row.identityReason === "bank-id" ? t("details.bankId") : t("details.previousImport")}</p>
                 {row.existingDescription && (
                   <p>
-                    <span className="font-semibold text-text">Nome atual na conta</span>
+                    <span className="font-semibold text-text">{t("details.currentName")}</span>
                     <span className="block wrap-anywhere">{row.existingDescription}</span>
                   </p>
                 )}
@@ -591,15 +612,11 @@ function ReviewRow({
             ) : (
               <>
                 {availableCandidates.length === 0 && row.candidates.length > 0 && (
-                  <p className="mb-3 text-sm leading-relaxed text-muted">
-                    Os lançamentos parecidos já estão vinculados a outras linhas deste arquivo.
-                  </p>
+                  <p className="mb-3 text-sm leading-relaxed text-muted">{t("details.similarLinked")}</p>
                 )}
                 <fieldset disabled={disabled} className="mb-4 min-w-0">
                   <legend className="mb-2 text-sm font-semibold text-text">
-                    {availableCandidates.length || split
-                      ? "Esta linha já está no seu extrato?"
-                      : "O que fazer com esta linha?"}
+                    {availableCandidates.length || split ? t("details.question") : t("details.questionNoMatch")}
                   </legend>
                   <div className="grid gap-2">
                     {options.map((option) => {
@@ -635,12 +652,19 @@ function ReviewRow({
                               />
                               <span className="min-w-0 text-sm">
                                 <span className="block font-semibold text-text">
-                                  Dividir em {split.lines.length} lançamentos, um para cada linha do extrato
+                                  {t("divide.label", { count: split.lines.length })}
                                 </span>
                                 <span className="mt-0.5 block text-muted">
                                   {choice.divide
-                                    ? `“${split.description}” deixa de ser um lançamento de ${fmt(split.amountCents / 100)} e vira ${split.lines.length}, com os valores do banco, o mesmo nome e a mesma categoria. O saldo não muda.`
-                                    : `As ${split.lines.length} linhas ficam ligadas ao mesmo lançamento de ${fmt(split.amountCents / 100)}, sem alterar nada.`}
+                                    ? t("divide.on", {
+                                        description: split.description,
+                                        amount: fmt(split.amountCents / 100),
+                                        count: split.lines.length,
+                                      })
+                                    : t("divide.off", {
+                                        amount: fmt(split.amountCents / 100),
+                                        count: split.lines.length,
+                                      })}
                                 </span>
                               </span>
                             </label>
@@ -652,12 +676,12 @@ function ReviewRow({
                 </fieldset>
                 <div className="grid items-start gap-3 @xl:grid-cols-2">
                   {choice.action === "import" && !choice.transfer && (
-                    <ImportField label="Categoria">
+                    <ImportField label={t("fields.category")}>
                       <ImportSelect
                         disabled={disabled}
                         value={choice.categoryId}
                         options={[
-                          { value: "", label: "Sem categoria" },
+                          { value: "", label: t("fields.noCategory") },
                           ...categoryOptions.map((item) => ({ value: item.id, label: item.name })),
                         ]}
                         onValueChange={(categoryId) => onChange({ categoryId })}
@@ -666,7 +690,7 @@ function ReviewRow({
                   )}
 
                   {choice.action === "import" && (
-                    <ImportField label="Descrição">
+                    <ImportField label={t("fields.description")}>
                       <ImportInput
                         maxLength={80}
                         disabled={disabled}
@@ -710,19 +734,21 @@ function TransferFields({
   disabled: boolean;
   onChange: (next: Partial<ReviewChoice>) => void;
 }) {
+  const t = useTranslations("statementImport.review");
+  const locale = useLocale();
   const counterpartOptions = row.transferCandidates.filter(
     ({ id, accountId }) => accountId === choice.transferAccountId && !unavailable(id),
   );
-  const direction = row.amountCents > 0 ? "Entrada" : "Saída";
+  const direction = row.amountCents > 0 ? t("transfer.income") : t("transfer.expense");
   return (
     <>
-      <ImportField label="Tipo de lançamento">
+      <ImportField label={t("transfer.type")}>
         <ImportSelect
           value={choice.transfer ? "transfer" : "regular"}
           disabled={disabled}
           options={[
-            { value: "regular", label: choice.action === "match" ? "Manter o tipo atual" : direction },
-            { value: "transfer", label: "Transferência entre contas" },
+            { value: "regular", label: choice.action === "match" ? t("transfer.keepType") : direction },
+            { value: "transfer", label: t("transfer.betweenAccounts") },
           ]}
           onValueChange={(value) =>
             onChange({
@@ -736,11 +762,11 @@ function TransferFields({
       </ImportField>
       {choice.transfer && (
         <>
-          <ImportField label={row.amountCents > 0 ? "Conta de origem" : "Conta de destino"}>
+          <ImportField label={row.amountCents > 0 ? t("transfer.sourceAccount") : t("transfer.destinationAccount")}>
             <ImportSelect
               value={choice.transferAccountId ?? ""}
               disabled={disabled}
-              placeholder="Escolha uma conta"
+              placeholder={t("transfer.chooseAccount")}
               options={accounts.map((item) => ({ value: item.id, label: `${item.name} · ${item.bank}` }))}
               onValueChange={(value) =>
                 onChange({
@@ -754,15 +780,15 @@ function TransferFields({
             />
           </ImportField>
           {counterpartOptions.length > 0 && (
-            <ImportField label="Lançamento na outra conta">
+            <ImportField label={t("transfer.counterpart")}>
               <ImportSelect
                 value={choice.counterpartTransactionId ?? ""}
                 disabled={disabled}
                 options={[
-                  { value: "", label: "Criar lançamento na outra conta" },
+                  { value: "", label: t("transfer.createCounterpart") },
                   ...counterpartOptions.map((item) => ({
                     value: item.id,
-                    label: `${candidateLabel(item)} · ${item.confidence}/100`,
+                    label: `${candidateLabel(item, locale)} · ${item.confidence}/100`,
                   })),
                 ]}
                 onValueChange={(value) => onChange({ counterpartTransactionId: value || undefined })}

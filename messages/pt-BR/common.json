@@ -1,0 +1,45 @@
+{
+  "actions": {
+    "save": "Salvar",
+    "saving": "Salvando…",
+    "saveChanges": "Salvar alterações",
+    "cancel": "Cancelar",
+    "delete": "Excluir",
+    "deleting": "Excluindo…",
+    "edit": "Editar",
+    "close": "Fechar",
+    "back": "Voltar",
+    "remove": "Remover",
+    "confirm": "Confirmar",
+    "add": "Adicionar",
+    "continue": "Continuar",
+    "create": "Criar",
+    "search": "Buscar",
+    "clear": "Limpar",
+    "showMore": "Mostrar mais",
+    "tryAgain": "Tentar de novo"
+  },
+  "status": {
+    "loading": "Carregando…",
+    "noResults": "Nenhum resultado",
+    "optional": "opcional"
+  },
+  "confirm": {
+    "irreversible": "Esta ação não pode ser desfeita.",
+    "deleteFailed": "Não foi possível excluir. Tente novamente."
+  },
+  "errors": {
+    "generic": "Algo deu errado. Tente novamente.",
+    "invalidDate": "Data inválida.",
+    "invalidAmount": "Informe um valor válido.",
+    "notFound": "Item não encontrado.",
+    "demoLocked": "Indisponível na conta de demonstração."
+  },
+  "language": {
+    "label": "Idioma",
+    "description": "Escolha o idioma da interface."
+  },
+  "metadata": {
+    "description": "Gestão financeira pessoal: patrimônio, contas, cartões e investimentos"
+  }
+}

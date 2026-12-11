@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/Modal";
 import { Money } from "@/components/ui/Money";
 import { Segmented } from "@/components/ui/Segmented";
@@ -12,11 +13,6 @@ import { btn } from "@/lib/ui";
 
 type Action = "guardar" | "resgatar";
 
-const actionOptions = [
-  { value: "guardar", label: "Guardar" },
-  { value: "resgatar", label: "Resgatar" },
-] as const;
-
 interface GoalProgressModalProps {
   goal: GoalDTO;
   onClose: () => void;
@@ -24,6 +20,8 @@ interface GoalProgressModalProps {
 
 export function GoalProgressModal({ goal, onClose }: GoalProgressModalProps) {
   const router = useRouter();
+  const t = useTranslations("goals.progressModal");
+  const tc = useTranslations("common");
   const [action, setAction] = useState<Action>("guardar");
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -41,16 +39,21 @@ export function GoalProgressModal({ goal, onClose }: GoalProgressModalProps) {
       router.refresh();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Algo deu errado. Tente novamente.");
+      setError(err instanceof Error ? err.message : tc("errors.generic"));
       setPending(false);
     }
   };
+
+  const actionOptions = [
+    { value: "guardar", label: t("actions.deposit") },
+    { value: "resgatar", label: t("actions.withdraw") },
+  ] as const;
 
   return (
     <Modal title={goal.name} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <div className="flex items-center justify-between rounded-field bg-surface-2 px-3.5 py-3">
-          <span className="text-[13px] font-semibold text-muted">Guardado</span>
+          <span className="text-[13px] font-semibold text-muted">{t("saved")}</span>
           <Money value={goal.current} size={18} weight={700} />
         </div>
 
@@ -58,7 +61,7 @@ export function GoalProgressModal({ goal, onClose }: GoalProgressModalProps) {
 
         <CurrencyInput
           id="goal-amount"
-          label={action === "guardar" ? "Quanto guardar" : "Quanto resgatar"}
+          label={action === "guardar" ? t("fields.depositAmount") : t("fields.withdrawAmount")}
           value={amount}
           onValueChange={setAmount}
           min={0.01}
@@ -76,7 +79,7 @@ export function GoalProgressModal({ goal, onClose }: GoalProgressModalProps) {
 
         <div className="mt-1.5 flex items-center justify-end gap-2.25">
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tc("actions.cancel")}
           </button>
           <button
             type="submit"
@@ -86,7 +89,7 @@ export function GoalProgressModal({ goal, onClose }: GoalProgressModalProps) {
             {pending && (
               <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
             )}
-            {action === "guardar" ? "Guardar" : "Resgatar"}
+            {action === "guardar" ? t("actions.deposit") : t("actions.withdraw")}
           </button>
         </div>
       </form>

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/Modal";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { MerchantSelect } from "@/components/merchants/MerchantSelect";
@@ -24,6 +25,8 @@ interface CardExpenseModalProps {
 
 export function CardExpenseModal({ cardId, cardName, categories, onClose }: CardExpenseModalProps) {
   const router = useRouter();
+  const t = useTranslations("cards.expense");
+  const tc = useTranslations("common");
   const [description, setDescription] = useState("");
   const [merchant, setMerchant] = useState<MerchantDTO | null>(null);
   const [amount, setAmount] = useState("");
@@ -49,7 +52,7 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
       router.refresh();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Algo deu errado. Tente novamente.");
+      setError(err instanceof Error ? err.message : tc("errors.generic"));
       setPending(false);
     }
   };
@@ -57,17 +60,17 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
   const categoryOptions = categories.map((c) => ({ value: c.id, label: c.name }));
 
   return (
-    <Modal title={`Lançar gasto · ${cardName}`} onClose={onClose}>
+    <Modal title={t("title", { card: cardName })} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <div className={field}>
           <label className={fieldLabel} htmlFor="exp-desc">
-            <span>Descrição</span>
+            <span>{t("description")}</span>
           </label>
           <div className={inputWrap}>
             <input
               className={input}
               id="exp-desc"
-              placeholder="Restaurante, assinatura…"
+              placeholder={t("descriptionPlaceholder")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               required
@@ -78,10 +81,17 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
         <MerchantSelect value={merchant} onChange={setMerchant} description={description} />
 
         <div className="grid grid-cols-2 gap-3">
-          <CurrencyInput id="exp-amount" label="Valor" value={amount} onValueChange={setAmount} min={0.01} required />
+          <CurrencyInput
+            id="exp-amount"
+            label={t("amount")}
+            value={amount}
+            onValueChange={setAmount}
+            min={0.01}
+            required
+          />
           <div className={field}>
             <label className={fieldLabel} htmlFor="exp-date">
-              <span>Data</span>
+              <span>{t("date")}</span>
             </label>
             <DatePicker id="exp-date" value={date} onChange={setDate} required />
           </div>
@@ -89,11 +99,11 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
 
         <FieldSelect
           id="exp-category"
-          label="Categoria"
+          label={t("category")}
           value={categoryId}
           options={categoryOptions}
           onChange={setCategoryId}
-          emptyLabel="Sem categoria"
+          emptyLabel={t("uncategorized")}
         />
 
         {error && (
@@ -107,7 +117,7 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
 
         <div className="mt-1.5 flex items-center justify-end gap-2.25">
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tc("actions.cancel")}
           </button>
           <button
             type="submit"
@@ -117,7 +127,7 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
             {pending && (
               <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
             )}
-            Lançar
+            {t("submit")}
           </button>
         </div>
       </form>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Ring } from "@/components/charts/Ring";
 import { GoalModal } from "@/components/metas/GoalModal";
 import { GoalProgressModal } from "@/components/metas/GoalProgressModal";
@@ -22,21 +23,21 @@ interface MetasViewProps {
   cofrinhos: GoalCofrinhoOption[];
 }
 
-function foreseen(goal: GoalDTO) {
-  if (goal.done) return "Concluída";
-  if (goal.monthsLeft == null) return "Defina um aporte";
-  return `${goal.monthsLeft} ${goal.monthsLeft === 1 ? "mês" : "meses"}`;
-}
-
 export function MetasView({ data, cofrinhos }: MetasViewProps) {
+  const t = useTranslations("goals.view");
+  const foreseen = (goal: GoalDTO) => {
+    if (goal.done) return t("goal.done");
+    if (goal.monthsLeft == null) return t("goal.setContribution");
+    return t("goal.months", { count: goal.monthsLeft });
+  };
   const [modal, setModal] = useState<ModalState>(null);
   const { goals, totalCurrent, totalTarget, avgPct } = data;
 
   return (
     <>
       <div className={page}>
-        <PageHeader title="Metas" sub="Objetivos financeiros e seu progresso">
-          <AddBtn onClick={() => setModal({ type: "new" })}>Nova meta</AddBtn>
+        <PageHeader title={t("title")} sub={t("subtitle")}>
+          <AddBtn onClick={() => setModal({ type: "new" })}>{t("newGoal")}</AddBtn>
         </PageHeader>
 
         {goals.length === 0 ? (
@@ -45,33 +46,27 @@ export function MetasView({ data, cofrinhos }: MetasViewProps) {
               <div className={emptyIc}>
                 <Icon name="target" size={26} sw={1.8} />
               </div>
-              <span className="text-base font-semibold text-text">Você ainda não tem metas</span>
-              <span className="max-w-80 text-[13px] leading-relaxed text-muted">
-                Defina um objetivo e um aporte mensal para acompanhar o progresso e a previsão de conclusão.
-              </span>
+              <span className="text-base font-semibold text-text">{t("empty.title")}</span>
+              <span className="max-w-80 text-[13px] leading-relaxed text-muted">{t("empty.description")}</span>
               <button
                 className="mt-1 flex h-10 cursor-pointer items-center gap-2 rounded-[22px] bg-accent px-4.5 text-[13.5px] font-semibold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:brightness-[1.07] active:scale-[0.97]"
                 onClick={() => setModal({ type: "new" })}
               >
                 <Icon name="plus" size={16} sw={2.1} />
-                Criar meta
+                {t("empty.action")}
               </button>
             </div>
           </section>
         ) : (
           <>
             <div className={statGrid}>
-              <Stat label="Total guardado" span={4}>
+              <Stat label={t("stats.saved")} span={4}>
                 <Money value={totalCurrent} size={30} weight={450} display dimOpacity={0.45} />
               </Stat>
-              <Stat label="Total dos objetivos" span={4}>
+              <Stat label={t("stats.targets")} span={4}>
                 <Money value={totalTarget} size={30} weight={450} display dimOpacity={0.45} color="var(--muted)" />
               </Stat>
-              <Stat
-                label="Progresso médio"
-                span={4}
-                foot={`${goals.length} ${goals.length === 1 ? "meta ativa" : "metas ativas"}`}
-              >
+              <Stat label={t("stats.progress")} span={4} foot={t("stats.activeGoals", { count: goals.length })}>
                 <span className={`${num} font-display text-[30px] font-[450] tracking-[-0.03em] text-accent-soft-text`}>
                   {avgPct.toFixed(0)}%
                 </span>
@@ -95,20 +90,18 @@ export function MetasView({ data, cofrinhos }: MetasViewProps) {
                         className={`${tag} ${goal.done ? "bg-pos-soft text-pos" : "bg-accent-soft text-accent-soft-text"}`}
                       >
                         {goal.done
-                          ? "Concluída"
+                          ? t("goal.done")
                           : goal.cofrinhos.length
-                            ? goal.cofrinhos.length === 1
-                              ? "Cofrinho"
-                              : "Cofrinhos"
-                            : "Meta"}
+                            ? t("goal.cofrinhos", { count: goal.cofrinhos.length })
+                            : t("goal.goal")}
                       </span>
                       <div className="mt-2 truncate text-base leading-tight font-bold text-text">{goal.name}</div>
                     </div>
                     <button
                       className={`${iconBtn} size-7 self-start`}
                       onClick={() => setModal({ type: "edit", goal })}
-                      title="Editar meta"
-                      aria-label={`Editar meta ${goal.name}`}
+                      title={t("goal.edit")}
+                      aria-label={t("goal.editNamed", { name: goal.name })}
                     >
                       <Icon name="edit" size={15} />
                     </button>
@@ -122,11 +115,11 @@ export function MetasView({ data, cofrinhos }: MetasViewProps) {
 
                   <div className="mt-4 flex items-end justify-between border-t border-border pt-3.5">
                     <div>
-                      <div className="mb-0.75 text-[11.5px] text-faint">Aporte mensal</div>
+                      <div className="mb-0.75 text-[11.5px] text-faint">{t("goal.monthly")}</div>
                       <Money value={goal.monthly} size={14} weight={650} />
                     </div>
                     <div className="text-center">
-                      <div className="mb-0.75 text-[11.5px] text-faint">Previsão</div>
+                      <div className="mb-0.75 text-[11.5px] text-faint">{t("goal.forecast")}</div>
                       <div className="text-sm font-[650] text-text">{foreseen(goal)}</div>
                     </div>
                     {goal.cofrinhos.length ? (
@@ -135,7 +128,7 @@ export function MetasView({ data, cofrinhos }: MetasViewProps) {
                         title={goal.cofrinhos.map((cofrinho) => cofrinho.name).join(", ")}
                       >
                         <div className="mb-0.75 text-[11.5px] text-faint">
-                          {goal.cofrinhos.length === 1 ? "Cofrinho" : "Cofrinhos"}
+                          {t("goal.cofrinhos", { count: goal.cofrinhos.length })}
                         </div>
                         <div className="flex max-w-32 items-center justify-end gap-1.5 text-sm font-[650] text-text">
                           <span className="flex shrink-0 -space-x-1">
@@ -160,7 +153,7 @@ export function MetasView({ data, cofrinhos }: MetasViewProps) {
                         onClick={() => setModal({ type: "progress", goal })}
                       >
                         <Icon name="plus" size={14} sw={2.2} />
-                        Guardar
+                        {t("goal.deposit")}
                       </button>
                     )}
                   </div>
@@ -174,8 +167,8 @@ export function MetasView({ data, cofrinhos }: MetasViewProps) {
                 <div className={emptyIc}>
                   <Icon name="target" size={22} />
                 </div>
-                <span className="text-[14.5px] font-semibold text-text">Criar nova meta</span>
-                <span className="text-[12.5px] text-faint">Defina um valor e um prazo</span>
+                <span className="text-[14.5px] font-semibold text-text">{t("newCard.title")}</span>
+                <span className="text-[12.5px] text-faint">{t("newCard.description")}</span>
               </button>
             </div>
           </>

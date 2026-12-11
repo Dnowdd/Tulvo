@@ -1,0 +1,48 @@
+{
+  "select": {
+    "label": "Company",
+    "placeholder": "Choose or add a company",
+    "search": "Search company",
+    "listLabel": "Companies",
+    "mine": "Yours",
+    "empty": "No companies found",
+    "register": "Add “{name}”",
+    "new": "New company",
+    "backToList": "Back to the list",
+    "changeImage": "Change image",
+    "chooseImage": "Choose image",
+    "image": "Image",
+    "namePlaceholder": "Company name",
+    "save": "Save company"
+  },
+  "manager": {
+    "empty": "You haven't added any companies yet. The catalog already has the most common ones; add the missing ones to see their logo on transactions.",
+    "edit": "Edit {name}",
+    "delete": "Delete {name}",
+    "add": "New company",
+    "deleteTitle": "Delete {name}?",
+    "deleteDescription": "Transactions and subscriptions linked to it stay saved, they just lose the logo.",
+    "deleted": "Company deleted.",
+    "created": "Company added.",
+    "updated": "Company updated.",
+    "editTitle": "Edit company",
+    "newTitle": "New company",
+    "swap": "Change",
+    "imageHint": "PNG, JPG or WebP. The image is cropped to a circle.",
+    "removeImage": "Remove image",
+    "name": "Name"
+  },
+  "errors": {
+    "unreadable": "Couldn't read the image.",
+    "notImage": "Choose an image file.",
+    "imageTooLarge": "The image must be up to 8 MB.",
+    "save": "Couldn't save.",
+    "saveMerchant": "Couldn't save the company.",
+    "invalidImageType": "Use a PNG, JPG or WebP image.",
+    "imageTooBig": "The image must be up to 200 KB.",
+    "invalidName": "The company name must be between 1 and 60 characters.",
+    "limit": "You've reached the limit of 500 companies.",
+    "notOwner": "You can only edit companies you created.",
+    "notFound": "Company not found."
+  }
+}

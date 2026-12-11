@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/Modal";
 import { Money } from "@/components/ui/Money";
 import { Segmented } from "@/components/ui/Segmented";
@@ -14,12 +15,6 @@ import { btn } from "@/lib/ui";
 
 type Action = "aportar" | "resgatar" | "atualizar";
 
-const actionOptions = [
-  { value: "aportar", label: "Aportar" },
-  { value: "resgatar", label: "Resgatar" },
-  { value: "atualizar", label: "Atualizar valor" },
-] as const;
-
 interface HoldingActionsModalProps {
   holding: HoldingDTO;
   accounts: AccountOption[];
@@ -28,6 +23,8 @@ interface HoldingActionsModalProps {
 
 export function HoldingActionsModal({ holding, accounts, onClose }: HoldingActionsModalProps) {
   const router = useRouter();
+  const t = useTranslations("investments.actionsModal");
+  const tc = useTranslations("common");
   const [action, setAction] = useState<Action>("aportar");
   const [amount, setAmount] = useState("");
   const [newValue, setNewValue] = useState(String(holding.value));
@@ -49,10 +46,16 @@ export function HoldingActionsModal({ holding, accounts, onClose }: HoldingActio
       router.refresh();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Algo deu errado. Tente novamente.");
+      setError(err instanceof Error ? err.message : tc("errors.generic"));
       setPending(false);
     }
   };
+
+  const actionOptions = [
+    { value: "aportar", label: t("actions.contribute") },
+    { value: "resgatar", label: t("actions.redeem") },
+    { value: "atualizar", label: t("actions.update") },
+  ] as const;
 
   const accountOptions = accounts.map((a) => ({ value: a.id, label: a.name, sublabel: a.bank }));
 
@@ -60,7 +63,7 @@ export function HoldingActionsModal({ holding, accounts, onClose }: HoldingActio
     <Modal title={holding.name} onClose={onClose}>
       <form className="flex flex-col gap-3.75" onSubmit={handleSubmit}>
         <div className="flex items-center justify-between rounded-field bg-surface-2 px-3.5 py-3">
-          <span className="text-[13px] font-semibold text-muted">Valor atual</span>
+          <span className="text-[13px] font-semibold text-muted">{t("currentValue")}</span>
           <Money value={holding.value} size={18} weight={700} />
         </div>
 
@@ -69,7 +72,7 @@ export function HoldingActionsModal({ holding, accounts, onClose }: HoldingActio
         {action === "atualizar" ? (
           <CurrencyInput
             id="holding-newvalue"
-            label="Novo valor de mercado"
+            label={t("fields.newValue")}
             value={newValue}
             onValueChange={setNewValue}
             min={0.01}
@@ -79,7 +82,7 @@ export function HoldingActionsModal({ holding, accounts, onClose }: HoldingActio
           <>
             <CurrencyInput
               id="holding-amount"
-              label={action === "aportar" ? "Quanto aportar" : "Quanto resgatar"}
+              label={action === "aportar" ? t("fields.contributeAmount") : t("fields.redeemAmount")}
               value={amount}
               onValueChange={setAmount}
               min={0.01}
@@ -87,11 +90,11 @@ export function HoldingActionsModal({ holding, accounts, onClose }: HoldingActio
             />
             <FieldSelect
               id="holding-account"
-              label={action === "aportar" ? "Debitar da conta (opcional)" : "Creditar na conta (opcional)"}
+              label={action === "aportar" ? t("fields.debitAccount") : t("fields.creditAccount")}
               value={accountId}
               options={accountOptions}
               onChange={setAccountId}
-              emptyLabel="Não movimentar conta"
+              emptyLabel={t("fields.noAccount")}
             />
           </>
         )}
@@ -107,7 +110,7 @@ export function HoldingActionsModal({ holding, accounts, onClose }: HoldingActio
 
         <div className="mt-1.5 flex items-center justify-end gap-2.25">
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
-            Cancelar
+            {tc("actions.cancel")}
           </button>
           <button
             type="submit"
@@ -117,7 +120,11 @@ export function HoldingActionsModal({ holding, accounts, onClose }: HoldingActio
             {pending && (
               <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
             )}
-            {action === "aportar" ? "Aportar" : action === "resgatar" ? "Resgatar" : "Atualizar"}
+            {action === "aportar"
+              ? t("submit.contribute")
+              : action === "resgatar"
+                ? t("submit.redeem")
+                : t("submit.update")}
           </button>
         </div>
       </form>

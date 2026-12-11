@@ -1,0 +1,45 @@
+import common from "./common.json";
+import shell from "./shell.json";
+import auth from "./auth.json";
+import account from "./account.json";
+import ai from "./ai.json";
+import pluggy from "./pluggy.json";
+import merchants from "./merchants.json";
+import extrato from "./extrato.json";
+import statementImport from "./statementImport.json";
+import categories from "./categories.json";
+import dashboard from "./dashboard.json";
+import accounts from "./accounts.json";
+import cards from "./cards.json";
+import subscriptions from "./subscriptions.json";
+import investments from "./investments.json";
+import goals from "./goals.json";
+import cofrinhos from "./cofrinhos.json";
+import debts from "./debts.json";
+import calculators from "./calculators.json";
+import reports from "./reports.json";
+
+const messages = {
+  common,
+  shell,
+  auth,
+  account,
+  ai,
+  pluggy,
+  merchants,
+  extrato,
+  statementImport,
+  categories,
+  dashboard,
+  accounts,
+  cards,
+  subscriptions,
+  investments,
+  goals,
+  cofrinhos,
+  debts,
+  calculators,
+  reports,
+};
+
+export default messages;

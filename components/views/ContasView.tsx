@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { AccountModal } from "@/components/contas/AccountModal";
 import { Sparkline } from "@/components/charts/Sparkline";
 import { AddBtn } from "@/components/ui/AddBtn";
@@ -10,7 +11,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Stat } from "@/components/ui/Stat";
-import { ACCOUNT_TYPE_LABELS, type BankAccountDTO } from "@/lib/account-types";
+import type { BankAccountDTO } from "@/lib/account-types";
 import type { BankAccountWithSpark } from "@/lib/bank-accounts";
 import { card, emptyIc, iconBtn, link, num, page, statGrid } from "@/lib/ui";
 
@@ -22,29 +23,29 @@ interface ContasViewProps {
 type ModalState = { open: false } | { open: true; account: BankAccountDTO | null };
 
 export function ContasView({ accounts, delta30d }: ContasViewProps) {
+  const t = useTranslations("accounts.view");
+  const tt = useTranslations("accounts.types");
+  const tc = useTranslations("common");
   const [modal, setModal] = useState<ModalState>({ open: false });
   const total = accounts.reduce((s, a) => s + a.balance, 0);
   const reserva = accounts.filter((a) => a.type === "POUPANCA").reduce((s, a) => s + a.balance, 0);
-  const sub =
-    accounts.length === 0
-      ? "Nenhuma conta ainda — adicione a primeira"
-      : `${accounts.length} ${accounts.length === 1 ? "conta conectada" : "contas conectadas"}`;
+  const sub = accounts.length === 0 ? t("empty") : t("connected", { count: accounts.length });
 
   return (
     <>
       <div className={page}>
-        <PageHeader title="Contas" sub={sub}>
-          <AddBtn onClick={() => setModal({ open: true, account: null })}>Adicionar conta</AddBtn>
+        <PageHeader title={t("title")} sub={sub}>
+          <AddBtn onClick={() => setModal({ open: true, account: null })}>{t("add")}</AddBtn>
         </PageHeader>
 
         <div className={statGrid}>
-          <Stat label="Saldo total" span={4}>
+          <Stat label={t("stats.total")} span={4}>
             <Money value={total} size={30} weight={450} display dimOpacity={0.45} />
           </Stat>
-          <Stat label="Em reserva / poupança" span={4} foot="Soma das contas poupança">
+          <Stat label={t("stats.reserve")} span={4} foot={t("stats.reserveFoot")}>
             <Money value={reserva} size={30} weight={450} display dimOpacity={0.45} />
           </Stat>
-          <Stat label="Variação 30 dias" span={4} foot="Entradas − saídas no período">
+          <Stat label={t("stats.delta")} span={4} foot={t("stats.deltaFoot")}>
             <Money
               value={delta30d}
               size={30}
@@ -64,13 +65,13 @@ export function ContasView({ accounts, delta30d }: ContasViewProps) {
                 <div className="min-w-0 flex-1">
                   <div className="text-[15.5px] font-bold text-text">{account.name}</div>
                   <div className="text-[12.5px] text-muted">
-                    {account.bank} · {ACCOUNT_TYPE_LABELS[account.type]}
+                    {account.bank} · {tt(account.type)}
                   </div>
                 </div>
                 <button
                   className={`${iconBtn} size-8.5`}
                   onClick={() => setModal({ open: true, account })}
-                  title="Editar conta"
+                  title={t("editTitle")}
                 >
                   <Icon name="gear" size={15} />
                 </button>
@@ -78,7 +79,7 @@ export function ContasView({ accounts, delta30d }: ContasViewProps) {
 
               <div className="mt-5 mb-1.5 flex items-end justify-between gap-3">
                 <div>
-                  <div className="mb-1 text-[12.5px] font-semibold text-faint">Saldo disponível</div>
+                  <div className="mb-1 text-[12.5px] font-semibold text-faint">{t("available")}</div>
                   <Money value={account.balance} size={28} weight={450} display dimOpacity={0.45} />
                 </div>
                 <Sparkline
@@ -92,14 +93,14 @@ export function ContasView({ accounts, delta30d }: ContasViewProps) {
 
               <div className="mt-3.5 flex items-center justify-between border-t border-border pt-3.5">
                 <span className={`${num} text-[13px] tracking-[0.08em] text-faint`}>
-                  {account.last4 ? `•••• ${account.last4}` : "sem número"}
+                  {account.last4 ? `•••• ${account.last4}` : t("noNumber")}
                 </span>
                 <span className="flex gap-2">
                   <Link className={link} href={{ pathname: "/extrato", query: { conta: account.id } }}>
-                    Extrato
+                    {t("statement")}
                   </Link>
                   <button className={link} onClick={() => setModal({ open: true, account })}>
-                    Editar
+                    {tc("actions.edit")}
                   </button>
                 </span>
               </div>
@@ -114,9 +115,9 @@ export function ContasView({ accounts, delta30d }: ContasViewProps) {
               <Icon name="plus" size={22} sw={2} />
             </div>
             <span className="text-[14.5px] font-semibold text-text">
-              {accounts.length === 0 ? "Adicionar sua primeira conta" : "Adicionar outra conta"}
+              {accounts.length === 0 ? t("addFirst") : t("addAnother")}
             </span>
-            <span className="text-[12.5px] text-faint">Corrente, digital, poupança ou conjunta</span>
+            <span className="text-[12.5px] text-faint">{t("addHint")}</span>
           </button>
         </div>
       </div>

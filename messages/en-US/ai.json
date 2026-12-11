@@ -1,0 +1,70 @@
+{
+  "settings": {
+    "statusUser": "Active with your key ending in {hint}.",
+    "statusServer": "Active with this server's key.",
+    "statusOff": "Off. Paste an Anthropic API key to turn it on.",
+    "model": "Model",
+    "changeKey": "Replace API key",
+    "key": "API key",
+    "createKey": "Create a key",
+    "keyHelp": "The key is stored encrypted and only used for your requests. The cost goes to your Anthropic account.",
+    "verifying": "Verifying…",
+    "removeKey": "Remove key",
+    "pasteKey": "Paste your API key to turn it on.",
+    "saved": "AI configured.",
+    "keyRemoved": "Key removed."
+  },
+  "models": {
+    "claude-haiku-5-5": "Fast and very cheap. Great for everyday use.",
+    "claude-sonnet-5-5": "More careful with analysis, costs about 20 times more.",
+    "claude-opus-5-5": "The most capable. For hard questions, at a higher cost."
+  },
+  "assistant": {
+    "title": "Assistant",
+    "readingData": "{model}, reading your data",
+    "off": "Off",
+    "newChat": "New chat",
+    "offTitle": "Ask anything about your money",
+    "offBody": "To turn on the assistant, paste an Anthropic API key and choose a model. Usage is billed to your Anthropic account, and Claude Haiku costs cents per month.",
+    "configure": "Set up AI",
+    "demoUnavailable": "AI isn't available on the demo account.",
+    "intro": "I look at your accounts, cards, goals and transactions to answer. I don't change anything.",
+    "suggestions": {
+      "spent": "How much did I spend this month?",
+      "save": "Where could I save money?",
+      "compare": "Compare my spending with last month",
+      "goals": "How are my goals doing?"
+    },
+    "thinking": "Looking at your data…",
+    "inputLabel": "Your question",
+    "placeholder": "Ask about your finances…",
+    "send": "Send",
+    "noReply": "The assistant didn't respond. Try again."
+  },
+  "errors": {
+    "demoKeys": "The demo account can't store keys.",
+    "invalidModel": "Invalid model.",
+    "notAnthropicKey": "That doesn't look like an Anthropic key.",
+    "keyRejected": "Anthropic rejected that key. Check that it was copied in full and is active.",
+    "describeEntry": "Describe the transaction in up to 300 characters.",
+    "configure": "Set up AI in My account to use this.",
+    "didntUnderstand": "I didn't understand that transaction. Try adding more detail.",
+    "tooManyRows": "Send at most 300 transactions at a time.",
+    "refusal": "The AI declined this request.",
+    "incomplete": "The AI's response was incomplete. Try again.",
+    "assistantRefusal": "The AI declined to answer that question.",
+    "assistantEmpty": "The AI couldn't answer. Try rephrasing the question.",
+    "loginRequired": "Sign in to use the assistant.",
+    "invalidMessage": "Invalid message.",
+    "configureAssistant": "Set up AI in My account to use the assistant.",
+    "authentication": "The API key was rejected. Check it in My account.",
+    "permission": "Your key doesn't have access to this model.",
+    "modelNotFound": "Model not found for this key.",
+    "rateLimit": "Your key's usage limit was reached. Try again shortly.",
+    "noCredits": "Your Anthropic account is out of credits.",
+    "badRequest": "The AI couldn't process this request.",
+    "connection": "Couldn't reach the AI right now. Try again.",
+    "unavailable": "The AI is unavailable at the moment. Try again.",
+    "generic": "Something went wrong with the AI. Try again."
+  }
+}
