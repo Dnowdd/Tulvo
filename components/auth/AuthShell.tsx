@@ -11,7 +11,7 @@ export const authInput =
   "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
 
 export const authSubmit =
-  "flex h-12 cursor-pointer items-center justify-center gap-2.25 rounded-field bg-accent text-[14.5px] font-bold text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:shadow-[0_6px_18px_-6px_var(--accent)] hover:brightness-[1.07] active:scale-[0.98] disabled:cursor-default disabled:opacity-65 disabled:shadow-none disabled:brightness-100";
+  "flex h-12 cursor-pointer items-center justify-center gap-2.25 rounded-full bg-ink text-[14.5px] font-semibold text-ink-text shadow-[0_1px_2px_rgba(0,0,0,0.12)] transition hover:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.5)] hover:brightness-110 active:scale-[0.98] disabled:cursor-default disabled:opacity-65 disabled:shadow-none disabled:brightness-100";
 
 export const authLink = "cursor-pointer bg-transparent p-0 font-bold text-accent-soft-text hover:underline";
 
@@ -90,7 +90,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <Logo className="relative z-1" />
 
         <div className="relative z-1 my-auto flex max-w-[480px] flex-col gap-4.5">
-          <h1 className="font-display text-[44px] leading-[1.05] font-bold tracking-[-0.035em] text-balance text-text">
+          <h1 className="font-display text-[46px] leading-[1.04] font-semibold tracking-[-0.04em] text-balance text-text">
             Seu dinheiro inteiro, num lugar só.
           </h1>
           <p className="max-w-[400px] text-[15px] leading-relaxed text-muted">
@@ -104,7 +104,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </aside>
 
       <main className="relative flex flex-col items-center justify-center bg-bg px-7 py-10 transition-colors duration-400">
-        <div className="flex w-full max-w-[410px] flex-col gap-5.5 motion-safe:animate-fade">{children}</div>
+        <div className="flex w-full max-w-[410px] flex-col gap-5.5 motion-safe:animate-fade">
+          <Logo className="min-[941px]:hidden" />
+          {children}
+        </div>
         <nav className="mt-10 flex gap-4 text-xs text-faint">
           <Link href="/termos" className="hover:text-text hover:underline">
             Termos de uso
@@ -121,7 +124,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
 export function AuthHeading({ title, subtitle }: { title: string; subtitle: ReactNode }) {
   return (
     <div>
-      <h1 className="font-display text-[28px] font-bold tracking-[-0.03em] text-text">{title}</h1>
+      <h1 className="font-display text-[30px] font-semibold tracking-[-0.035em] text-text">{title}</h1>
       <div className="mt-1.5 text-sm leading-normal text-muted">{subtitle}</div>
     </div>
   );

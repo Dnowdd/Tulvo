@@ -16,7 +16,7 @@ export function DemoButton() {
       <button
         type="submit"
         disabled={pending}
-        className="flex h-11.5 w-full cursor-pointer items-center justify-center gap-2 rounded-field border border-border bg-surface text-[14px] font-semibold text-text transition hover:border-border-strong hover:bg-surface-hover disabled:cursor-default disabled:opacity-70"
+        className="flex h-11.5 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-surface text-[14px] font-semibold text-text ring-1 ring-border transition hover:bg-surface-2 active:scale-[0.98] disabled:cursor-default disabled:opacity-70"
       >
         {pending && <Spinner />}
         {pending ? "Abrindo a demonstração…" : "Explorar com dados de exemplo"}

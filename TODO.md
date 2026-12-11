@@ -33,7 +33,7 @@ Lista viva do relançamento. Cada item vira um commit quando fica pronto.
 - [ ] Calculadoras
 - [ ] Relatórios
 - [ ] Minha conta
-- [ ] Login e cadastro
+- [x] Login e cadastro
 
 ## Empresas (logos nos lançamentos)
 

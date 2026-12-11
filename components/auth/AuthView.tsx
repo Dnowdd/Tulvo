@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -167,7 +168,7 @@ export function AuthView({
         <MailNotice email={sent.email}>
           <button
             type="button"
-            className="mt-1 inline-flex cursor-pointer items-center gap-2 rounded-field border border-border bg-surface px-4 py-2.25 text-[13px] font-semibold text-text transition hover:border-border-strong hover:bg-surface-hover disabled:cursor-default disabled:opacity-60"
+            className="mt-1 inline-flex cursor-pointer items-center gap-2 rounded-full border border-border bg-surface px-4 py-2.25 text-[13px] font-semibold text-text transition hover:border-border-strong hover:bg-surface-hover disabled:cursor-default disabled:opacity-60"
             onClick={resend}
             disabled={pending || resent}
           >
@@ -192,19 +193,26 @@ export function AuthView({
       <AuthHeading title={text.title} subtitle={text.subtitle} />
 
       {mode !== "forgot" && (
-        <div className="grid grid-cols-2 gap-1 rounded-field border border-border bg-surface-2 p-1" role="tablist">
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-surface-2 p-1" role="tablist">
           {(["login", "signup"] as const).map((item) => (
             <button
               key={item}
               type="button"
               role="tab"
               aria-selected={mode === item}
-              className={`h-9.5 cursor-pointer rounded-[calc(var(--radius-sm)-4px)] text-[13.5px] font-semibold transition ${
-                mode === item ? "bg-surface text-text shadow-card" : "bg-transparent text-muted hover:text-text"
+              className={`relative h-10 cursor-pointer rounded-full text-[13.5px] font-semibold transition-colors ${
+                mode === item ? "text-text" : "text-muted hover:text-text"
               }`}
               onClick={() => switchMode(item)}
             >
-              {item === "login" ? "Entrar" : "Criar conta"}
+              {mode === item && (
+                <motion.span
+                  layoutId="auth-tab"
+                  className="absolute inset-0 rounded-full bg-surface shadow-[0_1px_3px_rgba(16,18,30,0.12)]"
+                  transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                />
+              )}
+              <span className="relative">{item === "login" ? "Entrar" : "Criar conta"}</span>
             </button>
           ))}
         </div>
