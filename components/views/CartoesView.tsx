@@ -68,13 +68,13 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
         {cards.length > 0 && (
           <div className={statGrid}>
             <Stat label="Fatura atual" span={4} foot="Soma das faturas abertas">
-              <Money value={totalOpen} size={27} weight={700} display dimOpacity={0.45} />
+              <Money value={totalOpen} size={30} weight={450} display dimOpacity={0.45} />
             </Stat>
             <Stat label="Limite disponível" span={4} foot={`de ${fmt0(totalLimit)} no total`}>
-              <Money value={available} size={27} weight={700} display dimOpacity={0.45} color="var(--pos)" />
+              <Money value={available} size={30} weight={450} display dimOpacity={0.45} color="var(--pos)" />
             </Stat>
             <Stat label="Uso do limite" span={4} foot="Recomendado abaixo de 30%">
-              <span className={`${num} text-[27px] font-bold text-text`}>
+              <span className={`${num} font-display text-[30px] font-[450] tracking-[-0.03em] text-text`}>
                 {totalLimit > 0 ? Math.round((totalOpen / totalLimit) * 100) : 0}%
               </span>
             </Stat>

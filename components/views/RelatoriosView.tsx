@@ -79,13 +79,15 @@ export function RelatoriosView({ data, period }: RelatoriosViewProps) {
 
       <div className={statGrid}>
         <Stat label="Receita média / mês" span={4}>
-          <Money value={data.avgIncome} size={25} weight={700} display dimOpacity={0.45} color="var(--pos)" />
+          <Money value={data.avgIncome} size={30} weight={450} display dimOpacity={0.45} color="var(--pos)" />
         </Stat>
         <Stat label="Despesa média / mês" span={4}>
-          <Money value={data.avgExpense} size={25} weight={700} display dimOpacity={0.45} color="var(--neg)" />
+          <Money value={data.avgExpense} size={30} weight={450} display dimOpacity={0.45} color="var(--neg)" />
         </Stat>
         <Stat label="Taxa de poupança" span={4} foot="Quanto da renda você guarda">
-          <span className={`${num} text-[25px] font-bold text-accent-soft-text`}>{data.saveRate.toFixed(0)}%</span>
+          <span className={`${num} font-display text-[30px] font-[450] tracking-[-0.03em] text-accent-soft-text`}>
+            {data.saveRate.toFixed(0)}%
+          </span>
         </Stat>
       </div>
 
@@ -95,11 +97,11 @@ export function RelatoriosView({ data, period }: RelatoriosViewProps) {
             <span className={label}>Fluxo de caixa</span>
             <div className="flex gap-4">
               <span className="inline-flex items-center gap-1.75 text-[12.5px] text-muted">
-                <span className="size-2.5 rounded-[3px] bg-pos" />
+                <span className="size-2.5 rounded-full bg-accent" />
                 Receitas
               </span>
               <span className="inline-flex items-center gap-1.75 text-[12.5px] text-muted">
-                <span className="size-2.5 rounded-[3px] bg-neg" />
+                <span className="size-2.5 rounded-full bg-ink" />
                 Despesas
               </span>
             </div>
@@ -131,7 +133,7 @@ export function RelatoriosView({ data, period }: RelatoriosViewProps) {
                         {delta != null && Math.abs(delta) >= 0.5 && <Delta pct={delta} soft={false} invertColor />}
                       </span>
                     </div>
-                    <Bar pct={(c.value / catMax) * 100} color={`var(--donut-${i})`} height={5} />
+                    <Bar pct={(c.value / catMax) * 100} color={`var(--donut-${i})`} height={8} hatch />
                   </div>
                 );
               })}

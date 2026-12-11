@@ -39,10 +39,10 @@ export function ContasView({ accounts, delta30d }: ContasViewProps) {
 
         <div className={statGrid}>
           <Stat label="Saldo total" span={4}>
-            <Money value={total} size={27} weight={700} display dimOpacity={0.45} />
+            <Money value={total} size={30} weight={450} display dimOpacity={0.45} />
           </Stat>
           <Stat label="Em reserva / poupança" span={4} foot="Soma das contas poupança">
-            <Money value={reserva} size={27} weight={700} display dimOpacity={0.45} />
+            <Money value={reserva} size={30} weight={450} display dimOpacity={0.45} />
           </Stat>
           <Stat label="Variação 30 dias" span={4} foot="Entradas − saídas no período">
             <Money

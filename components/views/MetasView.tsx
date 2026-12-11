@@ -62,17 +62,19 @@ export function MetasView({ data, cofrinhos }: MetasViewProps) {
           <>
             <div className={statGrid}>
               <Stat label="Total guardado" span={4}>
-                <Money value={totalCurrent} size={25} weight={700} display dimOpacity={0.45} />
+                <Money value={totalCurrent} size={30} weight={450} display dimOpacity={0.45} />
               </Stat>
               <Stat label="Total dos objetivos" span={4}>
-                <Money value={totalTarget} size={25} weight={700} display dimOpacity={0.45} color="var(--muted)" />
+                <Money value={totalTarget} size={30} weight={450} display dimOpacity={0.45} color="var(--muted)" />
               </Stat>
               <Stat
                 label="Progresso médio"
                 span={4}
                 foot={`${goals.length} ${goals.length === 1 ? "meta ativa" : "metas ativas"}`}
               >
-                <span className={`${num} text-[25px] font-bold text-accent-soft-text`}>{avgPct.toFixed(0)}%</span>
+                <span className={`${num} font-display text-[30px] font-[450] tracking-[-0.03em] text-accent-soft-text`}>
+                  {avgPct.toFixed(0)}%
+                </span>
               </Stat>
             </div>
 

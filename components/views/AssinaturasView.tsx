@@ -112,19 +112,19 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
         <>
           <div className={statGrid}>
             <Stat label="Custo mensal" foot="Média por mês, preço normal">
-              <Money value={data.monthly} size={25} weight={700} display dimOpacity={0.45} />
+              <Money value={data.monthly} size={30} weight={450} display dimOpacity={0.45} />
             </Stat>
             <Stat label="Custo anual" foot="Projeção de 12 meses">
-              <Money value={data.yearly} size={25} weight={700} display dimOpacity={0.45} />
+              <Money value={data.yearly} size={30} weight={450} display dimOpacity={0.45} />
             </Stat>
             <Stat
               label="Próximos 30 dias"
               foot={data.next30Count === 1 ? "1 cobrança prevista" : `${data.next30Count} cobranças previstas`}
             >
-              <Money value={data.next30} size={25} weight={700} display dimOpacity={0.45} />
+              <Money value={data.next30} size={30} weight={450} display dimOpacity={0.45} />
             </Stat>
             <Stat label={`Pago em ${year}`} foot="Cobranças registradas">
-              <Money value={data.paidThisYear} size={25} weight={700} display dimOpacity={0.45} />
+              <Money value={data.paidThisYear} size={30} weight={450} display dimOpacity={0.45} />
             </Stat>
           </div>
 

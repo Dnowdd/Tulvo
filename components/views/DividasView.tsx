@@ -64,10 +64,10 @@ export function DividasView({ data, accounts }: DividasViewProps) {
         <>
           <div className={statGrid}>
             <Stat label="A receber" span={4} foot="Pendentes a seu favor">
-              <Money value={toReceive} size={25} weight={700} display dimOpacity={0.45} color="var(--pos)" />
+              <Money value={toReceive} size={30} weight={450} display dimOpacity={0.45} color="var(--pos)" />
             </Stat>
             <Stat label="A pagar" span={4} foot="Pendentes que você deve">
-              <Money value={toPay} size={25} weight={700} display dimOpacity={0.45} color="var(--neg)" />
+              <Money value={toPay} size={30} weight={450} display dimOpacity={0.45} color="var(--neg)" />
             </Stat>
             <Stat label="Saldo líquido" span={4} foot="A receber − a pagar">
               <Money

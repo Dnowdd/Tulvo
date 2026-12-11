@@ -44,7 +44,7 @@ export function BoxIcon({ name, size = 18, sw = 1.7 }: BoxIconProps) {
   };
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" className="block shrink-0">
-      {icons[name]}
+      {icons[name] ?? icons.coin}
     </svg>
   );
 }

@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Financiamento } from "@/components/calculators/Financiamento";
 import { JurosCompostos } from "@/components/calculators/JurosCompostos";
 import { ReservaIdeal } from "@/components/calculators/ReservaIdeal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Segmented } from "@/components/ui/Segmented";
 import type { SavedSimulationDTO } from "@/lib/simulations";
 import { page } from "@/lib/ui";
 
@@ -24,21 +26,26 @@ export function CalculadorasView({ emergencyReserve, simulations }: Calculadoras
   const active = tools.find((t) => t.name === tab) || tools[0];
   return (
     <div className={page}>
-      <PageHeader title="Calculadoras" sub="Simuladores e projeções financeiras — teste cenários antes de decidir" />
-      <div className="flex gap-0.5 border-b border-border">
-        {tools.map(({ name }) => (
-          <button
-            key={name}
-            className={`-mb-px cursor-pointer border-b-2 px-3.75 py-2.5 text-[13.5px] font-semibold transition-colors ${
-              tab === name ? "border-accent text-accent-soft-text" : "border-transparent text-muted hover:text-text"
-            }`}
-            onClick={() => setTab(name)}
-          >
-            {name}
-          </button>
-        ))}
+      <PageHeader title="Calculadoras" sub="Simule cenários antes de decidir" />
+      <div className="flex">
+        <Segmented
+          size="md"
+          value={tab}
+          options={tools.map((t) => ({ value: t.name, label: t.name }))}
+          onChange={setTab}
+        />
       </div>
-      <div key={tab}>{active.render()}</div>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={tab}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {active.render()}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

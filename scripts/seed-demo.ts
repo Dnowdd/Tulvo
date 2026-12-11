@@ -301,7 +301,7 @@ async function main() {
       userId,
       name: "Japão 2027",
       target: 25000,
-      icon: "target",
+      icon: "plane",
       hue: 350,
       balance: 11350,
       goalId: trip.id,

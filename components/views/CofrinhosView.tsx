@@ -12,11 +12,12 @@ import { HelpTip } from "@/components/ui/HelpTip";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Stat } from "@/components/ui/Stat";
 import { hueColor, hueSoft } from "@/lib/colors";
 import type { CofrinhoDTO, CofrinhosData } from "@/lib/cofrinho-types";
 import { fmt0 } from "@/lib/format";
 import type { AccountOption } from "@/lib/transactions";
-import { card, emptyIc, page } from "@/lib/ui";
+import { card, emptyIc, page, statGrid } from "@/lib/ui";
 
 type ModalState =
   | { type: "new" }
@@ -60,37 +61,35 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
           </section>
         ) : (
           <>
-            <div className="grid grid-cols-2 items-center gap-x-4 gap-y-3 rounded-xl border border-border bg-surface px-4 py-3 sm:grid-cols-3">
-              <div className="flex flex-col gap-0">
-                <p className="text-xs text-muted">Total reservado</p>
-                <div className="flex items-center gap-4">
-                  <Money value={grossTotal} size={21} weight={700} />
-                  {grossTotal > total && (
-                    <p className="flex items-center gap-1 text-[11px] text-faint">
-                      Líquido <Money value={total} size={11} weight={600} color="var(--muted)" />
-                    </p>
-                  )}
-                </div>
-              </div>
-              <div className="sm:border-l sm:border-border sm:pl-4">
-                <p className="mb-1 text-xs text-muted">Rendimentos registrados</p>
-                <Money value={recordedYield} size={21} weight={700} color="var(--pos)" />
-              </div>
-              <div className="col-span-2 flex items-center gap-2 text-xs text-muted sm:col-span-1 sm:block sm:border-l sm:border-border sm:pl-4">
-                <p className="sm:mb-1">Cofrinhos ativos</p>
-                <span className="font-semibold text-text sm:text-[21px]">{cofrinhos.length}</span>
-              </div>
+            <div className={statGrid}>
+              <Stat
+                label="Total reservado"
+                span={4}
+                foot={grossTotal > total ? undefined : "Somando todos os cofrinhos"}
+              >
+                <Money value={grossTotal} size={30} weight={450} display />
+                {grossTotal > total && (
+                  <span className="flex items-center gap-1 text-[12px] text-faint">
+                    líquido <Money value={total} size={12} weight={600} color="var(--muted)" />
+                  </span>
+                )}
+              </Stat>
+              <Stat label="Rendimentos registrados" span={4} foot="Desde a criação de cada cofrinho">
+                <Money value={recordedYield} size={30} weight={450} display color="var(--pos)" />
+              </Stat>
+              <Stat label="Cofrinhos ativos" span={4} foot="Reservas com saldo ou meta">
+                <span className="font-display text-[30px] font-[450] tracking-[-0.03em] text-text tabular-nums">
+                  {cofrinhos.length}
+                </span>
+              </Stat>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-(--gap) md:grid-cols-2 xl:grid-cols-3">
               {cofrinhos.map((cofrinho) => (
-                <section
-                  className="flex min-w-0 flex-col rounded-card border border-border bg-surface p-4 shadow-card"
-                  key={cofrinho.id}
-                >
+                <section className={`${card} transition-transform hover:-translate-y-0.5`} key={cofrinho.id}>
                   <div className="flex items-center gap-2.5">
                     <div
-                      className="flex size-9 shrink-0 items-center justify-center rounded-xl"
+                      className="flex size-10 shrink-0 items-center justify-center rounded-full"
                       style={{
                         background: hueSoft(cofrinho.hue),
                         color: hueColor(cofrinho.hue),
@@ -129,7 +128,7 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
                           atualize em “Ajustar saldo”.
                         </HelpTip>
                       </span>
-                      <Money value={cofrinho.balance} size={23} weight={700} display />
+                      <Money value={cofrinho.balance} size={28} weight={450} display />
                     </div>
                     <div className="flex flex-col items-end gap-0.5 pb-0.5 text-[11px]">
                       {cofrinho.grossBalance > cofrinho.balance && (

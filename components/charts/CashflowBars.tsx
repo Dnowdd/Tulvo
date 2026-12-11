@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "motion/react";
 import { fmt0 } from "@/lib/format";
 import type { MonthFlow } from "@/lib/report-types";
 
@@ -32,7 +33,7 @@ export function CashflowBars({ data }: CashflowBarsProps) {
           style={{ height: H }}
         >
           {ticks.map((t) => (
-            <span key={t} className="block h-px w-full bg-border" />
+            <span key={t} className="block h-px w-full border-t border-dashed border-border" />
           ))}
         </div>
         <div className="relative flex items-end">
@@ -50,17 +51,21 @@ export function CashflowBars({ data }: CashflowBarsProps) {
                 onBlur={() => setActive(null)}
               >
                 <span
-                  className={`absolute inset-x-0.5 top-0 rounded-field bg-surface-hover transition-opacity ${on ? "opacity-100" : "opacity-0"}`}
+                  className={`absolute inset-x-0.5 top-0 rounded-[16px] bg-hatch transition-opacity ${on ? "opacity-100" : "opacity-0"}`}
                   style={{ height: H }}
                 />
-                <span className="relative flex items-end gap-1" style={{ height: H }}>
-                  <span
-                    className="w-3 rounded-t-[4px] bg-pos transition-[height] duration-600 ease-[cubic-bezier(0.3,0.8,0.3,1)] sm:w-4"
-                    style={{ height: `${(d.income / max) * 100}%` }}
+                <span className="relative flex items-end gap-1.5" style={{ height: H }}>
+                  <motion.span
+                    className="w-3.5 rounded-full bg-accent sm:w-5"
+                    initial={{ height: 0 }}
+                    animate={{ height: `${(d.income / max) * 100}%` }}
+                    transition={{ duration: 0.8, delay: 0.1 + i * 0.06, ease: [0.22, 1, 0.36, 1] }}
                   />
-                  <span
-                    className="w-3 rounded-t-[4px] bg-neg opacity-85 transition-[height] duration-600 ease-[cubic-bezier(0.3,0.8,0.3,1)] sm:w-4"
-                    style={{ height: `${(d.expense / max) * 100}%` }}
+                  <motion.span
+                    className="w-3.5 rounded-full bg-ink sm:w-5"
+                    initial={{ height: 0 }}
+                    animate={{ height: `${(d.expense / max) * 100}%` }}
+                    transition={{ duration: 0.8, delay: 0.16 + i * 0.06, ease: [0.22, 1, 0.36, 1] }}
                   />
                 </span>
                 <span className="relative flex flex-col items-center leading-tight">
@@ -73,16 +78,16 @@ export function CashflowBars({ data }: CashflowBarsProps) {
                 {on && (
                   <span
                     role="tooltip"
-                    className={`absolute top-2 z-10 w-44 rounded-field border border-border bg-surface p-3 text-left shadow-popover motion-safe:animate-pop ${
+                    className={`absolute top-2 z-10 w-44 rounded-[18px] bg-surface p-3.5 text-left shadow-popover ring-1 ring-border/70 motion-safe:animate-pop ${
                       i >= data.length / 2 ? "right-full mr-1" : "left-full ml-1"
                     }`}
                   >
                     <span className="mb-1.5 block text-[13px] font-bold text-text">{d.m}</span>
                     <span className="flex justify-between text-[12.5px] text-muted">
-                      Receitas <b className="font-semibold text-pos tabular-nums">{fmt0(d.income)}</b>
+                      Receitas <b className="font-semibold text-accent-soft-text tabular-nums">{fmt0(d.income)}</b>
                     </span>
                     <span className="flex justify-between text-[12.5px] text-muted">
-                      Despesas <b className="font-semibold text-neg tabular-nums">{fmt0(d.expense)}</b>
+                      Despesas <b className="font-semibold text-text tabular-nums">{fmt0(d.expense)}</b>
                     </span>
                     <span className="mt-1.5 flex justify-between border-t border-border pt-1.5 text-[12.5px] text-muted">
                       Saldo{" "}

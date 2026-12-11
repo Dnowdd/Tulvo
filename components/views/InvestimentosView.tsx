@@ -78,10 +78,10 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
           <>
             <div className={statGrid}>
               <Stat label="Patrimônio investido" span={3}>
-                <Money value={portfolio.total} size={25} weight={700} display dimOpacity={0.45} />
+                <Money value={portfolio.total} size={30} weight={450} display dimOpacity={0.45} />
               </Stat>
               <Stat label="Total aplicado" span={3} foot="Capital aportado">
-                <Money value={portfolio.invested} size={25} weight={700} display dimOpacity={0.45} />
+                <Money value={portfolio.invested} size={30} weight={450} display dimOpacity={0.45} />
               </Stat>
               <Stat label="Rentabilidade" span={3} foot="Desde o início">
                 <Money
@@ -95,7 +95,9 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
                 <Delta pct={portfolio.profitPct} />
               </Stat>
               <Stat label="No mês" span={3} foot="Variação no mês">
-                <span className={`${num} text-[25px] font-bold ${portfolio.monthPct >= 0 ? "text-pos" : "text-neg"}`}>
+                <span
+                  className={`${num} font-display text-[30px] font-[450] tracking-[-0.03em] ${portfolio.monthPct >= 0 ? "text-pos" : "text-neg"}`}
+                >
                   {pct(portfolio.monthPct)}
                 </span>
               </Stat>
