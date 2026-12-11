@@ -44,12 +44,6 @@ export const auth = betterAuth({
       enabled: true,
     },
   },
-  session: {
-    cookieCache: {
-      enabled: true,
-      maxAge: 5 * 60,
-    },
-  },
   rateLimit: {
     enabled: process.env.NODE_ENV === "production" || process.env.AUTH_RATE_LIMIT === "on",
     storage: "database",

@@ -18,10 +18,6 @@ export default function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (isGuestRoute && sessionCookie) {
-    return NextResponse.redirect(new URL("/", request.nextUrl));
-  }
-
   return NextResponse.next();
 }
 
