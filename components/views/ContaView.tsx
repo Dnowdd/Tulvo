@@ -3,12 +3,14 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AiSettingsForm } from "@/components/ai/AiSettingsForm";
+import { PluggySettingsForm } from "@/components/pluggy/PluggySettingsForm";
 import { translateAuthError } from "@/components/auth/AuthView";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { AiStatus } from "@/lib/ai/models";
+import type { PluggyStatus } from "@/lib/pluggy/config";
 import { authClient } from "@/lib/auth-client";
 import { btn, btnAccent, card, field, fieldLabel, inputWrap, page } from "@/lib/ui";
 
@@ -254,12 +256,14 @@ export function ContaView({
   email,
   createdAt,
   ai,
+  pluggy,
   demo = false,
 }: {
   name: string;
   email: string;
   createdAt: string;
   ai: AiStatus;
+  pluggy: PluggyStatus;
   demo?: boolean;
 }) {
   const [deleting, setDeleting] = useState(false);
@@ -295,6 +299,15 @@ export function ContaView({
           >
             <AiSettingsForm status={ai} />
           </Section>
+
+          {pluggy.enabled && (
+            <Section
+              title="Meu Pluggy"
+              description="Puxe os lançamentos dos seus bancos pelo Open Finance, sem baixar CSV. Só para uso pessoal."
+            >
+              <PluggySettingsForm status={pluggy} />
+            </Section>
+          )}
         </>
       )}
 

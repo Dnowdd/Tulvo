@@ -16,6 +16,8 @@ import {
 import { btn, btnAccent, iconBtn } from "@/lib/ui";
 import { ImportError, ImportField, ImportFile, ImportSelect } from "./ImportFields";
 import { ImportMapping } from "./ImportMapping";
+import { PluggySource } from "./PluggySource";
+import type { PluggyMode } from "@/lib/pluggy/config";
 import {
   initialChoices,
   pendingReviews,
@@ -39,6 +41,7 @@ interface Props {
   categories: ImportCategory[];
   initialAccountId?: string;
   ai?: boolean;
+  pluggy?: PluggyMode;
   onClose: () => void;
 }
 
@@ -46,7 +49,14 @@ type SelectedFile = { file: File; bytes: Uint8Array; inspection: CsvInspection }
 
 const unknownHeader: CsvInspection = { delimiter: ",", headerRow: 1, headers: [], mapping: {}, profile: "custom" };
 
-export function StatementImport({ accounts, categories, initialAccountId, ai = false, onClose }: Props) {
+export function StatementImport({
+  accounts,
+  categories,
+  initialAccountId,
+  ai = false,
+  pluggy = "off",
+  onClose,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -55,6 +65,7 @@ export function StatementImport({ accounts, categories, initialAccountId, ai = f
   const [discard, setDiscard] = useState(false);
   const [accountId, setAccountId] = useState(initialAccountId ?? (accounts.length === 1 ? accounts[0].id : ""));
   const [selected, setSelected] = useState<SelectedFile | null>(null);
+  const [source, setSource] = useState<"file" | "pluggy">(pluggy === "ready" ? "pluggy" : "file");
   const [options, setOptions] = useState<CsvOptions>({});
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [choices, setChoices] = useState<Record<number, ReviewChoice>>({});
@@ -391,9 +402,11 @@ export function StatementImport({ accounts, categories, initialAccountId, ai = f
           ) : accounts.length ? (
             <form id="statement-file" onSubmit={buildPreview} className="grid gap-5">
               <p className="text-base leading-relaxed text-muted">
-                Escolha a conta e o arquivo que você baixou do banco. Você vai conferir os lançamentos antes de salvar.
+                {source === "pluggy"
+                  ? "Escolha a conta do app e o período. Os lançamentos vêm do seu banco pelo Meu Pluggy, e você confere tudo antes de salvar."
+                  : "Escolha a conta e o arquivo que você baixou do banco. Você vai conferir os lançamentos antes de salvar."}
               </p>
-              <ImportField label="Conta do extrato">
+              <ImportField label={source === "pluggy" ? "Salvar na conta" : "Conta do extrato"}>
                 <ImportSelect
                   value={accountId}
                   onValueChange={(value) => {
@@ -406,8 +419,43 @@ export function StatementImport({ accounts, categories, initialAccountId, ai = f
                   options={accounts.map(({ id, name, bank }) => ({ value: id, label: `${name} · ${bank}` }))}
                 />
               </ImportField>
-              <ImportFile file={selected?.file ?? null} onPick={pickFile} disabled={pending} />
-              {selected && (
+              {pluggy !== "off" && (
+                <div
+                  role="tablist"
+                  aria-label="Origem dos lançamentos"
+                  className="grid grid-cols-2 gap-1 rounded-field border border-border bg-surface-2 p-1"
+                >
+                  {(["pluggy", "file"] as const).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      role="tab"
+                      aria-selected={source === item}
+                      disabled={pending}
+                      className={`h-9.5 cursor-pointer rounded-[calc(var(--radius-sm)-4px)] text-[13.5px] font-semibold transition ${
+                        source === item
+                          ? "bg-surface text-text shadow-card"
+                          : "bg-transparent text-muted hover:text-text"
+                      }`}
+                      onClick={() => {
+                        setSource(item);
+                        setSelected(null);
+                        setPreview(null);
+                        setOptions({});
+                        setError(null);
+                      }}
+                    >
+                      {item === "pluggy" ? "Meu Pluggy" : "Arquivo CSV"}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {source === "pluggy" && pluggy !== "off" ? (
+                <PluggySource ready={pluggy === "ready"} disabled={pending} onFetched={pickFile} />
+              ) : (
+                <ImportFile file={selected?.file ?? null} onPick={pickFile} disabled={pending} />
+              )}
+              {selected && source === "file" && (
                 <div className="grid gap-3">
                   {!!selected.inspection.headers.length && (
                     <p className="text-sm text-muted">

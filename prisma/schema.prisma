@@ -37,6 +37,7 @@ model User {
   subscriptions       Subscription[]
   subscriptionCharges SubscriptionCharge[]
   aiSettings          AiSettings?
+  pluggySettings      PluggySettings?
 
   @@unique([email])
   @@map("user")
@@ -475,4 +476,15 @@ model AiSettings {
   updatedAt       DateTime @updatedAt
 
   @@map("ai_settings")
+}
+
+model PluggySettings {
+  userId                String   @id
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId              String
+  clientSecretEncrypted String
+  itemIds               String[]
+  updatedAt             DateTime @updatedAt
+
+  @@map("pluggy_settings")
 }

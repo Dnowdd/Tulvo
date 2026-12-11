@@ -26,6 +26,7 @@ import type {
   StatementStats,
 } from "@/lib/transactions";
 import { btn, card, page, searchInput } from "@/lib/ui";
+import type { PluggyMode } from "@/lib/pluggy/config";
 
 const StatementImport = dynamic(() =>
   import("@/components/extrato/import/StatementImport").then((module) => module.StatementImport),
@@ -62,6 +63,7 @@ interface ExtratoViewProps {
   cofrinhos?: CofrinhoOption[];
   filters: StatementFilters;
   ai?: boolean;
+  pluggy?: PluggyMode;
 }
 
 type FormState = { mode: "new"; date?: string } | { mode: "edit" | "duplicate"; entry: EditableEntry };
@@ -111,6 +113,7 @@ export function ExtratoView({ openImport = false, ...props }: ExtratoViewProps) 
           categories={props.categories}
           initialAccountId={props.filters.accountId}
           ai={props.ai}
+          pluggy={props.pluggy}
           onClose={closeImport}
         />
       )}
