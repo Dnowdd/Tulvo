@@ -34,7 +34,7 @@ export function SimulationBar({ kind, params, saved, onLoad }: SimulationBarProp
   return (
     <div className="mt-5 border-t border-border pt-4">
       <div className="mb-2.5 flex items-center justify-between">
-        <span className="text-[11.5px] font-semibold tracking-[0.03em] text-faint uppercase">Simulações salvas</span>
+        <span className="text-[12.5px] font-semibold text-faint">Simulações salvas</span>
         <button
           className="flex cursor-pointer items-center gap-1.5 rounded-[16px] bg-accent-soft px-2.75 py-1.5 text-[12px] font-semibold text-accent-soft-text transition hover:brightness-[0.97] active:scale-[0.97] disabled:opacity-60"
           onClick={handleSave}

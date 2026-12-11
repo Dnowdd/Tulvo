@@ -86,7 +86,7 @@ export function DividasView({ data, accounts }: DividasViewProps) {
               {pending.map((debt) => {
                 const receiving = debt.kind === "A_RECEBER";
                 return (
-                  <section className={`${card} col-span-6`} key={debt.id}>
+                  <section className={`${card} col-span-12 md:col-span-6`} key={debt.id}>
                     <div className="flex items-start gap-3">
                       <div className="min-w-0 flex-1">
                         <span className={`${tag} ${receiving ? "bg-pos-soft text-pos" : "bg-neg-soft text-neg"}`}>
@@ -146,7 +146,7 @@ export function DividasView({ data, accounts }: DividasViewProps) {
 
           {settled.length > 0 && (
             <section className={`${card} col-span-12`}>
-              <div className="mb-1 text-[11.5px] font-semibold tracking-[0.03em] text-faint uppercase">Liquidadas</div>
+              <div className="mb-1 text-[12.5px] font-semibold text-faint">Liquidadas</div>
               {settled.map((debt) => {
                 const receiving = debt.kind === "A_RECEBER";
                 return (
@@ -164,7 +164,7 @@ export function DividasView({ data, accounts }: DividasViewProps) {
                     </div>
                     <Money value={debt.amount} size={13.5} weight={650} color="var(--muted)" />
                     <button
-                      className={`${num} ml-1 cursor-pointer rounded-full px-2.5 py-1 text-[12px] font-semibold text-faint opacity-0 transition group-hover:opacity-100 hover:bg-surface-hover hover:text-text`}
+                      className={`${num} ml-1 cursor-pointer rounded-full px-2.5 py-1 text-[12px] font-semibold text-faint opacity-0 transition group-hover:opacity-100 hover:bg-surface-hover hover:text-text focus-visible:opacity-100 [@media(hover:none)]:opacity-100`}
                       onClick={() => handleReopen(debt)}
                     >
                       Reabrir

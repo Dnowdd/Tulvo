@@ -31,7 +31,12 @@ export type IconName =
   | "tag"
   | "check"
   | "help"
-  | "repeat";
+  | "repeat"
+  | "dots"
+  | "sparkle"
+  | "plug"
+  | "send"
+  | "refresh";
 
 interface IconProps {
   name: IconName;
@@ -93,6 +98,36 @@ export function Icon({ name, size = 18, sw = 1.7 }: IconProps) {
     check: (
       <g {...p}>
         <path d="M4 10l4 4 8-8" />
+      </g>
+    ),
+    dots: (
+      <g {...p}>
+        <circle cx="4.5" cy="10" r="1.1" fill="currentColor" stroke="none" />
+        <circle cx="10" cy="10" r="1.1" fill="currentColor" stroke="none" />
+        <circle cx="15.5" cy="10" r="1.1" fill="currentColor" stroke="none" />
+      </g>
+    ),
+    sparkle: (
+      <g {...p}>
+        <path d="M9 2.5l1.6 4.4L15 8.5l-4.4 1.6L9 14.5l-1.6-4.4L3 8.5l4.4-1.6L9 2.5z" />
+        <path d="M15 13v4M13 15h4" />
+      </g>
+    ),
+    plug: (
+      <g {...p}>
+        <path d="M7 2.5V6M13 2.5V6M5 6h10v3a5 5 0 01-10 0V6zM10 14v3.5" />
+      </g>
+    ),
+    send: (
+      <g {...p}>
+        <path d="M3 10l14-6.5L12.5 17l-2.7-5.3L3 10z" />
+        <path d="M9.8 11.7L17 3.5" />
+      </g>
+    ),
+    refresh: (
+      <g {...p}>
+        <path d="M16.5 8.5A6.5 6.5 0 004.6 6M3.5 11.5A6.5 6.5 0 0015.4 14" />
+        <path d="M4.5 2.5V6h3.5M15.5 17.5V14H12" />
       </g>
     ),
     repeat: (

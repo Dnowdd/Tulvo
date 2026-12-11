@@ -11,12 +11,28 @@ import { ResumoMesCard } from "@/components/dashboard/ResumoMesCard";
 import { getDashboard } from "@/lib/dashboard";
 import { requireUser } from "@/lib/session";
 
+function todayLabel() {
+  const label = new Intl.DateTimeFormat("pt-BR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "America/Sao_Paulo",
+  }).format(new Date());
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 export default async function DashboardPage() {
   const user = await requireUser();
   const data = await getDashboard(user.id);
 
   return (
-    <div className="grid grid-cols-12 content-start gap-(--gap) p-7.5 motion-safe:animate-fade">
+    <div className="grid grid-cols-12 content-start gap-(--gap) p-4 motion-safe:animate-fade md:p-6 lg:p-7.5">
+      <header className="col-span-12 px-0.5 pt-1">
+        <h1 className="font-display text-[28px] font-bold tracking-[-0.02em] text-text">
+          Olá, {user.name.trim().split(/\s+/)[0]}
+        </h1>
+        <p className="mt-1 text-sm text-muted">{todayLabel()}</p>
+      </header>
       <OnboardingCard
         name={user.name}
         hasAccount={data.accounts.length > 0}

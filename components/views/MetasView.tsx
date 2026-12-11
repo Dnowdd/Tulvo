@@ -78,7 +78,7 @@ export function MetasView({ data, cofrinhos }: MetasViewProps) {
 
             <div className={statGrid}>
               {goals.map((goal) => (
-                <section className={`${card} col-span-4`} key={goal.id}>
+                <section className={`${card} col-span-12 md:col-span-6 xl:col-span-4`} key={goal.id}>
                   <div className="mb-4 flex items-center gap-3.5">
                     <div className="relative shrink-0">
                       <Ring pct={goal.pct} />
@@ -166,7 +166,7 @@ export function MetasView({ data, cofrinhos }: MetasViewProps) {
               ))}
 
               <button
-                className="col-span-4 flex min-h-37.5 cursor-pointer flex-col items-center justify-center gap-3 rounded-card border-[1.5px] border-dashed border-border-strong bg-transparent p-(--pad) transition hover:bg-surface-hover"
+                className="col-span-12 flex min-h-37.5 cursor-pointer flex-col items-center justify-center gap-3 rounded-card border-[1.5px] border-dashed border-border-strong bg-transparent p-(--pad) transition hover:bg-surface-hover md:col-span-6 xl:col-span-4"
                 onClick={() => setModal({ type: "new" })}
               >
                 <div className={emptyIc}>

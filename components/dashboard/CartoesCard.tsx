@@ -12,7 +12,7 @@ interface CartoesCardProps {
 
 export function CartoesCard({ cards }: CartoesCardProps) {
   return (
-    <section className={`${cardCls} col-span-4`}>
+    <section className={`${cardCls} col-span-12 md:col-span-6 xl:col-span-4`}>
       <CardLabel action="Gerenciar" href="/cartoes">
         Cartões de crédito
       </CardLabel>

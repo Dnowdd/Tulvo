@@ -10,7 +10,7 @@ interface ResultStatProps {
 export function ResultStat({ label, value, color = "var(--text)", big = false }: ResultStatProps) {
   return (
     <div>
-      <div className="mb-1.25 text-xs font-semibold tracking-[0.03em] text-faint uppercase">{label}</div>
+      <div className="mb-1.25 text-[12.5px] font-semibold text-faint">{label}</div>
       <Money value={value} size={big ? 30 : 18} weight={700} display dimOpacity={0.45} color={color} />
     </div>
   );

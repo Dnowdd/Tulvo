@@ -5,13 +5,13 @@ import Link from "next/link";
 import { AccountModal } from "@/components/contas/AccountModal";
 import { Sparkline } from "@/components/charts/Sparkline";
 import { AddBtn } from "@/components/ui/AddBtn";
+import { BankBadge } from "@/components/ui/BankBadge";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Stat } from "@/components/ui/Stat";
-import { ACCOUNT_TYPE_LABELS, bankInitials, type BankAccountDTO } from "@/lib/account-types";
+import { ACCOUNT_TYPE_LABELS, type BankAccountDTO } from "@/lib/account-types";
 import type { BankAccountWithSpark } from "@/lib/bank-accounts";
-import { hueColor, hueSoft } from "@/lib/colors";
 import { card, emptyIc, iconBtn, link, num, page, statGrid } from "@/lib/ui";
 
 interface ContasViewProps {
@@ -58,14 +58,9 @@ export function ContasView({ accounts, delta30d }: ContasViewProps) {
 
         <div className={statGrid}>
           {accounts.map((account) => (
-            <section className={`${card} col-span-6`} key={account.id}>
+            <section className={`${card} col-span-12 md:col-span-6`} key={account.id}>
               <div className="flex items-center gap-3.25">
-                <div
-                  className="flex size-10.5 shrink-0 items-center justify-center rounded-xl text-sm font-bold"
-                  style={{ background: hueSoft(account.hue), color: hueColor(account.hue) }}
-                >
-                  {bankInitials(account.bank)}
-                </div>
+                <BankBadge bank={account.bank} hue={account.hue} size={42} />
                 <div className="min-w-0 flex-1">
                   <div className="text-[15.5px] font-bold text-text">{account.name}</div>
                   <div className="text-[12.5px] text-muted">
@@ -83,9 +78,7 @@ export function ContasView({ accounts, delta30d }: ContasViewProps) {
 
               <div className="mt-5 mb-1.5 flex items-end justify-between gap-3">
                 <div>
-                  <div className="mb-1 text-[11.5px] font-semibold tracking-[0.03em] text-faint uppercase">
-                    Saldo disponível
-                  </div>
+                  <div className="mb-1 text-[12.5px] font-semibold text-faint">Saldo disponível</div>
                   <Money value={account.balance} size={26} weight={700} display dimOpacity={0.45} />
                 </div>
                 <Sparkline
@@ -114,7 +107,7 @@ export function ContasView({ accounts, delta30d }: ContasViewProps) {
           ))}
 
           <button
-            className="col-span-6 flex min-h-37.5 cursor-pointer flex-col items-center justify-center gap-3 rounded-card border-[1.5px] border-dashed border-border-strong bg-transparent p-(--pad) text-muted"
+            className="col-span-12 flex min-h-37.5 cursor-pointer flex-col items-center justify-center gap-3 rounded-card border-[1.5px] border-dashed border-border-strong bg-transparent p-(--pad) text-muted md:col-span-6"
             onClick={() => setModal({ open: true, account: null })}
           >
             <div className={emptyIc}>

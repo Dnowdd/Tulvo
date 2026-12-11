@@ -23,7 +23,7 @@ export function DistribuicaoCard({ categories }: DistribuicaoCardProps) {
   }
 
   return (
-    <section className={`${card} col-span-4`}>
+    <section className={`${card} col-span-12 xl:col-span-4`}>
       <CardLabel action="Categorias" href="/relatorios">
         Gastos por categoria
       </CardLabel>

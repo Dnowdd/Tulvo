@@ -85,7 +85,7 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
           const pct = card.creditLimit > 0 ? (card.openAmount / card.creditLimit) * 100 : 0;
           return (
             <section className={`${cardCls} col-span-12`} key={card.id}>
-              <div className="grid grid-cols-[300px_1fr] gap-7">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr] lg:gap-7">
                 <div
                   className="relative flex min-h-43 flex-col justify-between overflow-hidden rounded-2xl p-5 text-white shadow-card"
                   style={{
@@ -129,7 +129,7 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
                         <div className="mt-0.5 text-xs text-faint">fecha dia {card.closingDay}</div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2.25">
+                    <div className="flex flex-wrap items-center gap-2.25">
                       <button
                         className={`${iconBtn} size-8.5`}
                         onClick={() => setModal({ type: "card", card })}
@@ -175,13 +175,17 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
                         <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-text">
                           {expense.description}
                         </span>
-                        <span className="text-[12.5px] text-muted">{expense.categoryName ?? "Sem categoria"}</span>
-                        <span className={`${num} w-13 text-right text-[12.5px] text-faint`}>{expense.dayLabel}</span>
+                        <span className="hidden text-[12.5px] text-muted sm:inline">
+                          {expense.categoryName ?? "Sem categoria"}
+                        </span>
+                        <span className={`${num} hidden w-13 text-right text-[12.5px] text-faint sm:inline`}>
+                          {expense.dayLabel}
+                        </span>
                         <span className="w-24 text-right">
                           <Money value={-expense.amount} size={13.5} weight={650} />
                         </span>
                         <button
-                          className={`${iconBtn} size-7 opacity-0 transition-opacity group-hover:opacity-100 hover:text-neg`}
+                          className={`${iconBtn} size-7 opacity-0 transition-opacity group-hover:opacity-100 hover:text-neg focus-visible:opacity-100 [@media(hover:none)]:opacity-100`}
                           onClick={() => setExpenseToDelete({ id: expense.id, description: expense.description })}
                           title="Excluir gasto"
                         >

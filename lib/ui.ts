@@ -2,9 +2,9 @@
 
 export const num = "tabular-nums tracking-[-0.01em]";
 
-export const page = "flex flex-col gap-(--gap) p-7.5 motion-safe:animate-page";
+export const page = "flex flex-col gap-(--gap) p-4 md:p-6 lg:p-7.5 motion-safe:animate-page";
 
-export const statGrid = "grid grid-cols-12 gap-(--gap)";
+export const statGrid = "grid grid-cols-12 gap-3 md:gap-(--gap)";
 
 export const card =
   "flex min-w-0 flex-col rounded-card border border-border bg-surface p-(--pad) shadow-card transition-colors duration-400";
@@ -17,7 +17,7 @@ export const btnAccent = `${btnBase} border border-transparent bg-accent text-ac
 export const iconBtn =
   "relative flex size-10 cursor-pointer items-center justify-center rounded-field border border-border bg-surface text-muted transition hover:bg-surface-hover hover:text-text active:scale-[0.94]";
 
-export const label = "whitespace-nowrap text-xs font-semibold uppercase tracking-[0.04em] text-muted";
+export const label = "whitespace-nowrap text-[13.5px] font-semibold text-muted";
 
 export const link =
   "inline-flex cursor-pointer items-center gap-1 rounded-[7px] px-1.5 py-0.75 text-[13px] font-semibold text-accent-soft-text transition-colors hover:bg-accent-soft";

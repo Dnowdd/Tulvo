@@ -60,17 +60,17 @@ export function RelatoriosView({ data, period }: RelatoriosViewProps) {
   return (
     <div className={page}>
       <PageHeader title="Relatórios" sub={data.periodLabel}>
-        <span className={`flex items-center gap-2.5 transition-opacity ${pending ? "opacity-60" : ""}`}>
+        <span className={`flex flex-wrap items-center gap-2.5 transition-opacity ${pending ? "opacity-60" : ""}`}>
           <Select value={period} options={REPORT_PERIODS} onChange={handlePeriod} icon="bars" />
           <button className={btn} onClick={() => exportCsv(data, period)} disabled={!hasData}>
-            <Icon name="bars" size={16} />
+            <Icon name="arrow-down" size={16} />
             CSV
           </button>
           <button className={btn} onClick={handlePdf} disabled={!hasData || pdfBusy}>
             {pdfBusy ? (
               <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
             ) : (
-              <Icon name="bars" size={16} />
+              <Icon name="arrow-down" size={16} />
             )}
             PDF
           </button>
@@ -90,7 +90,7 @@ export function RelatoriosView({ data, period }: RelatoriosViewProps) {
       </div>
 
       <div className={statGrid}>
-        <section className={`${card} col-span-8`}>
+        <section className={`${card} col-span-12 lg:col-span-8`}>
           <div className="mb-4 flex items-center justify-between">
             <span className={label}>Fluxo de caixa</span>
             <div className="flex gap-4">
@@ -113,7 +113,7 @@ export function RelatoriosView({ data, period }: RelatoriosViewProps) {
           )}
         </section>
 
-        <section className={`${card} col-span-4`}>
+        <section className={`${card} col-span-12 lg:col-span-4`}>
           <CardLabel>Categorias vs mês anterior</CardLabel>
           {data.categories.length > 0 ? (
             <div className="flex flex-1 flex-col justify-center gap-3.25">

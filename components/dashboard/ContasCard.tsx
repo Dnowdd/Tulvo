@@ -2,7 +2,8 @@ import Link from "next/link";
 import { CardLabel } from "@/components/ui/CardLabel";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
-import { bankInitials, type BankAccountDTO } from "@/lib/account-types";
+import type { BankAccountDTO } from "@/lib/account-types";
+import { BankBadge } from "@/components/ui/BankBadge";
 import { card, row } from "@/lib/ui";
 
 interface ContasCardProps {
@@ -11,7 +12,7 @@ interface ContasCardProps {
 
 export function ContasCard({ accounts }: ContasCardProps) {
   return (
-    <section className={`${card} col-span-4`}>
+    <section className={`${card} col-span-12 md:col-span-6 xl:col-span-4`}>
       <CardLabel action="Ver todas" href="/contas">
         Contas
       </CardLabel>
@@ -23,9 +24,7 @@ export function ContasCard({ accounts }: ContasCardProps) {
         <div className="flex flex-1 flex-col gap-px">
           {accounts.map((account) => (
             <div className={row} key={account.id}>
-              <div className="flex size-8.5 flex-none items-center justify-center rounded-[9px] bg-accent-soft text-[11.5px] font-bold tracking-[0.02em] text-accent-soft-text">
-                {bankInitials(account.bank)}
-              </div>
+              <BankBadge bank={account.bank} hue={account.hue} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13.5px] font-semibold text-text">{account.name}</div>
                 <div className="text-xs text-faint">{account.bank}</div>

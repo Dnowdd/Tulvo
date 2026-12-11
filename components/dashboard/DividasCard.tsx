@@ -37,15 +37,15 @@ export function DividasCard({ debts }: DividasCardProps) {
       <div className="flex flex-wrap items-center gap-x-10 gap-y-5">
         <div className="flex gap-9">
           <div>
-            <div className="mb-1 text-[11.5px] font-semibold tracking-[0.03em] text-faint uppercase">A receber</div>
+            <div className="mb-1 text-[12.5px] font-semibold text-faint">A receber</div>
             <Money value={debts.toReceive} size={21} weight={700} display dimOpacity={0.45} color="var(--pos)" />
           </div>
           <div>
-            <div className="mb-1 text-[11.5px] font-semibold tracking-[0.03em] text-faint uppercase">A pagar</div>
+            <div className="mb-1 text-[12.5px] font-semibold text-faint">A pagar</div>
             <Money value={debts.toPay} size={21} weight={700} display dimOpacity={0.45} color="var(--neg)" />
           </div>
           <div>
-            <div className="mb-1 text-[11.5px] font-semibold tracking-[0.03em] text-faint uppercase">Saldo líquido</div>
+            <div className="mb-1 text-[12.5px] font-semibold text-faint">Saldo líquido</div>
             <Money
               value={debts.net}
               size={21}

@@ -20,7 +20,7 @@ export function Money({
   const neg = value < 0;
   return (
     <span
-      className={`font-ui whitespace-nowrap tabular-nums ${display ? "tracking-tight" : "tracking-[-0.01em]"}`}
+      className={`whitespace-nowrap tabular-nums ${display ? "font-display tracking-[-0.02em]" : "font-ui tracking-[-0.01em]"}`}
       style={{ fontWeight: weight, fontSize: size, color }}
     >
       {neg ? "−" : ""}

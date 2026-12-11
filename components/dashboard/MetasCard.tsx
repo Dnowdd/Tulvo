@@ -20,7 +20,7 @@ export function MetasCard({ goals, cofrinhos }: MetasCardProps) {
 
   if (!hasGoals && !hasCofrinhos) {
     return (
-      <section className={`${card} col-span-7`}>
+      <section className={`${card} col-span-12 lg:col-span-7`}>
         <CardLabel action="Nova meta" href="/metas">
           Metas &amp; cofrinhos
         </CardLabel>
@@ -40,7 +40,7 @@ export function MetasCard({ goals, cofrinhos }: MetasCardProps) {
   const top = goals.goals.slice(0, 3);
 
   return (
-    <section className={`${card} col-span-7`}>
+    <section className={`${card} col-span-12 lg:col-span-7`}>
       <CardLabel action="Nova meta" href="/metas">
         Metas &amp; cofrinhos
       </CardLabel>

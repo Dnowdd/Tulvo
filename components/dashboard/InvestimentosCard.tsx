@@ -14,7 +14,7 @@ interface InvestimentosCardProps {
 export function InvestimentosCard({ portfolio }: InvestimentosCardProps) {
   if (portfolio.holdings.length === 0) {
     return (
-      <section className={`${card} col-span-5`}>
+      <section className={`${card} col-span-12 lg:col-span-5`}>
         <CardLabel action="Carteira" href="/investimentos">
           Investimentos
         </CardLabel>
@@ -34,7 +34,7 @@ export function InvestimentosCard({ portfolio }: InvestimentosCardProps) {
   const top = portfolio.holdings.slice(0, 5);
 
   return (
-    <section className={`${card} col-span-5`}>
+    <section className={`${card} col-span-12 lg:col-span-5`}>
       <CardLabel action="Carteira" href="/investimentos">
         Investimentos
       </CardLabel>

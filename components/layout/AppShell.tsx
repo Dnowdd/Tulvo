@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { MobileNav } from "@/components/layout/MobileNav";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
 import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
@@ -27,11 +28,6 @@ function buildUser({ name, email }: { name: string; email: string }): SessionUse
   return { name, email, first, initials };
 }
 
-function dateLabel() {
-  const label = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
 export function AppShell({
   user,
   data,
@@ -46,11 +42,12 @@ export function AppShell({
     <div className="flex h-full min-h-0">
       <Sidebar user={sessionUser} />
       <div className="flex h-full min-w-0 flex-1 flex-col">
-        <TopBar user={sessionUser} dateLabel={dateLabel()} data={data} />
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [&::-webkit-scrollbar]:w-2.5 [&::-webkit-scrollbar-thumb]:rounded-lg [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-solid [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:bg-clip-padding [&::-webkit-scrollbar-thumb:hover]:bg-border-strong">
+        <TopBar user={sessionUser} data={data} />
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto max-md:pb-20 [&::-webkit-scrollbar]:w-2.5 [&::-webkit-scrollbar-thumb]:rounded-lg [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-solid [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:bg-clip-padding [&::-webkit-scrollbar-thumb:hover]:bg-border-strong">
           {children}
         </div>
       </div>
+      <MobileNav data={data} />
     </div>
   );
 }

@@ -137,7 +137,7 @@ export function OnboardingCard({
                 >
                   <Icon name={step.done ? "check" : step.icon} size={16} sw={step.done ? 2.2 : 1.8} />
                 </span>
-                <span className="text-xs font-bold tracking-[0.04em] text-faint uppercase">Passo {index + 1}</span>
+                <span className="text-xs font-bold text-faint">Passo {index + 1}</span>
               </div>
               <div className="flex-1">
                 <div className={`text-sm font-bold ${step.done ? "text-muted line-through" : "text-text"}`}>

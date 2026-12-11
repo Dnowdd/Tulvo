@@ -25,7 +25,8 @@ const periodOptions = (["30d", "12m", "tudo"] as const).map((value) => ({ value,
 const periodDays: Record<Period, number | null> = { "30d": 30, "12m": 365, tudo: null };
 
 const HEADERS = ["Ativo", "Valor atual", "Aplicado", "Dia", "Rentab."];
-const ihGrid = "grid grid-cols-[2fr_1.1fr_1.1fr_0.85fr_0.95fr] items-center gap-4";
+const ihGrid =
+  "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 md:grid-cols-[2fr_1.1fr_1.1fr_0.85fr_0.95fr] md:gap-4";
 
 type ModalState =
   { type: "new" } | { type: "edit"; holding: HoldingDTO } | { type: "actions"; holding: HoldingDTO } | null;
@@ -101,7 +102,7 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
             </div>
 
             <div className={statGrid}>
-              <section className={`${card} col-span-7`}>
+              <section className={`${card} col-span-12 lg:col-span-7`}>
                 <div className="mb-4 flex items-center justify-between">
                   <span className={label}>Evolução da carteira</span>
                   <Segmented value={period} options={periodOptions} onChange={setPeriod} />
@@ -123,7 +124,7 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
                 </div>
               </section>
 
-              <section className={`${card} col-span-5`}>
+              <section className={`${card} col-span-12 lg:col-span-5`}>
                 <CardLabel>Alocação por classe</CardLabel>
                 <div className="flex flex-1 items-center gap-5.5">
                   <div className="relative shrink-0">
@@ -156,11 +157,11 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
 
             <section className={`${card} col-span-12`}>
               <CardLabel>Meus ativos</CardLabel>
-              <div className={`${ihGrid} border-b border-border px-2 pb-2.5`}>
+              <div className={`${ihGrid} border-b border-border px-2 pb-2.5 max-md:hidden`}>
                 {HEADERS.map((header, i) => (
                   <span
                     key={header}
-                    className={`text-[11.5px] font-semibold tracking-[0.04em] text-faint uppercase ${i >= 1 ? "text-right" : "text-left"}`}
+                    className={`text-[12.5px] font-semibold text-faint ${i >= 1 ? "text-right" : "text-left"}`}
                   >
                     {header}
                   </span>
@@ -185,11 +186,11 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
                   <span className="text-right">
                     <Money value={h.value} size={14} weight={650} />
                   </span>
-                  <span className="text-right">
+                  <span className="hidden text-right md:block">
                     <Money value={h.invested} size={13.5} weight={550} color="var(--muted)" />
                   </span>
                   <span
-                    className={`${num} text-right text-[13px] font-semibold ${h.dayPct >= 0 ? "text-pos" : "text-neg"}`}
+                    className={`${num} hidden text-right text-[13px] font-semibold md:block ${h.dayPct >= 0 ? "text-pos" : "text-neg"}`}
                   >
                     {pct(h.dayPct)}
                   </span>
