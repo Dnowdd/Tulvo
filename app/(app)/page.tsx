@@ -4,6 +4,7 @@ import { DistribuicaoCard } from "@/components/dashboard/DistribuicaoCard";
 import { DividasCard } from "@/components/dashboard/DividasCard";
 import { ExtratoCard } from "@/components/dashboard/ExtratoCard";
 import { InvestimentosCard } from "@/components/dashboard/InvestimentosCard";
+import { OnboardingCard } from "@/components/dashboard/OnboardingCard";
 import { MetasCard } from "@/components/dashboard/MetasCard";
 import { PatrimonioCard } from "@/components/dashboard/PatrimonioCard";
 import { ResumoMesCard } from "@/components/dashboard/ResumoMesCard";
@@ -16,6 +17,13 @@ export default async function DashboardPage() {
 
   return (
     <div className="grid grid-cols-12 content-start gap-(--gap) p-7.5 motion-safe:animate-fade">
+      <OnboardingCard
+        name={user.name}
+        hasAccount={data.accounts.length > 0}
+        hasTransaction={data.recent.length > 0}
+        hasCard={data.cards.length > 0}
+        hasGoal={data.goals.goals.length > 0 || data.cofrinhos.cofrinhos.length > 0}
+      />
       <PatrimonioCard netWorth={data.netWorth} history={data.history} />
       <ResumoMesCard month={data.month} />
       <ContasCard accounts={data.accounts} />
