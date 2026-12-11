@@ -3,6 +3,7 @@ import { ExtratoView } from "@/components/views/ExtratoView";
 import { getCategories } from "@/lib/categories";
 import { getBankAccounts } from "@/lib/bank-accounts";
 import { getCardStatementEntries } from "@/lib/cards";
+import { getAiStatus } from "@/lib/ai/client";
 import { getStatementOptions } from "@/lib/statement-options";
 import { requireUser } from "@/lib/session";
 import { getStatement, type StatementFilters } from "@/lib/transactions";
@@ -33,12 +34,13 @@ export default async function ExtratoPage({ searchParams }: { searchParams: Prom
   };
   const includeCards = params.cartao === "1";
 
-  const [{ entries, stats, total }, cardEntries, categories, accounts, options] = await Promise.all([
+  const [{ entries, stats, total }, cardEntries, categories, accounts, options, ai] = await Promise.all([
     getStatement(user.id, filters),
     includeCards ? getCardStatementEntries(user.id, filters) : Promise.resolve([]),
     getCategories(user.id),
     getBankAccounts(user.id),
     getStatementOptions(user.id),
+    getAiStatus(user),
   ]);
 
   const filterKey = JSON.stringify({ ...filters, includeCards });
@@ -57,6 +59,7 @@ export default async function ExtratoPage({ searchParams }: { searchParams: Prom
       cards={options.cards}
       cofrinhos={options.cofrinhos}
       filters={filters}
+      ai={ai.available}
     />
   );
 }

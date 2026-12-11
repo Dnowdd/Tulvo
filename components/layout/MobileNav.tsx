@@ -99,6 +99,7 @@ export function MobileNav({ data }: { data: ShellData }) {
           categories={data.categories}
           cards={data.cards}
           cofrinhos={data.cofrinhos}
+          ai={data.ai.available}
           onClose={() => setAddOpen(false)}
         />
       )}

@@ -2,11 +2,13 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { AiSettingsForm } from "@/components/ai/AiSettingsForm";
 import { translateAuthError } from "@/components/auth/AuthView";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/ToastProvider";
+import type { AiStatus } from "@/lib/ai/models";
 import { authClient } from "@/lib/auth-client";
 import { btn, btnAccent, card, field, fieldLabel, inputWrap, page } from "@/lib/ui";
 
@@ -251,11 +253,13 @@ export function ContaView({
   name,
   email,
   createdAt,
+  ai,
   demo = false,
 }: {
   name: string;
   email: string;
   createdAt: string;
+  ai: AiStatus;
   demo?: boolean;
 }) {
   const [deleting, setDeleting] = useState(false);
@@ -283,6 +287,13 @@ export function ContaView({
             description="Troque sua senha. As sessões abertas em outros aparelhos serão encerradas."
           >
             <PasswordForm />
+          </Section>
+
+          <Section
+            title="Inteligência artificial"
+            description="Lance gastos escrevendo uma frase, categorize extratos e converse sobre suas finanças."
+          >
+            <AiSettingsForm status={ai} />
           </Section>
         </>
       )}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
+import { AssistantPanel } from "@/components/ai/AssistantPanel";
 import { TransactionModal } from "@/components/extrato/TransactionModal";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { authClient } from "@/lib/auth-client";
@@ -24,6 +25,7 @@ export function TopBar({ user, data }: { user: SessionUser; data: ShellData }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   const menuRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLDivElement>(null);
@@ -170,7 +172,21 @@ export function TopBar({ user, data }: { user: SessionUser; data: ShellData }) {
         Adicionar
       </button>
 
-      <button className={iconBtn} onClick={toggleMode} title={mode === "dark" ? "Tema claro" : "Tema escuro"}>
+      <button
+        className={`${iconBtn} text-accent-soft-text`}
+        onClick={() => setAssistantOpen(true)}
+        title="Assistente"
+        aria-label="Abrir assistente"
+        aria-haspopup="dialog"
+      >
+        <Icon name="sparkle" size={18} />
+      </button>
+
+      <button
+        className={`${iconBtn} max-md:hidden`}
+        onClick={toggleMode}
+        title={mode === "dark" ? "Tema claro" : "Tema escuro"}
+      >
         <Icon name={mode === "dark" ? "sun" : "moon"} size={18} />
       </button>
 
@@ -238,6 +254,13 @@ export function TopBar({ user, data }: { user: SessionUser; data: ShellData }) {
               Minha conta
             </Link>
             <button
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2.25 text-[13.5px] font-semibold text-text transition-colors hover:bg-surface-hover md:hidden"
+              onClick={toggleMode}
+            >
+              <Icon name={mode === "dark" ? "sun" : "moon"} size={15} sw={1.9} />
+              {mode === "dark" ? "Tema claro" : "Tema escuro"}
+            </button>
+            <button
               className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2.25 text-[13.5px] font-semibold text-neg transition-colors hover:bg-neg-soft disabled:cursor-default disabled:opacity-60"
               onClick={handleSignOut}
               disabled={signingOut}
@@ -249,12 +272,15 @@ export function TopBar({ user, data }: { user: SessionUser; data: ShellData }) {
         )}
       </div>
 
+      {assistantOpen && <AssistantPanel status={data.ai} onClose={() => setAssistantOpen(false)} />}
+
       {addOpen && (
         <TransactionModal
           accounts={data.accounts}
           categories={data.categories}
           cards={data.cards}
           cofrinhos={data.cofrinhos}
+          ai={data.ai.available}
           onClose={() => setAddOpen(false)}
         />
       )}

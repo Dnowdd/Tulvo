@@ -36,6 +36,7 @@ model User {
 
   subscriptions       Subscription[]
   subscriptionCharges SubscriptionCharge[]
+  aiSettings          AiSettings?
 
   @@unique([email])
   @@map("user")
@@ -463,4 +464,15 @@ model RateLimit {
 
   @@unique([key])
   @@map("rate_limit")
+}
+
+model AiSettings {
+  userId          String   @id
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  model           String   @default("claude-haiku-5-5")
+  apiKeyEncrypted String?
+  apiKeyHint      String?
+  updatedAt       DateTime @updatedAt
+
+  @@map("ai_settings")
 }

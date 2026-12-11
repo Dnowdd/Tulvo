@@ -16,6 +16,7 @@
     "db:seed-demo": "esbuild scripts/seed-demo.ts --bundle --platform=node --format=esm --packages=external --log-level=warning --outfile=node_modules/.cache/seed-demo.mjs && node --env-file=.env node_modules/.cache/seed-demo.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "@radix-ui/react-popover": "^1.3.4",
@@ -28,7 +29,8 @@
     "react-email": "^6.11.20",
     "react-number-format": "^5.4.5",
     "resend": "^6.43.2",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

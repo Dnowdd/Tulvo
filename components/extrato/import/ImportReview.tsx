@@ -1,6 +1,7 @@
 import { Fragment, useId, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
+import { suggestCategories } from "@/lib/actions/ai";
 import { fmt } from "@/lib/format";
 import { statementDescription, type ImportCandidate, type ImportPreviewRow } from "@/lib/statement-import-types";
 import { btn } from "@/lib/ui";
@@ -102,6 +103,78 @@ interface ReviewRowsProps {
   disabled: boolean;
   filter: ReviewFilter;
   onFilter: (filter: ReviewFilter) => void;
+  ai?: boolean;
+}
+
+function AiCategorize({
+  rows,
+  choices,
+  onChange,
+  disabled,
+}: {
+  rows: ImportPreviewRow[];
+  choices: Record<number, ReviewChoice>;
+  onChange: (line: number, next: Partial<ReviewChoice>) => void;
+  disabled: boolean;
+}) {
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState<{ tone: "pos" | "neg"; text: string } | null>(null);
+  const missing = rows.filter((row) => {
+    const choice = choices[row.line];
+    return choice.action === "import" && !choice.transfer && !choice.categoryId;
+  });
+  if (missing.length === 0 && !message) return null;
+
+  async function run() {
+    setPending(true);
+    setMessage(null);
+    const result = await suggestCategories(
+      missing.slice(0, 300).map((row) => ({
+        key: String(row.line),
+        description: choices[row.line].description,
+        amount: row.amountCents / 100,
+      })),
+    );
+    setPending(false);
+    if (!result.ok) return setMessage({ tone: "neg", text: result.error });
+    const entries = Object.entries(result.data);
+    for (const [line, categoryId] of entries) onChange(Number(line), { categoryId });
+    setMessage({
+      tone: "pos",
+      text:
+        entries.length === 0
+          ? "A IA não teve certeza sobre nenhuma linha. Escolha as categorias manualmente."
+          : `${entries.length} de ${missing.length} lançamentos categorizados. Confira antes de salvar.`,
+    });
+  }
+
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-3 rounded-field border border-border bg-surface-2 px-4 py-3">
+      <span aria-hidden="true" className="text-accent-soft-text">
+        <Icon name="sparkle" size={18} />
+      </span>
+      <p className="min-w-0 flex-1 text-sm leading-relaxed text-muted" role="status">
+        {message ? (
+          <span className={message.tone === "neg" ? "font-semibold text-neg" : "text-text"}>{message.text}</span>
+        ) : (
+          <>
+            {missing.length === 1 ? "1 lançamento novo está" : `${missing.length} lançamentos novos estão`} sem
+            categoria.
+          </>
+        )}
+      </p>
+      {missing.length > 0 && (
+        <button
+          type="button"
+          onClick={() => void run()}
+          disabled={disabled || pending}
+          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[20px] border border-border bg-surface px-3.5 text-[13px] font-semibold text-text transition hover:bg-surface-hover disabled:cursor-default disabled:opacity-60"
+        >
+          {pending ? "Categorizando…" : "Categorizar com IA"}
+        </button>
+      )}
+    </div>
+  );
 }
 
 export function ReviewRows({
@@ -114,6 +187,7 @@ export function ReviewRows({
   disabled,
   filter,
   onFilter,
+  ai = false,
 }: ReviewRowsProps) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -196,6 +270,7 @@ export function ReviewRows({
           />
         </div>
       </div>
+      {ai && <AiCategorize rows={rows} choices={choices} onChange={onChange} disabled={disabled} />}
       {pending > 0 && (
         <div
           role="alert"

@@ -18,6 +18,7 @@ import {
   updateTransaction,
   type TransferCounterpart,
 } from "@/lib/actions/transactions";
+import { draftTransactionFromText } from "@/lib/actions/ai";
 import { createCardExpense } from "@/lib/actions/cards";
 import { guardarCofrinho, resgatarCofrinho } from "@/lib/actions/cofrinhos";
 import { todayIso } from "@/lib/dates";
@@ -66,6 +67,7 @@ interface TransactionModalProps {
   initialAccountId?: string;
   onClose: () => void;
   onSuccess?: (message: string, source: "tx" | "card") => void;
+  ai?: boolean;
 }
 
 export function TransactionModal({
@@ -79,6 +81,7 @@ export function TransactionModal({
   initialAccountId,
   onClose,
   onSuccess,
+  ai = false,
 }: TransactionModalProps) {
   const router = useRouter();
   const toast = useToast();
@@ -102,6 +105,33 @@ export function TransactionModal({
   const [pending, setPending] = useState(false);
   const [counterparts, setCounterparts] = useState<TransferCounterpart[]>([]);
   const [counterpartId, setCounterpartId] = useState("");
+  const [aiText, setAiText] = useState("");
+  const [aiPending, setAiPending] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  const fillWithAi = async () => {
+    if (aiPending || aiText.trim().length < 3) return;
+    setAiPending(true);
+    setAiError(null);
+    const result = await draftTransactionFromText(aiText);
+    setAiPending(false);
+    if (!result.ok) return setAiError(result.error);
+    const draft = result.data;
+    setMode(draft.kind);
+    setDescription(draft.description);
+    if (draft.amount > 0) setAmount(String(draft.amount));
+    setDate(draft.date);
+    if (draft.accountId) setAccountId(draft.accountId);
+    setCategoryId(draft.categoryId ?? "");
+    if (draft.kind === "SAIDA" && draft.payment === "card" && draft.cardId) {
+      setPayment("card");
+      setCardId(draft.cardId);
+    } else {
+      setPayment("account");
+    }
+    setError(null);
+    setAiText("");
+  };
   const submitLock = useRef(false);
   const isCard = mode === "SAIDA" && payment === "card" && !editing;
   const isTransfer = mode === "TRANSFERENCIA";
@@ -301,6 +331,47 @@ export function TransactionModal({
       wide
     >
       <form className="flex flex-col gap-4" onSubmit={handleSubmit} aria-busy={pending}>
+        {ai && !initial && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="tx-ai" className="text-[13px] font-semibold text-muted">
+              Escreva do seu jeito e a IA preenche
+            </label>
+            <div className="flex gap-2">
+              <div className={`${inputWrap} flex-1`}>
+                <span className="text-accent-soft-text">
+                  <Icon name="sparkle" size={16} />
+                </span>
+                <input
+                  id="tx-ai"
+                  className={input}
+                  placeholder="Ex.: almoço 42 reais ontem no cartão"
+                  value={aiText}
+                  maxLength={300}
+                  onChange={(event) => setAiText(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      void fillWithAi();
+                    }
+                  }}
+                />
+              </div>
+              <button
+                type="button"
+                className={btn}
+                onClick={() => void fillWithAi()}
+                disabled={aiPending || aiText.trim().length < 3}
+              >
+                {aiPending ? "Lendo…" : "Preencher"}
+              </button>
+            </div>
+            {aiError && (
+              <p role="alert" className="text-[12.5px] font-semibold text-neg">
+                {aiError}
+              </p>
+            )}
+          </div>
+        )}
         <fieldset disabled={pending} className="flex min-w-0 flex-col gap-4 disabled:opacity-70">
           <div
             className="flex gap-1 rounded-xl border border-border bg-surface-2 p-1"

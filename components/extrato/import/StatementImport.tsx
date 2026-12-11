@@ -38,6 +38,7 @@ interface Props {
   accounts: ImportAccount[];
   categories: ImportCategory[];
   initialAccountId?: string;
+  ai?: boolean;
   onClose: () => void;
 }
 
@@ -45,7 +46,7 @@ type SelectedFile = { file: File; bytes: Uint8Array; inspection: CsvInspection }
 
 const unknownHeader: CsvInspection = { delimiter: ",", headerRow: 1, headers: [], mapping: {}, profile: "custom" };
 
-export function StatementImport({ accounts, categories, initialAccountId, onClose }: Props) {
+export function StatementImport({ accounts, categories, initialAccountId, ai = false, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -383,6 +384,7 @@ export function StatementImport({ accounts, categories, initialAccountId, onClos
                   filter={reviewFilter}
                   onFilter={setReviewFilter}
                   onChange={changeChoice}
+                  ai={ai}
                 />
               </div>
             )

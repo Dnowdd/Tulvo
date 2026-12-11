@@ -5,6 +5,7 @@ import { isDemoEmail } from "@/lib/demo-config";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
 import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
+import type { AiStatus } from "@/lib/ai/models";
 import type { AppNotification } from "@/lib/notifications";
 import type { AccountOption, CategoryOption } from "@/lib/transactions";
 
@@ -19,6 +20,7 @@ export interface ShellData {
   accounts: AccountOption[];
   categories: CategoryOption[];
   notifications: AppNotification[];
+  ai: AiStatus;
   cards: CardOption[];
   cofrinhos: CofrinhoOption[];
 }

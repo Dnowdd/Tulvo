@@ -61,6 +61,7 @@ interface ExtratoViewProps {
   cards?: CardOption[];
   cofrinhos?: CofrinhoOption[];
   filters: StatementFilters;
+  ai?: boolean;
 }
 
 type FormState = { mode: "new"; date?: string } | { mode: "edit" | "duplicate"; entry: EditableEntry };
@@ -109,6 +110,7 @@ export function ExtratoView({ openImport = false, ...props }: ExtratoViewProps) 
           accounts={props.accounts}
           categories={props.categories}
           initialAccountId={props.filters.accountId}
+          ai={props.ai}
           onClose={closeImport}
         />
       )}
@@ -128,6 +130,7 @@ function StatementContent({
   cards,
   cofrinhos,
   filters,
+  ai,
   onManageCategories,
   onImport,
 }: ExtratoViewProps & { onManageCategories: () => void; onImport: () => void }) {
@@ -638,6 +641,7 @@ function StatementContent({
           duplicating={form.mode === "duplicate" ? form.entry : undefined}
           initialDate={form.mode === "new" ? form.date : undefined}
           initialAccountId={filters.accountId}
+          ai={ai}
           onClose={() => setForm(null)}
           onSuccess={(_message, source) => {
             resetPagination();
