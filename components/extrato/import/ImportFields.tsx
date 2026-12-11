@@ -66,7 +66,7 @@ export function ImportSelect({
             position="popper"
             sideOffset={4}
             collisionPadding={12}
-            className="z-[300] max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-field border border-border bg-surface shadow-popover motion-safe:animate-pop"
+            className="z-[300] max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-field border border-border bg-surface font-ui shadow-popover motion-safe:animate-pop"
           >
             <RadixSelect.Viewport className="max-h-72 py-1">
               {options.map((option) => (

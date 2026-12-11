@@ -61,12 +61,13 @@ export function Modal({
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (modalStack.at(-1) !== panel || event.defaultPrevented) return;
-      if (document.querySelector("[data-radix-popper-content-wrapper], [data-searchable-select-popover]")) return;
       if (event.key === "Escape") {
+        if (document.querySelector("[data-searchable-select-popover]")) return;
         event.preventDefault();
         close();
       }
       if (event.key === "Tab") {
+        if (document.querySelector("[data-radix-popper-content-wrapper], [data-searchable-select-popover]")) return;
         const elements = focusable();
         const first = elements[0];
         const last = elements.at(-1);

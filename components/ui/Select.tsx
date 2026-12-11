@@ -20,7 +20,7 @@ const EMPTY = "__all__";
 const normalize = (option: SelectOption) => (typeof option === "string" ? { value: option, label: option } : option);
 
 const contentCls =
-  "z-[300] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-field border border-border bg-surface shadow-popover";
+  "z-[300] font-ui min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-field border border-border bg-surface shadow-popover";
 
 const itemCls =
   "flex cursor-pointer select-none flex-col px-3.5 py-2.5 text-[13px] font-medium text-text outline-none data-[highlighted]:bg-surface-hover data-[state=checked]:text-accent";

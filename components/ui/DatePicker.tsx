@@ -45,7 +45,7 @@ const triggerBase =
   "group inline-flex min-w-0 cursor-pointer items-center gap-2 text-left font-medium text-text outline-none transition hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-60";
 
 const contentCls =
-  "z-[300] w-[284px] rounded-card border border-border bg-surface p-3 shadow-popover outline-none motion-safe:animate-pop";
+  "z-[300] w-[284px] font-ui rounded-card border border-border bg-surface p-3 shadow-popover outline-none motion-safe:animate-pop";
 
 const navBtn =
   "flex size-8 cursor-pointer items-center justify-center rounded-field text-muted transition hover:bg-surface-hover hover:text-text disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent";
@@ -135,6 +135,7 @@ export function DatePicker({
   const [open, setOpen] = useState(false);
   const [view, setView] = useState({ year: initial.year, month: initial.month });
   const trigger = useRef<HTMLButtonElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const container = dialogContainer(anchor);
 
@@ -178,11 +179,10 @@ export function DatePicker({
     const base = parse(current)!;
     const next = new Date(Date.UTC(base.year, base.month, base.day + step));
     const iso = toIso(next.getUTCFullYear(), next.getUTCMonth(), next.getUTCDate());
-    if (next.getUTCMonth() !== view.month || next.getUTCFullYear() !== view.year)
-      setView({ year: next.getUTCFullYear(), month: next.getUTCMonth() });
-    requestAnimationFrame(() =>
-      event.currentTarget.ownerDocument.querySelector<HTMLButtonElement>(`[data-day="${iso}"]`)?.focus(),
-    );
+    const focus = () => grid.current?.querySelector<HTMLButtonElement>(`[data-day="${iso}"]`)?.focus();
+    if (next.getUTCMonth() === view.month && next.getUTCFullYear() === view.year) return focus();
+    setView({ year: next.getUTCFullYear(), month: next.getUTCMonth() });
+    requestAnimationFrame(focus);
   };
 
   const focusDay = selected && selected.year === view.year && selected.month === view.month ? value : null;
@@ -211,12 +211,7 @@ export function DatePicker({
           className={contentCls}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            const target = focusDay ?? (todayInView ? today : toIso(view.year, view.month, 1));
-            requestAnimationFrame(() =>
-              (event.currentTarget as HTMLElement | null)?.ownerDocument
-                .querySelector<HTMLButtonElement>(`[data-day="${target}"]`)
-                ?.focus(),
-            );
+            grid.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus();
           }}
         >
           <div className="mb-2 flex items-center justify-between">
@@ -239,7 +234,7 @@ export function DatePicker({
               </span>
             ))}
           </div>
-          <div role="grid" className="grid grid-cols-7 gap-0.5" onKeyDown={onGridKey}>
+          <div ref={grid} role="grid" className="grid grid-cols-7 gap-0.5" onKeyDown={onGridKey}>
             {cells.map((day, index) => {
               if (day === null) return <span key={`blank-${index}`} />;
               const iso = toIso(view.year, view.month, day);

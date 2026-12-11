@@ -10,7 +10,7 @@ const triggerCls =
   "flex min-h-11.5 w-full cursor-pointer items-center gap-1.75 rounded-field border border-border bg-surface-2 px-3.5 py-2.5 text-[14.5px] font-medium text-text outline-none transition hover:border-border-strong focus:border-accent focus:bg-surface focus:ring-4 focus:ring-accent-soft data-[state=open]:border-accent data-[state=open]:bg-surface data-[state=open]:ring-4 data-[state=open]:ring-accent-soft";
 
 const contentCls =
-  "z-[300] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-field border border-border bg-surface shadow-popover";
+  "z-[300] font-ui min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-field border border-border bg-surface shadow-popover";
 
 const itemCls =
   "flex cursor-pointer select-none flex-col px-3.5 py-2.5 outline-none data-[highlighted]:bg-surface-hover data-[state=checked]:text-accent";
