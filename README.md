@@ -11,6 +11,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![Prisma](https://img.shields.io/badge/Prisma-7-2d3748?logo=prisma)](https://www.prisma.io)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 [![Claude](https://img.shields.io/badge/AI-Claude-d97757)](https://www.anthropic.com/claude)
 
 **English** · [Português (Brasil)](README.pt-BR.md)
@@ -277,6 +278,10 @@ proxy.ts             request middleware
 ## 🤝 Contributing
 
 Issues and pull requests are welcome. Before opening a PR, run the checks above. Code and commits are in English, using [Conventional Commits](https://www.conventionalcommits.org). The interface copy is in Portuguese.
+
+## 📄 License
+
+[MIT](LICENSE). Brand logos shown in the app belong to their owners and are used only to identify merchants.
 
 <div align="center">
   <sub>Built with care in Brazil 🇧🇷</sub>

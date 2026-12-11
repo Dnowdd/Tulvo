@@ -11,6 +11,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![Prisma](https://img.shields.io/badge/Prisma-7-2d3748?logo=prisma)](https://www.prisma.io)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 [![Claude](https://img.shields.io/badge/IA-Claude-d97757)](https://www.anthropic.com/claude)
 
 [English](README.md) · **Português (Brasil)**
@@ -274,6 +275,10 @@ proxy.ts             middleware das requisições
 ## 🤝 Contribuindo
 
 Issues e pull requests são bem-vindos. Antes de abrir um PR, rode as verificações acima. Código e commits ficam em inglês, no padrão [Conventional Commits](https://www.conventionalcommits.org). Os textos da interface ficam em português.
+
+## 📄 Licença
+
+[MIT](LICENSE). As logos de marcas exibidas no app pertencem aos seus donos e servem só para identificar empresas.
 
 <div align="center">
   <sub>Feito com carinho no Brasil 🇧🇷</sub>
