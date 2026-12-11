@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CardExpenseModal } from "@/components/cartoes/CardExpenseModal";
+import { MerchantLogo } from "@/components/merchants/MerchantLogo";
 import { CardModal } from "@/components/cartoes/CardModal";
 import { InvoiceHistoryModal } from "@/components/cartoes/InvoiceHistoryModal";
 import { PayInvoiceModal } from "@/components/cartoes/PayInvoiceModal";
@@ -172,6 +173,13 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
                     )}
                     {card.recentExpenses.map((expense) => (
                       <div key={expense.id} className="group flex items-center gap-3 py-1.75">
+                        {expense.merchant ? (
+                          <MerchantLogo merchant={expense.merchant} size={30} />
+                        ) : (
+                          <span className="flex size-7.5 flex-none items-center justify-center rounded-full bg-surface-2 text-muted">
+                            <Icon name="card" size={14} />
+                          </span>
+                        )}
                         <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-text">
                           {expense.description}
                         </span>

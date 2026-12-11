@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MerchantLogo } from "@/components/merchants/MerchantLogo";
 import { CardLabel } from "@/components/ui/CardLabel";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
@@ -31,9 +32,13 @@ export function ExtratoCard({ recent }: ExtratoCardProps) {
             const t = tone(tx.kind);
             return (
               <Link className={`${txRow} flex items-center gap-3`} key={tx.id} href="/extrato">
-                <span className={`${txIco} ${t.cls}`}>
-                  <Icon name={t.icon} size={15} sw={2} />
-                </span>
+                {tx.merchant ? (
+                  <MerchantLogo merchant={tx.merchant} size={36} />
+                ) : (
+                  <span className={`${txIco} ${t.cls}`}>
+                    <Icon name={t.icon} size={15} sw={2} />
+                  </span>
+                )}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-semibold text-text">{tx.description}</span>
                   <span className="block truncate text-[12.5px] text-faint">

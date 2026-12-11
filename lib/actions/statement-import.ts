@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { isoDay, parseDay } from "@/lib/dates";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { incrementAccountBalances, transferEntries } from "@/lib/ledger-write";
+import { loadMerchantCandidates } from "@/lib/merchants/data";
+import { guessMerchant } from "@/lib/merchants/match";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { parseStatementCsv, type CsvOptions } from "@/lib/statement-csv";
@@ -522,7 +524,14 @@ async function saveStatement(
         increments.set(id, Number(delta) / 100);
       }
 
-      if (newEntries.length) await tx.transaction.createMany({ data: newEntries });
+      if (newEntries.length) {
+        const candidates = await loadMerchantCandidates(userId);
+        for (const entry of newEntries) {
+          if (entry.kind === "MOVIMENTACAO" || entry.merchantId) continue;
+          entry.merchantId = guessMerchant(entry.description, candidates)?.id ?? null;
+        }
+        await tx.transaction.createMany({ data: newEntries });
+      }
       for (const [id, amount] of [...amountUpdates].sort(([left], [right]) => left.localeCompare(right))) {
         await tx.transaction.update({ where: { id, userId }, data: { amount } });
       }

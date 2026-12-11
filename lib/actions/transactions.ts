@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { parseDay } from "@/lib/dates";
 import { incrementAccountBalances, transferEntries } from "@/lib/ledger-write";
+import { resolveMerchantId } from "@/lib/merchants/data";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { fetchStatementEntries, type StatementEntryDTO, type StatementFilters } from "@/lib/transactions";
@@ -14,6 +15,7 @@ export interface TransactionInput {
   amount: number;
   kind: "ENTRADA" | "SAIDA";
   date: string;
+  merchantId?: string | null;
 }
 
 export interface TransferInput {
@@ -54,11 +56,13 @@ export async function createTransaction(input: TransactionInput) {
       categoryId = category.id;
     }
 
+    const merchantId = await resolveMerchantId(tx, user.id, input.merchantId, description);
     await tx.transaction.create({
       data: {
         userId: user.id,
         accountId: account.id,
         categoryId,
+        merchantId,
         description,
         amount: signed,
         date,
@@ -105,11 +109,15 @@ export async function updateTransaction(id: string, input: TransactionInput) {
       categoryId = category.id;
     }
 
+    const merchantId =
+      input.merchantId === undefined
+        ? target.merchantId
+        : await resolveMerchantId(tx, user.id, input.merchantId, description);
     await tx.bankAccount.update({ where: { id: target.accountId }, data: { balance: { decrement: target.amount } } });
     await tx.bankAccount.update({ where: { id: account.id }, data: { balance: { increment: signed } } });
     await tx.transaction.update({
       where: { id: target.id },
-      data: { accountId: account.id, categoryId, description, amount: signed, date, kind: input.kind },
+      data: { accountId: account.id, categoryId, merchantId, description, amount: signed, date, kind: input.kind },
     });
   });
 

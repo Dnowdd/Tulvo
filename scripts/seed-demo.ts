@@ -3,6 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../lib/generated/prisma/client";
 import { DEFAULT_CATEGORIES } from "../lib/category-defaults";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "../lib/demo-config";
+import { backfillMerchants } from "./merchant-backfill";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
@@ -360,7 +361,8 @@ async function main() {
     await prisma.bankAccount.update({ where: { id }, data: { balance: Math.round(balance * 100) / 100 } });
   }
 
-  console.log(`Demo user ready: ${DEMO_EMAIL} (${entries.length} transactions)`);
+  const linked = await backfillMerchants(prisma, userId);
+  console.log(`Demo user ready: ${DEMO_EMAIL} (${entries.length} transactions, ${linked} linked to companies)`);
 }
 
 main()

@@ -1,4 +1,6 @@
 import { isoDay, todayUtc } from "@/lib/dates";
+import { merchantSelect, toMerchantDTO } from "@/lib/merchants/data";
+import type { MerchantDTO } from "@/lib/merchants/types";
 import { prisma } from "@/lib/prisma";
 import {
   chargeAmountOn,
@@ -21,6 +23,7 @@ export interface SubscriptionChargeDTO {
 export interface SubscriptionDTO extends ScheduleInput {
   id: string;
   name: string;
+  merchant: MerchantDTO | null;
   plan: string | null;
   categoryId: string | null;
   categoryName: string | null;
@@ -47,6 +50,7 @@ export interface SubscriptionDTO extends ScheduleInput {
 export interface UpcomingCharge {
   subscriptionId: string;
   name: string;
+  merchant: MerchantDTO | null;
   date: string;
   amount: number;
   daysUntil: number;
@@ -76,6 +80,7 @@ export async function getSubscriptions(userId: string): Promise<SubscriptionsDat
       category: { select: { name: true, hue: true } },
       card: { select: { name: true } },
       account: { select: { name: true } },
+      merchant: { select: merchantSelect },
       charges: {
         orderBy: { dueDate: "desc" },
         include: {
@@ -117,6 +122,7 @@ export async function getSubscriptions(userId: string): Promise<SubscriptionsDat
       ...schedule,
       id: row.id,
       name: row.name,
+      merchant: toMerchantDTO(row.merchant),
       plan: row.plan,
       categoryId: row.categoryId,
       categoryName: row.category?.name ?? null,
@@ -158,6 +164,7 @@ export async function getSubscriptions(userId: string): Promise<SubscriptionsDat
       upcoming.push({
         subscriptionId: item.id,
         name: item.name,
+        merchant: item.merchant,
         date: charge.date,
         amount: charge.amount,
         daysUntil: daysBetween(today, charge.date),

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCardInvoices, type PaidInvoiceDTO } from "@/lib/cards";
 import { parseDay } from "@/lib/dates";
+import { resolveMerchantId } from "@/lib/merchants/data";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 
@@ -27,6 +28,7 @@ export interface CardExpenseInput {
   description: string;
   amount: number;
   date: string;
+  merchantId?: string | null;
 }
 
 function parseCardInput(input: CreditCardInput) {
@@ -103,8 +105,9 @@ export async function createCardExpense(input: CardExpenseInput) {
     categoryId = category.id;
   }
 
+  const merchantId = await resolveMerchantId(prisma, user.id, input.merchantId, description);
   await prisma.cardExpense.create({
-    data: { userId: user.id, cardId: card.id, categoryId, description, amount, date },
+    data: { userId: user.id, cardId: card.id, categoryId, merchantId, description, amount, date },
   });
   revalidatePath("/", "layout");
 }

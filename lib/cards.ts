@@ -1,10 +1,13 @@
 import { dayLabel, isoDay, weekdayLabel } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import type { StatementEntryDTO, StatementFilters } from "@/lib/transactions";
+import { merchantSelect, toMerchantDTO } from "@/lib/merchants/data";
+import type { MerchantDTO } from "@/lib/merchants/types";
 
 export interface CardExpenseDTO {
   id: string;
   description: string;
+  merchant: MerchantDTO | null;
   categoryName: string | null;
   dayLabel: string;
   amount: number;
@@ -49,7 +52,11 @@ export async function getCardStatementEntries(userId: string, filters: Statement
           }
         : {}),
     },
-    include: { category: { select: { name: true, hue: true } }, card: { select: { name: true } } },
+    include: {
+      category: { select: { name: true, hue: true } },
+      card: { select: { name: true } },
+      merchant: { select: merchantSelect },
+    },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     take: 100,
   });
@@ -71,6 +78,7 @@ export async function getCardStatementEntries(userId: string, filters: Statement
     kind: "SAIDA",
     isTransfer: false,
     source: "card",
+    merchant: toMerchantDTO(row.merchant),
   }));
 }
 
@@ -89,7 +97,7 @@ export async function getCardInvoices(userId: string, cardId: string): Promise<P
   const rows = await prisma.cardExpense.findMany({
     where: { userId, cardId, paidAt: { not: null } },
     orderBy: [{ paidAt: "desc" }, { date: "desc" }],
-    include: { category: { select: { name: true } } },
+    include: { category: { select: { name: true } }, merchant: { select: merchantSelect } },
   });
 
   const invoices = new Map<string, PaidInvoiceDTO>();
@@ -106,6 +114,7 @@ export async function getCardInvoices(userId: string, cardId: string): Promise<P
     invoice.expenses.push({
       id: row.id,
       description: row.description,
+      merchant: toMerchantDTO(row.merchant),
       categoryName: row.category?.name ?? null,
       dayLabel: dayLabel(row.date),
       amount,
@@ -125,7 +134,7 @@ export async function getCreditCards(userId: string): Promise<CreditCardDTO[]> {
           where: { paidAt: null },
           orderBy: [{ date: "desc" }, { createdAt: "desc" }],
           take: 4,
-          include: { category: { select: { name: true } } },
+          include: { category: { select: { name: true } }, merchant: { select: merchantSelect } },
         },
       },
     }),
@@ -151,6 +160,7 @@ export async function getCreditCards(userId: string): Promise<CreditCardDTO[]> {
     recentExpenses: card.expenses.map((expense) => ({
       id: expense.id,
       description: expense.description,
+      merchant: toMerchantDTO(expense.merchant),
       categoryName: expense.category?.name ?? null,
       dayLabel: dayLabel(expense.date),
       amount: expense.amount.toNumber(),

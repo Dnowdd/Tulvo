@@ -4,10 +4,12 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
 import { DatePicker } from "@/components/ui/DatePicker";
+import { MerchantSelect } from "@/components/merchants/MerchantSelect";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { FieldSelect } from "@/components/ui/FieldSelect";
 import { createCardExpense } from "@/lib/actions/cards";
 import { todayIso } from "@/lib/dates";
+import type { MerchantDTO } from "@/lib/merchants/types";
 import type { CategoryOption } from "@/lib/transactions";
 import { btn, field, fieldLabel, inputWrap } from "@/lib/ui";
 
@@ -23,6 +25,7 @@ interface CardExpenseModalProps {
 export function CardExpenseModal({ cardId, cardName, categories, onClose }: CardExpenseModalProps) {
   const router = useRouter();
   const [description, setDescription] = useState("");
+  const [merchant, setMerchant] = useState<MerchantDTO | null>(null);
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(todayIso());
   const [categoryId, setCategoryId] = useState("");
@@ -35,7 +38,14 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
     setError(null);
     setPending(true);
     try {
-      await createCardExpense({ cardId, categoryId, description, amount: Number(amount.replace(",", ".")), date });
+      await createCardExpense({
+        cardId,
+        categoryId,
+        description,
+        amount: Number(amount.replace(",", ".")),
+        date,
+        merchantId: merchant?.id ?? null,
+      });
       router.refresh();
       onClose();
     } catch (err) {
@@ -65,6 +75,7 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
             />
           </div>
         </div>
+        <MerchantSelect value={merchant} onChange={setMerchant} description={description} />
 
         <div className="grid grid-cols-2 gap-3">
           <CurrencyInput id="exp-amount" label="Valor" value={amount} onValueChange={setAmount} min={0.01} required />

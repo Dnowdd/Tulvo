@@ -15,6 +15,8 @@ import {
 } from "@/lib/net-worth";
 import { prisma } from "@/lib/prisma";
 import type { TransactionKind } from "@/lib/generated/prisma/enums";
+import { merchantSelect, toMerchantDTO } from "@/lib/merchants/data";
+import type { MerchantDTO } from "@/lib/merchants/types";
 
 export interface MonthSummary {
   income: number;
@@ -33,6 +35,7 @@ export interface CategorySlice {
 export interface RecentEntry {
   id: string;
   description: string;
+  merchant: MerchantDTO | null;
   categoryName: string | null;
   accountName: string;
   dayLabel: string;
@@ -125,11 +128,16 @@ async function getRecent(userId: string): Promise<RecentEntry[]> {
     where: { userId },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     take: 6,
-    include: { category: { select: { name: true } }, account: { select: { name: true } } },
+    include: {
+      category: { select: { name: true } },
+      account: { select: { name: true } },
+      merchant: { select: merchantSelect },
+    },
   });
   return rows.map((row) => ({
     id: row.id,
     description: row.description,
+    merchant: toMerchantDTO(row.merchant),
     categoryName: row.category?.name ?? null,
     accountName: row.account.name,
     dayLabel: dayLabel(row.date),

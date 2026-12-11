@@ -168,6 +168,7 @@ function setup({
     transactions: loadModule("lib/actions/transactions.ts", {
       ...dependencies,
       "@/lib/ledger-write": ledgerWrite,
+      "@/lib/merchants/data": { resolveMerchantId: async (_tx, _user, merchantId) => merchantId ?? null },
       "@/lib/transactions": {},
     }),
     state: () => state,

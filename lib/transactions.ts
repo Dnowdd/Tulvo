@@ -1,6 +1,8 @@
 import { dayLabel, isoDay, weekdayLabel } from "@/lib/dates";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import type { CategoryKind, TransactionKind } from "@/lib/generated/prisma/enums";
+import { merchantSelect, toMerchantDTO } from "@/lib/merchants/data";
+import type { MerchantDTO } from "@/lib/merchants/types";
 import { prisma } from "@/lib/prisma";
 
 export interface StatementFilters {
@@ -28,6 +30,7 @@ export interface StatementEntryDTO {
   kind: TransactionKind;
   isTransfer: boolean;
   source: "tx" | "card";
+  merchant: MerchantDTO | null;
 }
 
 export interface StatementStats {
@@ -58,6 +61,7 @@ function buildWhere(userId: string, filters: StatementFilters): Prisma.Transacti
       { notes: { contains: filters.q, mode: "insensitive" } },
       { category: { is: { name: { contains: filters.q, mode: "insensitive" } } } },
       { account: { is: { name: { contains: filters.q, mode: "insensitive" } } } },
+      { merchant: { is: { name: { contains: filters.q, mode: "insensitive" } } } },
     ];
   }
   if (filters.categoryId) where.categoryId = filters.categoryId;
@@ -84,6 +88,7 @@ export async function fetchStatementEntries(
     include: {
       category: { select: { name: true, hue: true } },
       account: { select: { name: true, bank: true } },
+      merchant: { select: merchantSelect },
     },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     skip,
@@ -107,6 +112,7 @@ export async function fetchStatementEntries(
     kind: row.kind,
     isTransfer: row.transferGroupId != null,
     source: "tx",
+    merchant: toMerchantDTO(row.merchant),
   }));
 }
 

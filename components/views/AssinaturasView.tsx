@@ -10,6 +10,7 @@ import {
   type SubscriptionAccount,
   type SubscriptionCategory,
 } from "@/components/assinaturas/SubscriptionModal";
+import { MerchantLogo } from "@/components/merchants/MerchantLogo";
 import { initialHue, introBadge } from "@/components/assinaturas/badges";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -23,6 +24,7 @@ import { hueColor, hueSoft } from "@/lib/colors";
 import { fmt } from "@/lib/format";
 import type { CardOption } from "@/lib/statement-options";
 import { billingRule, intervalLabel, relativeDays, shortDate } from "@/lib/subscription-schedule";
+import type { MerchantDTO } from "@/lib/merchants/types";
 import type { SubscriptionDTO, SubscriptionsData } from "@/lib/subscriptions";
 import { card, emptyIc, page, statGrid } from "@/lib/ui";
 
@@ -38,12 +40,19 @@ interface AssinaturasViewProps {
   cards: CardOption[];
 }
 
-function Avatar({ name, faded = false }: { name: string; faded?: boolean }) {
+function Avatar({ name, merchant, faded = false }: { name: string; merchant: MerchantDTO | null; faded?: boolean }) {
   const hue = initialHue(name);
+  if (merchant) {
+    return (
+      <span className={`flex flex-none ${faded ? "opacity-60 grayscale" : ""}`}>
+        <MerchantLogo merchant={merchant} size={40} />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden="true"
-      className={`flex size-10 flex-none items-center justify-center rounded-[11px] text-[15px] font-bold ${faded ? "opacity-60 grayscale" : ""}`}
+      className={`flex size-10 flex-none items-center justify-center rounded-full text-[15px] font-bold ${faded ? "opacity-60 grayscale" : ""}`}
       style={{ background: hueSoft(hue), color: hueColor(hue) }}
     >
       {name.trim().charAt(0).toUpperCase()}
@@ -347,7 +356,7 @@ function CanceledRow({
 }) {
   return (
     <li className="flex items-center gap-3 rounded-field px-2 py-2.5">
-      <Avatar name={item.name} faded={!item.hasAccess} />
+      <Avatar name={item.name} merchant={item.merchant} faded={!item.hasAccess} />
       <button type="button" className="min-w-0 flex-1 cursor-pointer text-left" onClick={onOpen}>
         <span className="flex flex-wrap items-center gap-1.5">
           <span
@@ -396,7 +405,7 @@ function SubscriptionRow({
     <li
       className={`flex items-center gap-3 rounded-field px-2 py-3 transition-colors hover:bg-surface-hover ${item.overdue ? "bg-warn-soft/60" : ""}`}
     >
-      <Avatar name={item.name} />
+      <Avatar name={item.name} merchant={item.merchant} />
       <button type="button" className="min-w-0 flex-1 cursor-pointer text-left" onClick={onOpen}>
         <span className="flex flex-wrap items-center gap-1.5">
           <span className="truncate text-[14.5px] font-bold text-text">{item.name}</span>

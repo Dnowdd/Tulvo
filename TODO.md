@@ -37,12 +37,12 @@ Lista viva do relançamento. Cada item vira um commit quando fica pronto.
 
 ## Empresas (logos nos lançamentos)
 
-- [ ] Modelo de empresa: catálogo pronto e empresas criadas pelo usuário, com imagem
-- [ ] Catálogo inicial com as empresas mais comuns no Brasil
-- [ ] Select de empresa com busca e paginação, e cadastro rápido
-- [ ] Reconhecimento inteligente pelo nome (acentos, maiúsculas, erros de digitação e fonética)
-- [ ] Empresa em lançamentos, assinaturas, compras no cartão e importação
-- [ ] Logo da empresa nas listas
+- [x] Modelo de empresa: catálogo pronto e empresas criadas pelo usuário, com imagem
+- [x] Catálogo inicial com as empresas mais comuns no Brasil
+- [x] Select de empresa com busca e paginação, e cadastro rápido
+- [x] Reconhecimento inteligente pelo nome (acentos, maiúsculas, erros de digitação e fonética)
+- [x] Empresa em lançamentos, assinaturas, compras no cartão e importação
+- [x] Logo da empresa nas listas
 
 ## Depois do visual
 

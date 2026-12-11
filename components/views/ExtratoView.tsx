@@ -8,6 +8,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
 import { CategoriesModal } from "@/components/categorias/CategoriesModal";
 import { TransactionModal, type EditableEntry } from "@/components/extrato/TransactionModal";
+import { MerchantLogo } from "@/components/merchants/MerchantLogo";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MonthPicker } from "@/components/ui/DatePicker";
@@ -83,6 +84,7 @@ function editableEntry(entry: StatementEntryDTO): EditableEntry {
     date: entry.date,
     accountId: entry.accountId,
     categoryId: entry.categoryId,
+    merchant: entry.merchant,
   };
 }
 
@@ -484,22 +486,28 @@ function StatementContent({
                         className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-b border-border/60 px-1 py-2 last:border-b-0 md:grid-cols-[minmax(0,1fr)_115px_108px] xl:grid-cols-[minmax(0,1fr)_140px_135px_115px_108px]"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${iconColor}`}>
-                            <Icon
-                              name={
-                                isCard
-                                  ? "card"
-                                  : savingsMovement
-                                    ? "coin"
-                                    : movement
-                                      ? "transfer"
-                                      : entry.kind === "ENTRADA"
-                                        ? "arrow-down"
-                                        : "arrow"
-                              }
-                              size={16}
-                            />
-                          </span>
+                          {entry.merchant ? (
+                            <MerchantLogo merchant={entry.merchant} size={32} />
+                          ) : (
+                            <span
+                              className={`flex size-8 shrink-0 items-center justify-center rounded-full ${iconColor}`}
+                            >
+                              <Icon
+                                name={
+                                  isCard
+                                    ? "card"
+                                    : savingsMovement
+                                      ? "coin"
+                                      : movement
+                                        ? "transfer"
+                                        : entry.kind === "ENTRADA"
+                                          ? "arrow-down"
+                                          : "arrow"
+                                }
+                                size={16}
+                              />
+                            </span>
+                          )}
                           <div className="min-w-0">
                             <div className="truncate text-[13px] font-semibold text-text" title={entry.description}>
                               {entry.description}

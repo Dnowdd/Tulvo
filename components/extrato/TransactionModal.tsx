@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { motion } from "motion/react";
+import { MerchantSelect } from "@/components/merchants/MerchantSelect";
 import { Modal } from "@/components/ui/Modal";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Icon } from "@/components/ui/Icon";
@@ -23,6 +25,7 @@ import { createCardExpense } from "@/lib/actions/cards";
 import { guardarCofrinho, resgatarCofrinho } from "@/lib/actions/cofrinhos";
 import { todayIso } from "@/lib/dates";
 import { fmt } from "@/lib/format";
+import type { MerchantDTO } from "@/lib/merchants/types";
 import type { AccountOption, CategoryOption } from "@/lib/transactions";
 import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
 import { btn, btnAccent, field, fieldLabel, inputWrap, link } from "@/lib/ui";
@@ -54,6 +57,7 @@ export interface EditableEntry {
   date: string;
   accountId: string;
   categoryId: string | null;
+  merchant?: MerchantDTO | null;
 }
 
 interface TransactionModalProps {
@@ -99,6 +103,7 @@ export function TransactionModal({
     accounts.find((account) => account.id !== (initialAccountId ?? accounts[0]?.id))?.id ?? "",
   );
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
+  const [merchant, setMerchant] = useState<MerchantDTO | null>(initial?.merchant ?? null);
   const [cardId, setCardId] = useState(cards[0]?.id ?? "");
   const [cofrinhoId, setCofrinhoId] = useState(cofrinhos[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -246,10 +251,18 @@ export function TransactionModal({
           amount: value,
           kind: mode as "ENTRADA" | "SAIDA",
           date,
+          merchantId: merchant?.id ?? null,
         });
         message = "Lançamento atualizado.";
       } else if (isCard) {
-        await createCardExpense({ cardId, categoryId, description: description.trim(), amount: value, date });
+        await createCardExpense({
+          cardId,
+          categoryId,
+          description: description.trim(),
+          amount: value,
+          date,
+          merchantId: merchant?.id ?? null,
+        });
         message = "Compra adicionada à fatura.";
       } else if (isTransfer) {
         if (transferKind === "deposit") await guardarCofrinho(cofrinhoId, value, accountId, date);
@@ -269,6 +282,7 @@ export function TransactionModal({
           amount: value,
           kind: mode as "ENTRADA" | "SAIDA",
           date,
+          merchantId: merchant?.id ?? null,
         });
         message = duplicating ? "Lançamento duplicado." : "Lançamento registrado.";
       }
@@ -373,17 +387,13 @@ export function TransactionModal({
           </div>
         )}
         <fieldset disabled={pending} className="flex min-w-0 flex-col gap-4 disabled:opacity-70">
-          <div
-            className="flex gap-1 rounded-xl border border-border bg-surface-2 p-1"
-            role="group"
-            aria-label="Tipo de lançamento"
-          >
+          <div className="flex gap-1 rounded-full bg-surface-2 p-1" role="group" aria-label="Tipo de lançamento">
             {availableModes.map((option) => (
               <button
                 key={option.value}
                 type="button"
                 aria-pressed={mode === option.value}
-                className={`flex min-h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-accent ${mode === option.value ? "bg-surface text-text shadow-card" : "text-muted hover:text-text"}`}
+                className={`relative flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-1.5 text-[13px] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${mode === option.value ? "text-ink-text" : "text-muted hover:text-text"}`}
                 onClick={() => {
                   setMode(option.value);
                   setError(null);
@@ -394,10 +404,17 @@ export function TransactionModal({
                   }
                 }}
               >
-                <span className="hidden sm:inline">
+                {mode === option.value && (
+                  <motion.span
+                    layoutId="tx-mode"
+                    className="absolute inset-0 rounded-full bg-ink"
+                    transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                  />
+                )}
+                <span className="relative hidden sm:inline">
                   <Icon name={option.icon} size={14} />
                 </span>
-                {option.label}
+                <span className="relative">{option.label}</span>
               </button>
             ))}
           </div>
@@ -456,6 +473,7 @@ export function TransactionModal({
                   </div>
                 </div>
               )}
+              {!isTransfer && <MerchantSelect value={merchant} onChange={setMerchant} description={description} />}
               {editing?.notes && (
                 <dl className="rounded-field bg-surface-2 px-3.5 py-3">
                   <dt className="text-sm font-semibold text-text">Observações</dt>

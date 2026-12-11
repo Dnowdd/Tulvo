@@ -6,6 +6,7 @@ import { Money } from "@/components/ui/Money";
 import { loadCardInvoices } from "@/lib/actions/cards";
 import type { PaidInvoiceDTO } from "@/lib/cards";
 import { num } from "@/lib/ui";
+import { MerchantLogo } from "@/components/merchants/MerchantLogo";
 
 interface InvoiceHistoryModalProps {
   cardId: string;
@@ -71,6 +72,7 @@ export function InvoiceHistoryModal({ cardId, cardName, onClose }: InvoiceHistor
                   <div className="border-t border-border px-3.5 py-2">
                     {invoice.expenses.map((expense) => (
                       <div key={expense.id} className="flex items-center gap-3 py-1.5">
+                        {expense.merchant && <MerchantLogo merchant={expense.merchant} size={24} />}
                         <span className="min-w-0 flex-1 truncate text-[13px] text-text">{expense.description}</span>
                         <span className="text-[12px] text-muted">{expense.categoryName ?? "Sem categoria"}</span>
                         <span className={`${num} w-12 text-right text-[12px] text-faint`}>{expense.dayLabel}</span>

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { MerchantSelect } from "@/components/merchants/MerchantSelect";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Modal } from "@/components/ui/Modal";
@@ -16,6 +17,7 @@ import {
 } from "@/lib/actions/subscriptions";
 import { todayIso } from "@/lib/dates";
 import { fmt } from "@/lib/format";
+import type { MerchantDTO } from "@/lib/merchants/types";
 import type { CardOption } from "@/lib/statement-options";
 import { fullDate, intervalLabel, type IntervalUnit, type IntroKind } from "@/lib/subscription-schedule";
 import type { SubscriptionDTO } from "@/lib/subscriptions";
@@ -83,6 +85,7 @@ export function SubscriptionModal({
   const s = subscription;
   const [name, setName] = useState(s?.name ?? "");
   const [plan, setPlan] = useState(s?.plan ?? "");
+  const [merchant, setMerchant] = useState<MerchantDTO | null>(s?.merchant ?? null);
   const [amount, setAmount] = useState(s ? s.amount.toFixed(2) : "");
   const [unit, setUnit] = useState<IntervalUnit>(s?.intervalUnit ?? "MONTH");
   const [count, setCount] = useState(String(s?.intervalCount ?? 1));
@@ -139,6 +142,7 @@ export function SubscriptionModal({
       accountId,
       cancelReminder,
       notes,
+      merchantId: merchant?.id ?? null,
     };
     setPending(true);
     try {
@@ -197,6 +201,7 @@ export function SubscriptionModal({
               </div>
             </div>
           </div>
+          <MerchantSelect value={merchant} onChange={setMerchant} description={name} />
 
           <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
             <CurrencyInput

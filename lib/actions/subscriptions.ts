@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { isoDay, parseDay } from "@/lib/dates";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { resolveMerchantId } from "@/lib/merchants/data";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { addInterval, chargeAmountOn, type IntervalUnit, type IntroKind } from "@/lib/subscription-schedule";
@@ -23,6 +24,7 @@ export interface SubscriptionInput {
   accountId: string;
   cancelReminder: boolean;
   notes: string;
+  merchantId?: string | null;
 }
 
 export interface ChargeCandidate {
@@ -115,6 +117,7 @@ async function parseInput(tx: Prisma.TransactionClient, userId: string, input: S
     cardId,
     accountId,
     cancelReminder: Boolean(input.cancelReminder),
+    merchantId: await resolveMerchantId(tx, userId, input.merchantId, name),
   };
 }
 

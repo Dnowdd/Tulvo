@@ -38,6 +38,7 @@ model User {
   subscriptionCharges SubscriptionCharge[]
   aiSettings          AiSettings?
   pluggySettings      PluggySettings?
+  merchants           Merchant[]
 
   @@unique([email])
   @@map("user")
@@ -167,6 +168,8 @@ model CardExpense {
   amount      Decimal    @db.Decimal(14, 2)
   date        DateTime   @db.Date
   paidAt      DateTime?
+  merchantId  String?
+  merchant    Merchant?  @relation(fields: [merchantId], references: [id], onDelete: SetNull)
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
@@ -349,6 +352,8 @@ model Transaction {
   date                      DateTime                  @db.Date
   kind                      TransactionKind
   transferGroupId           String?
+  merchantId                String?
+  merchant                  Merchant?                 @relation(fields: [merchantId], references: [id], onDelete: SetNull)
   createdAt                 DateTime                  @default(now())
   updatedAt                 DateTime                  @updatedAt
   cofrinhoMovement          CofrinhoMovement?
@@ -418,6 +423,8 @@ model Subscription {
   canceledAt     DateTime?
   accessUntil    DateTime?            @db.Date
   notes          String?
+  merchantId     String?
+  merchant       Merchant?            @relation(fields: [merchantId], references: [id], onDelete: SetNull)
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
   charges        SubscriptionCharge[]
@@ -487,4 +494,24 @@ model PluggySettings {
   updatedAt             DateTime @updatedAt
 
   @@map("pluggy_settings")
+}
+
+model Merchant {
+  id            String         @id @default(cuid())
+  userId        String?
+  user          User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  aliases       String[]
+  color         String?
+  iconPath      String?
+  image         Bytes?
+  imageType     String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  transactions  Transaction[]
+  subscriptions Subscription[]
+  cardExpenses  CardExpense[]
+
+  @@index([userId, name])
+  @@map("merchant")
 }
