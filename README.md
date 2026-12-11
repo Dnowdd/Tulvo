@@ -1,36 +1,283 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<div align="center">
 
-## Getting Started
+<!-- Logo coming soon -->
 
-First, run the development server:
+# Minhas Finanças
+
+**Your money, one honest picture: accounts, cards, goals and investments in one place, with an AI that reads your numbers instead of guessing them.**
+
+[![Next.js](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs)](https://nextjs.org)
+[![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![Prisma](https://img.shields.io/badge/Prisma-7-2d3748?logo=prisma)](https://www.prisma.io)
+[![Claude](https://img.shields.io/badge/AI-Claude-d97757)](https://www.anthropic.com/claude)
+
+**English** · [Português (Brasil)](README.pt-BR.md)
+
+**[Quick start](#-quick-start)** · [Features](#-features) · [AI assistant](#-ai-assistant-bring-your-own-key) · [Meu Pluggy](#-meu-pluggy-open-finance-for-personal-use) · [Self-hosting](#-environment-variables)
+
+</div>
+
+> [!NOTE]
+> The interface is in Brazilian Portuguese for now, and the app is built around Brazilian banking (Pix, card invoices, CSV exports from Brazilian banks). An English interface is planned.
+
+<div align="center">
+  <img src="docs/screenshots/dashboard.png" alt="Dashboard with net worth, monthly summary, accounts, cards and spending by category" width="100%" />
+</div>
+
+## Why Minhas Finanças
+
+Most personal finance apps either want your bank password or make you type every coffee by hand. This one sits in the middle. Import the statement your bank already gives you, review what changed, and keep a ledger you trust.
+
+- 🧾 **Statements you can trust.** CSV import with automatic reconciliation. Lines already in your ledger are recognized and never duplicated.
+- 💳 **Cards done right.** Purchases go to the card invoice, and paying the invoice is a transfer, so nothing is counted twice.
+- 🎯 **The whole picture.** Accounts, savings jars, investments, goals, debts and subscriptions roll up into one net worth.
+- ✨ **AI on your terms.** Each user brings their own Anthropic key and picks the model. Nothing is billed to anyone else.
+- 🔌 **Open Finance for self-hosters.** Run it locally and pull your own bank data through Meu Pluggy, for free.
+- 📱 **Built for the phone too.** A responsive layout with a bottom navigation bar, light and dark themes.
+
+## ✨ Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### Statement import and reconciliation
+
+- Santander and Nubank CSV profiles, plus custom column mapping for any bank.
+- Each line is matched by bank id, amount, date and description, with a confidence score.
+- Card invoice splits, transfers between your own accounts and category suggestions.
+- Every change is previewed, and the final balance is checked before saving.
+
+</td>
+<td width="50%" valign="top">
+<img src="docs/screenshots/import.png" alt="Import review with matched and new lines" />
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/screenshots/cards.png" alt="Credit cards with open invoices and limits" />
+</td>
+<td width="50%" valign="top">
+
+### Credit cards and invoices
+
+- Open invoice, closing and due dates, limit usage per card.
+- Pay an invoice from any account in one step.
+- Invoice history for each card.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Goals, savings jars, investments and debts
+
+- Goals with progress and monthly targets.
+- Savings jars (cofrinhos) that move money without counting it as spending.
+- Investments by asset class, debts with payoff simulations, and financial calculators.
+
+</td>
+<td width="50%" valign="top">
+<img src="docs/screenshots/goals.png" alt="Goals page" />
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/screenshots/reports.png" alt="Reports with monthly cash flow" />
+</td>
+<td width="50%" valign="top">
+
+### Reports
+
+- Monthly cash flow with income, expenses and net for each month.
+- Average income, average expenses and savings rate.
+- Spending by category compared with the previous month.
+- Export to CSV or PDF.
+
+</td>
+</tr>
+</table>
+
+**Also included:** global search, notifications for due dates, subscriptions, onboarding, data export (JSON) and account deletion (LGPD), email verification and password reset with [Resend](https://resend.com).
+
+<div align="center">
+  <img src="docs/screenshots/dashboard-dark.png" alt="Dashboard in dark mode" width="72%" />
+  &nbsp;
+  <img src="docs/screenshots/mobile.png" alt="Dashboard on a phone" width="24%" />
+  <br />
+  <sub>Dark mode and the mobile layout.</sub>
+</div>
+
+## 🚀 Quick start
+
+You need **Node.js 24+** and **Docker** (or any PostgreSQL 15+).
 
 ```bash
+git clone https://github.com/Dnowdd/Minhas-Financas.git
+cd Minhas-Financas
+npm install
+
+docker run -d --name minhas-financas-postgres \
+  -e POSTGRES_USER=minhas_financas -e POSTGRES_PASSWORD=minhas_financas -e POSTGRES_DB=minhas_financas \
+  -p 127.0.0.1:5432:5432 postgres:18
+
+cp .env.example .env
+# DATABASE_URL="postgresql://minhas_financas:minhas_financas@localhost:5432/minhas_financas"
+# BETTER_AUTH_SECRET="$(openssl rand -base64 32)"
+
+npx prisma migrate deploy
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 and create an account. Without `RESEND_API_KEY`, the verification link is printed in the terminal.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+<details>
+<summary><b>Explore with sample data</b></summary>
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run db:seed-demo
+DEMO_MODE=on npm run dev
+```
 
-## Learn More
+The login page shows **Explorar com dados de exemplo**, which signs into a shared account with about 130 realistic transactions. In demo mode the account cannot change its password or email, delete itself or store API keys. With `DEMO_MODE` off, the demo login is refused.
 
-To learn more about Next.js, take a look at the following resources:
+</details>
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+<details>
+<summary><b>Checks</b></summary>
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npx tsc --noEmit   # types
+npm run lint       # ESLint
+npm test           # unit tests (node:test)
+npm run build      # production build
+```
 
-## Deploy on Vercel
+</details>
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 🤖 AI assistant (bring your own key)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+AI is optional, and each user turns it on for themselves in **Minha conta → Inteligência artificial**: paste an [Anthropic API key](https://console.anthropic.com/settings/keys) and choose a model. The key is checked with Anthropic, stored encrypted (AES-256-GCM) and only used for that user's requests. Usage is billed to their own Anthropic account.
+
+| Model                          | Good for                          | Price per million tokens (input / output) |
+| ------------------------------ | --------------------------------- | ----------------------------------------- |
+| **Claude Haiku 5.5** (default) | Everyday use. Fast and very cheap | $0.10 / $0.50                             |
+| Claude Sonnet 5.5              | Longer analyses                   | $2 / $10                                  |
+| Claude Opus 5.5                | The most thorough answers         | $4 / $20                                  |
+
+What it does:
+
+- **Assistant.** A side panel (✨ in the top bar) that answers questions like _"how much did I spend on food this month?"_. It reads your data through read-only tools scoped to your account: overview, transaction search, card expenses, spending by category and monthly cash flow. It never changes anything, and it never makes up numbers.
+- **Write it your way.** In the add-transaction dialog, type _"uber 23,90 yesterday on the Nubank card"_ and the form fills itself.
+- **Categorize with AI.** During a statement import, uncategorized lines get suggested categories. Only descriptions and amounts are sent.
+
+<details>
+<summary><b>Self-hosting with a shared key</b></summary>
+
+On your own server you can let every user share one key:
+
+```env
+AI_SHARE_SERVER_KEY="on"
+ANTHROPIC_API_KEY="sk-ant-..."
+```
+
+Users who save their own key still use it. Don't turn this on for a public instance unless you add rate limiting: every request is billed to you.
+
+The assistant uses the Claude Messages API with the SDK tool runner, not Managed Agents. Each user brings their own key and the tools query this app's own database, so the loop runs inside the app.
+
+</details>
+
+## 🔌 Meu Pluggy (Open Finance for personal use)
+
+[Pluggy](https://pluggy.ai) is a Brazilian Open Finance aggregator. Its **Meu Pluggy** program lets an individual read **their own** bank accounts through the API for free: up to 5 connections, using their own CPF, and **no commercial use**.
+
+That's why this integration is **off by default** and meant for self-hosting:
+
+```env
+PLUGGY_ENABLED="on"   # keep "off" on any public or commercial deployment
+```
+
+> [!IMPORTANT]
+> Meu Pluggy is for personal use only. Running it on a public instance for other people would break its terms. Offering Open Finance to other people needs a commercial Pluggy contract, and becoming an Open Finance participant yourself requires authorization from the Brazilian Central Bank (BACEN). Neither is realistic for a hobby project. Keep it on your own machine.
+
+**Setup**
+
+1. Create an account at [meu.pluggy.ai](https://meu.pluggy.ai) and connect your banks.
+2. Follow [Pluggy's personal-use guide](https://docs.pluggy.ai/docs/guides/meu-pluggy-personal-use) to get your **Client ID**, **Client Secret** and the **item ID** of each connection. Personal accounts can't list items through the API, so copy them by hand.
+3. Start the app with `PLUGGY_ENABLED=on`, open **Minha conta → Meu Pluggy**, paste the values and click **Salvar e testar**.
+4. In **Extrato → Importar extrato**, choose **Meu Pluggy**, pick the bank account and the period, and click **Buscar lançamentos**.
+
+The fetched transactions go through the same review as a CSV. You see matches, duplicates and the final balance before anything is saved. Only settled (`POSTED`) transactions from bank accounts are imported. Pluggy's transaction id is used as the bank id, so fetching an overlapping period again never duplicates anything. Each user stores their own credentials, so other accounts on the same instance can't read your bank data.
+
+## 🔧 Environment variables
+
+| Variable                                   | Required         | What it does                                                           |
+| ------------------------------------------ | ---------------- | ---------------------------------------------------------------------- |
+| `DATABASE_URL`                             | yes              | PostgreSQL connection string                                           |
+| `BETTER_AUTH_SECRET`                       | yes              | Session secret (`openssl rand -base64 32`)                             |
+| `BETTER_AUTH_URL`                          | yes              | Public URL of the app                                                  |
+| `RESEND_API_KEY`                           | production       | Sends verification and password reset emails. In dev, links are logged |
+| `EMAIL_FROM`                               | production       | Sender, e.g. `Minhas Finanças <no-reply@your-domain.com>`              |
+| `CONTACT_EMAIL`                            | production build | Contact shown on the Terms and Privacy pages                           |
+| `AUTH_RATE_LIMIT`                          | no               | Rate limiting is on in production. Set `on` to test it in dev          |
+| `DEMO_MODE`, `DEMO_EMAIL`, `DEMO_PASSWORD` | no               | Shared demo account                                                    |
+| `AI_SHARE_SERVER_KEY`, `ANTHROPIC_API_KEY` | no               | Share one Anthropic key with every user                                |
+| `AI_ENCRYPTION_KEY`                        | no               | Encrypts stored keys and secrets. Falls back to `BETTER_AUTH_SECRET`   |
+| `PLUGGY_ENABLED`                           | no               | Turns on the Meu Pluggy integration (self-hosting only)                |
+
+> [!WARNING]
+> Stored API keys and Pluggy secrets are encrypted with `AI_ENCRYPTION_KEY` (or `BETTER_AUTH_SECRET`). If you change it, users have to enter their keys again.
+
+## 🏗 How it works
+
+```mermaid
+flowchart LR
+  B[Browser] -->|Server Actions| N[Next.js 16 App Router]
+  N --> P[(PostgreSQL via Prisma 7)]
+  N -->|Better Auth| P
+  N -->|user's own key| C[Claude API]
+  N -->|self-hosted only| G[Pluggy API]
+  N -->|emails| R[Resend]
+  G -. canonical CSV .-> I[Import review]
+  I --> P
+```
+
+<details>
+<summary><b>Project layout</b></summary>
+
+```
+app/                 routes (App Router), (app) group is authenticated
+  api/ai/chat/       assistant endpoint
+components/          UI by feature (dashboard, extrato, cartoes, ai, pluggy...)
+emails/              react-email templates
+lib/
+  actions/           server actions, every one scoped by userId
+  ai/                Claude client, models, tools, key encryption
+  pluggy/            Pluggy client and statement conversion
+  statement-*.ts     CSV parsing, identity and reconciliation
+prisma/              schema and migrations
+scripts/seed-demo.ts deterministic demo data
+tests/               node:test unit tests
+proxy.ts             request middleware
+```
+
+</details>
+
+## 🔒 Privacy and security
+
+- Every server action and query is scoped to the signed-in user.
+- Sessions are revoked immediately on password reset, with no cookie cache window.
+- Auth endpoints are rate limited and backed by the database.
+- Strict security headers and a Content Security Policy.
+- API keys and Pluggy secrets are encrypted at rest. The browser never sees them.
+- Users can download all their data as JSON or delete their account at any time.
+
+## 🤝 Contributing
+
+Issues and pull requests are welcome. Before opening a PR, run the checks above. Code and commits are in English, using [Conventional Commits](https://www.conventionalcommits.org). The interface copy is in Portuguese.
+
+<div align="center">
+  <sub>Built with care in Brazil 🇧🇷</sub>
+</div>
