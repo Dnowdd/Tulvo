@@ -61,10 +61,7 @@ export function Modal({
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (modalStack.at(-1) !== panel || event.defaultPrevented) return;
-      if (
-        document.querySelector('[data-radix-popper-content-wrapper] [role="listbox"], [data-searchable-select-popover]')
-      )
-        return;
+      if (document.querySelector("[data-radix-popper-content-wrapper], [data-searchable-select-popover]")) return;
       if (event.key === "Escape") {
         event.preventDefault();
         close();

@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { useToast } from "@/components/ui/ToastProvider";
 import { cancelSubscription } from "@/lib/actions/subscriptions";
 import { todayIso } from "@/lib/dates";
 import { fullDate } from "@/lib/subscription-schedule";
 import type { SubscriptionDTO } from "@/lib/subscriptions";
-import { btn, btnAccent, inputWrap } from "@/lib/ui";
+import { btn, btnAccent } from "@/lib/ui";
 
 interface CancelModalProps {
   subscription: SubscriptionDTO;
@@ -70,14 +71,13 @@ export function CancelModal({ subscription, onClose }: CancelModalProps) {
               Fica marcada como cancelada com acesso e vai para as canceladas quando a data passar.
             </span>
             {keepAccess && (
-              <span className={`${inputWrap} mt-2.5 max-w-52`}>
-                <input
-                  aria-label="Acesso até"
-                  type="date"
-                  min={today}
+              <span className="mt-2.5 flex max-w-52">
+                <DatePicker
+                  ariaLabel="Acesso até"
                   value={accessUntil}
-                  onChange={(event) => setAccessUntil(event.target.value)}
-                  className="min-w-0 flex-1 bg-transparent text-sm font-medium text-text outline-none"
+                  onChange={setAccessUntil}
+                  min={today}
+                  clearable
                 />
               </span>
             )}

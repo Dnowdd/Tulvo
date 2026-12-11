@@ -2,14 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { FieldSelect } from "@/components/ui/FieldSelect";
 import { Modal } from "@/components/ui/Modal";
 import { Money } from "@/components/ui/Money";
 import { settleDebt } from "@/lib/actions/debts";
 import type { DebtDTO } from "@/lib/debts";
 import type { AccountOption } from "@/lib/transactions";
-import { btn, field, fieldLabel, inputWrap } from "@/lib/ui";
-
-const input = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
+import { btn } from "@/lib/ui";
 
 interface SettleDebtModalProps {
   debt: DebtDTO;
@@ -48,31 +47,21 @@ export function SettleDebtModal({ debt, accounts, onClose }: SettleDebtModalProp
           <Money value={debt.amount} size={18} weight={700} color={receiving ? "var(--pos)" : "var(--neg)"} />
         </div>
 
-        <div className={field}>
-          <label className={fieldLabel} htmlFor="settle-account">
-            <span>{receiving ? "Creditar na conta (opcional)" : "Debitar da conta (opcional)"}</span>
-          </label>
-          <div className={inputWrap}>
-            <select
-              className={`${input} cursor-pointer appearance-none`}
-              id="settle-account"
-              value={accountId}
-              onChange={(e) => setAccountId(e.target.value)}
-            >
-              <option value="">Só marcar como {receiving ? "recebido" : "pago"}</option>
-              {accounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <span className="text-[11.5px] text-faint">
-            {accountId
-              ? `Lança uma movimentação ${receiving ? "de entrada" : "de saída"} na conta.`
-              : "Não movimenta nenhuma conta."}
-          </span>
-        </div>
+        <FieldSelect
+          id="settle-account"
+          label={receiving ? "Creditar na conta (opcional)" : "Debitar da conta (opcional)"}
+          value={accountId}
+          onChange={setAccountId}
+          emptyLabel={`Só marcar como ${receiving ? "recebido" : "pago"}`}
+          options={accounts.map((account) => ({ value: account.id, label: account.name }))}
+          hint={
+            <span className="text-[11.5px] text-faint">
+              {accountId
+                ? `Lança uma movimentação ${receiving ? "de entrada" : "de saída"} na conta.`
+                : "Não movimenta nenhuma conta."}
+            </span>
+          }
+        />
 
         {error && (
           <div

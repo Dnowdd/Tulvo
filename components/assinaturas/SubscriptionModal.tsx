@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Modal } from "@/components/ui/Modal";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { Segmented } from "@/components/ui/Segmented";
@@ -251,16 +252,7 @@ export function SubscriptionModal({
                 <label className={fieldLabel} htmlFor="sub-intro-end">
                   {intro === "FREE" ? "Grátis até" : intro === "PREPAID" ? "Pago até" : "Promoção até"}
                 </label>
-                <div className={inputWrap}>
-                  <input
-                    id="sub-intro-end"
-                    className={input}
-                    type="date"
-                    value={introEndsAt}
-                    onChange={(event) => setIntroEndsAt(event.target.value)}
-                    required
-                  />
-                </div>
+                <DatePicker id="sub-intro-end" value={introEndsAt} onChange={setIntroEndsAt} required />
               </div>
             )}
             {!startsLater && (
@@ -268,16 +260,7 @@ export function SubscriptionModal({
                 <label className={fieldLabel} htmlFor="sub-next">
                   Próxima cobrança
                 </label>
-                <div className={inputWrap}>
-                  <input
-                    id="sub-next"
-                    className={input}
-                    type="date"
-                    value={nextChargeDate}
-                    onChange={(event) => setNextChargeDate(event.target.value)}
-                    required
-                  />
-                </div>
+                <DatePicker id="sub-next" value={nextChargeDate} onChange={setNextChargeDate} required />
               </div>
             )}
           </div>

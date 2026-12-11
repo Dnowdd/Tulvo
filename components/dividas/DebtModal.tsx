@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Segmented } from "@/components/ui/Segmented";
@@ -113,15 +114,7 @@ export function DebtModal({ debt, onClose }: DebtModalProps) {
             <label className={fieldLabel} htmlFor="debt-due">
               <span>Vencimento (opcional)</span>
             </label>
-            <div className={inputWrap}>
-              <input
-                className={input}
-                id="debt-due"
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-              />
-            </div>
+            <DatePicker id="debt-due" value={dueDate} onChange={setDueDate} clearable />
           </div>
         </div>
 

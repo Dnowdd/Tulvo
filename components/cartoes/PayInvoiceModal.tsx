@@ -4,15 +4,14 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Modal } from "@/components/ui/Modal";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Money } from "@/components/ui/Money";
 import { FieldSelect } from "@/components/ui/FieldSelect";
 import { payInvoice } from "@/lib/actions/cards";
 import { todayIso } from "@/lib/dates";
 import type { CreditCardDTO } from "@/lib/cards";
 import type { AccountOption } from "@/lib/transactions";
-import { btn, field, fieldLabel, inputWrap, link } from "@/lib/ui";
-
-const input = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
+import { btn, field, fieldLabel, link } from "@/lib/ui";
 
 interface PayInvoiceModalProps {
   card: CreditCardDTO;
@@ -78,16 +77,7 @@ export function PayInvoiceModal({ card, accounts, onClose }: PayInvoiceModalProp
             <label className={fieldLabel} htmlFor="pay-date">
               <span>Data</span>
             </label>
-            <div className={inputWrap}>
-              <input
-                className={input}
-                id="pay-date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-              />
-            </div>
+            <DatePicker id="pay-date" value={date} onChange={setDate} required />
           </div>
         </div>
 

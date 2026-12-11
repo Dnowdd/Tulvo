@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { Money } from "@/components/ui/Money";
@@ -122,14 +123,7 @@ export function CofrinhoMovementEditModal({ movement, cofrinhoName, onClose }: C
                 <label className="text-[13px] font-semibold text-muted" htmlFor="mov-date">
                   Data
                 </label>
-                <input
-                  className="h-10 min-w-0 rounded-field border border-border bg-surface-2 px-3 text-sm text-text outline-none focus:border-accent"
-                  id="mov-date"
-                  type="date"
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
-                  required
-                />
+                <DatePicker id="mov-date" value={date} onChange={setDate} required variant="compact" />
               </div>
             </div>
             {movement.accountName ? (

@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { HelpTip } from "@/components/ui/HelpTip";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
@@ -162,14 +163,7 @@ export function CofrinhoBalanceModal({ cofrinho, initialAction = "yield", onClos
       <label htmlFor="cofrinho-balance-date" className="text-[13px] font-semibold text-muted">
         Data
       </label>
-      <input
-        id="cofrinho-balance-date"
-        type="date"
-        value={date}
-        onChange={(event) => setDate(event.target.value)}
-        required
-        className="h-10 min-w-0 rounded-field border border-border bg-surface-2 px-3 text-sm text-text outline-none focus:border-accent"
-      />
+      <DatePicker id="cofrinho-balance-date" value={date} onChange={setDate} required variant="compact" />
     </div>
   );
 

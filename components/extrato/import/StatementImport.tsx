@@ -394,20 +394,15 @@ export function StatementImport({ accounts, categories, initialAccountId, onClos
               <ImportField label="Conta do extrato">
                 <ImportSelect
                   value={accountId}
-                  onChange={(event) => {
-                    setAccountId(event.currentTarget.value);
+                  onValueChange={(value) => {
+                    setAccountId(value);
                     setPreview(null);
                   }}
                   required
                   disabled={pending}
-                >
-                  <option value="">Selecione uma conta</option>
-                  {accounts.map(({ id, name, bank }) => (
-                    <option key={id} value={id}>
-                      {name} · {bank}
-                    </option>
-                  ))}
-                </ImportSelect>
+                  placeholder="Selecione uma conta"
+                  options={accounts.map(({ id, name, bank }) => ({ value: id, label: `${name} · ${bank}` }))}
+                />
               </ImportField>
               <ImportFile file={selected?.file ?? null} onPick={pickFile} disabled={pending} />
               {selected && (

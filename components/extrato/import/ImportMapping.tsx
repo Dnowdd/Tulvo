@@ -43,14 +43,9 @@ export function ImportMapping({
           <ImportField label="Separador">
             <ImportSelect
               value={inspection.delimiter}
-              onChange={(event) => onStructure(event.currentTarget.value as CsvInspection["delimiter"])}
-            >
-              {delimiterOptions.map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </ImportSelect>
+              options={delimiterOptions}
+              onValueChange={(value) => onStructure(value as CsvInspection["delimiter"])}
+            />
           </ImportField>
           <ImportField label="Linha do cabeçalho">
             <ImportInput
@@ -77,33 +72,36 @@ export function ImportMapping({
           <ImportField label="Formato da data">
             <ImportSelect
               value={options.dateFormat ?? "auto"}
-              onChange={(event) => onChange({ dateFormat: event.currentTarget.value as CsvOptions["dateFormat"] })}
-            >
-              <option value="auto">Detectar pelo CSV</option>
-              <option value="dmy">Dia / mês / ano</option>
-              <option value="mdy">Mês / dia / ano</option>
-              <option value="ymd">Ano / mês / dia</option>
-            </ImportSelect>
+              options={[
+                { value: "auto", label: "Detectar pelo CSV" },
+                { value: "dmy", label: "Dia / mês / ano" },
+                { value: "mdy", label: "Mês / dia / ano" },
+                { value: "ymd", label: "Ano / mês / dia" },
+              ]}
+              onValueChange={(value) => onChange({ dateFormat: value as CsvOptions["dateFormat"] })}
+            />
           </ImportField>
           <ImportField label="Separador decimal">
             <ImportSelect
               value={options.amountFormat ?? "auto"}
-              onChange={(event) => onChange({ amountFormat: event.currentTarget.value as CsvOptions["amountFormat"] })}
-            >
-              <option value="auto">Detectar pelo CSV</option>
-              <option value="decimal-comma">Vírgula (1.234,56)</option>
-              <option value="decimal-point">Ponto (1,234.56)</option>
-            </ImportSelect>
+              options={[
+                { value: "auto", label: "Detectar pelo CSV" },
+                { value: "decimal-comma", label: "Vírgula (1.234,56)" },
+                { value: "decimal-point", label: "Ponto (1,234.56)" },
+              ]}
+              onValueChange={(value) => onChange({ amountFormat: value as CsvOptions["amountFormat"] })}
+            />
           </ImportField>
           <ImportField label="Ordem dos lançamentos">
             <ImportSelect
               value={options.order ?? "auto"}
-              onChange={(event) => onChange({ order: event.currentTarget.value as CsvOptions["order"] })}
-            >
-              <option value="auto">Detectar pelo CSV</option>
-              <option value="oldest-first">Mais antigos primeiro</option>
-              <option value="newest-first">Mais recentes primeiro</option>
-            </ImportSelect>
+              options={[
+                { value: "auto", label: "Detectar pelo CSV" },
+                { value: "oldest-first", label: "Mais antigos primeiro" },
+                { value: "newest-first", label: "Mais recentes primeiro" },
+              ]}
+              onValueChange={(value) => onChange({ order: value as CsvOptions["order"] })}
+            />
           </ImportField>
         </div>
         <div className="border-t border-border pt-3">
@@ -115,19 +113,18 @@ export function ImportMapping({
             {columnFields.map(({ key, label }) => (
               <ImportField key={key} label={label}>
                 <ImportSelect
-                  value={mapping[key] ?? ""}
-                  onChange={(event) => {
-                    const value = event.currentTarget.value;
-                    onChange({ mapping: { ...options.mapping, [key]: value === "" ? null : Number(value) } });
-                  }}
-                >
-                  <option value="">Sem coluna</option>
-                  {inspection.headers.map((heading, index) => (
-                    <option key={index} value={index}>
-                      {heading || "Coluna sem nome"} ({index + 1})
-                    </option>
-                  ))}
-                </ImportSelect>
+                  value={String(mapping[key] ?? "")}
+                  options={[
+                    { value: "", label: "Sem coluna" },
+                    ...inspection.headers.map((heading, index) => ({
+                      value: String(index),
+                      label: `${heading || "Coluna sem nome"} (${index + 1})`,
+                    })),
+                  ]}
+                  onValueChange={(value) =>
+                    onChange({ mapping: { ...options.mapping, [key]: value === "" ? null : Number(value) } })
+                  }
+                />
               </ImportField>
             ))}
           </div>

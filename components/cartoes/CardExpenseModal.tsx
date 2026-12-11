@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { FieldSelect } from "@/components/ui/FieldSelect";
 import { createCardExpense } from "@/lib/actions/cards";
@@ -71,16 +72,7 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
             <label className={fieldLabel} htmlFor="exp-date">
               <span>Data</span>
             </label>
-            <div className={inputWrap}>
-              <input
-                className={input}
-                id="exp-date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-              />
-            </div>
+            <DatePicker id="exp-date" value={date} onChange={setDate} required />
           </div>
         </div>
 

@@ -581,15 +581,12 @@ function ReviewRow({
                       <ImportSelect
                         disabled={disabled}
                         value={choice.categoryId}
-                        onChange={(event) => onChange({ categoryId: event.currentTarget.value })}
-                      >
-                        <option value="">Sem categoria</option>
-                        {categoryOptions.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </ImportSelect>
+                        options={[
+                          { value: "", label: "Sem categoria" },
+                          ...categoryOptions.map((item) => ({ value: item.id, label: item.name })),
+                        ]}
+                        onValueChange={(categoryId) => onChange({ categoryId })}
+                      />
                     </ImportField>
                   )}
 
@@ -648,18 +645,19 @@ function TransferFields({
         <ImportSelect
           value={choice.transfer ? "transfer" : "regular"}
           disabled={disabled}
-          onChange={(event) =>
+          options={[
+            { value: "regular", label: choice.action === "match" ? "Manter o tipo atual" : direction },
+            { value: "transfer", label: "Transferência entre contas" },
+          ]}
+          onValueChange={(value) =>
             onChange({
-              transfer: event.currentTarget.value === "transfer",
+              transfer: value === "transfer",
               transferAccountId: undefined,
               counterpartTransactionId: undefined,
-              reviewed: event.currentTarget.value !== "transfer",
+              reviewed: value !== "transfer",
             })
           }
-        >
-          <option value="regular">{choice.action === "match" ? "Manter o tipo atual" : direction}</option>
-          <option value="transfer">Transferência entre contas</option>
-        </ImportSelect>
+        />
       </ImportField>
       {choice.transfer && (
         <>
@@ -667,38 +665,33 @@ function TransferFields({
             <ImportSelect
               value={choice.transferAccountId ?? ""}
               disabled={disabled}
-              onChange={(event) =>
+              placeholder="Escolha uma conta"
+              options={accounts.map((item) => ({ value: item.id, label: `${item.name} · ${item.bank}` }))}
+              onValueChange={(value) =>
                 onChange({
-                  transferAccountId: event.currentTarget.value,
+                  transferAccountId: value,
                   counterpartTransactionId: row.transferCandidates.find(
-                    (item) => item.accountId === event.currentTarget.value && !unavailable(item.id),
+                    (item) => item.accountId === value && !unavailable(item.id),
                   )?.id,
-                  reviewed: Boolean(event.currentTarget.value),
+                  reviewed: Boolean(value),
                 })
               }
-            >
-              <option value="">Escolha uma conta</option>
-              {accounts.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name} · {item.bank}
-                </option>
-              ))}
-            </ImportSelect>
+            />
           </ImportField>
           {counterpartOptions.length > 0 && (
             <ImportField label="Lançamento na outra conta">
               <ImportSelect
                 value={choice.counterpartTransactionId ?? ""}
                 disabled={disabled}
-                onChange={(event) => onChange({ counterpartTransactionId: event.currentTarget.value || undefined })}
-              >
-                <option value="">Criar lançamento na outra conta</option>
-                {counterpartOptions.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {candidateLabel(item)} · {item.confidence}/100
-                  </option>
-                ))}
-              </ImportSelect>
+                options={[
+                  { value: "", label: "Criar lançamento na outra conta" },
+                  ...counterpartOptions.map((item) => ({
+                    value: item.id,
+                    label: `${candidateLabel(item)} · ${item.confidence}/100`,
+                  })),
+                ]}
+                onValueChange={(value) => onChange({ counterpartTransactionId: value || undefined })}
+              />
             </ImportField>
           )}
         </>

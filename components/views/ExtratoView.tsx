@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useTheme } from "@/components/theme/ThemeProvider";
 import { usePathname, useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
@@ -11,6 +10,7 @@ import { CategoriesModal } from "@/components/categorias/CategoriesModal";
 import { TransactionModal, type EditableEntry } from "@/components/extrato/TransactionModal";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { MonthPicker } from "@/components/ui/DatePicker";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -133,7 +133,6 @@ function StatementContent({
 }: ExtratoViewProps & { onManageCategories: () => void; onImport: () => void }) {
   const router = useRouter();
   const toast = useToast();
-  const { mode: themeMode } = useTheme();
   const pathname = usePathname();
   const [q, setQ] = useState(filters.q ?? "");
   const [form, setForm] = useState<FormState | null>(null);
@@ -315,23 +314,14 @@ function StatementContent({
               />
             </div>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-              <div className="relative flex h-9 min-w-0 items-center rounded-lg border border-border bg-surface px-2.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent-soft sm:w-40">
-                <input
-                  id="statement-month"
-                  aria-label="Período"
-                  title="Filtrar por mês"
-                  type="month"
-                  style={{ colorScheme: themeMode }}
-                  value={filters.month ?? ""}
-                  onChange={(e) => applyFilters({ month: e.target.value || undefined })}
-                  className={`peer w-full min-w-0 bg-transparent text-xs outline-none ${filters.month ? "text-text" : "text-transparent focus:text-text"}`}
-                />
-                {!filters.month && (
-                  <span className="pointer-events-none absolute left-2.5 text-xs text-muted peer-focus:hidden">
-                    Todo o período
-                  </span>
-                )}
-              </div>
+              <MonthPicker
+                id="statement-month"
+                ariaLabel="Período"
+                placeholder="Todo o período"
+                value={filters.month ?? ""}
+                onChange={(month) => applyFilters({ month: month || undefined })}
+                clearable
+              />
               <Select
                 label="Categoria"
                 icon="tag"

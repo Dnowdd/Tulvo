@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Money } from "@/components/ui/Money";
 import { Segmented } from "@/components/ui/Segmented";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
@@ -127,14 +128,7 @@ export function CofrinhoActionsModal({
                 <label className="text-[13px] font-semibold text-muted" htmlFor="cofrinho-date">
                   Data
                 </label>
-                <input
-                  className="h-10 min-w-0 rounded-field border border-border bg-surface-2 px-3 text-sm text-text outline-none focus:border-accent"
-                  id="cofrinho-date"
-                  type="date"
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
-                  required
-                />
+                <DatePicker id="cofrinho-date" value={date} onChange={setDate} required variant="compact" />
               </div>
             </div>
             <SearchableSelect

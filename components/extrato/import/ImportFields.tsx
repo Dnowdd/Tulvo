@@ -1,5 +1,6 @@
-import { cloneElement, useId, type ComponentPropsWithoutRef, type ReactElement, type ReactNode } from "react";
-import { useTheme } from "@/components/theme/ThemeProvider";
+import * as RadixSelect from "@radix-ui/react-select";
+import { cloneElement, useId, useState, type ComponentPropsWithoutRef, type ReactElement, type ReactNode } from "react";
+import { dialogContainer } from "@/components/ui/portal-container";
 import { Icon } from "@/components/ui/Icon";
 import { emptyIc, field, inputWrap, searchInput } from "@/lib/ui";
 
@@ -18,18 +19,72 @@ export function ImportField({ label, children }: { label: string; children: Reac
   );
 }
 
-export function ImportSelect({ className = "", style, ...props }: ComponentPropsWithoutRef<"select">) {
-  const { mode } = useTheme();
+export type ImportOption = { value: string; label: string };
+
+const EMPTY = "__empty__";
+
+export function ImportSelect({
+  id,
+  value,
+  options,
+  onValueChange,
+  disabled,
+  required,
+  placeholder,
+}: {
+  id?: string;
+  value: string;
+  options: readonly ImportOption[];
+  onValueChange: (value: string) => void;
+  disabled?: boolean;
+  required?: boolean;
+  placeholder?: string;
+}) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const encode = (raw: string) => (raw === "" ? EMPTY : raw);
   return (
-    <span className={`${compactField} relative hover:border-border-strong`}>
-      <select
-        {...props}
-        style={{ colorScheme: mode, ...style }}
-        className={`${control} cursor-pointer appearance-none truncate pr-4 ${className}`}
-      />
-      <span className="pointer-events-none absolute right-2.75 rotate-90 text-faint">
-        <Icon name="chevron" size={13} sw={2} />
-      </span>
+    <span ref={setAnchor} className="flex min-w-0">
+      <RadixSelect.Root
+        value={value === "" && !options.some((option) => option.value === "") ? "" : encode(value)}
+        onValueChange={(next) => onValueChange(next === EMPTY ? "" : next)}
+        disabled={disabled}
+        required={required}
+      >
+        <RadixSelect.Trigger
+          id={id}
+          className={`${compactField} relative w-full cursor-pointer gap-2 text-left text-base text-text outline-none hover:border-border-strong focus-visible:border-accent focus-visible:ring-4 focus-visible:ring-accent-soft disabled:cursor-not-allowed disabled:opacity-60 data-[placeholder]:text-faint data-[state=open]:border-accent data-[state=open]:ring-4 data-[state=open]:ring-accent-soft`}
+        >
+          <span className="min-w-0 flex-1 truncate">
+            <RadixSelect.Value placeholder={placeholder} />
+          </span>
+          <RadixSelect.Icon className="shrink-0 rotate-90 text-faint">
+            <Icon name="chevron" size={13} sw={2} />
+          </RadixSelect.Icon>
+        </RadixSelect.Trigger>
+        <RadixSelect.Portal container={dialogContainer(anchor)}>
+          <RadixSelect.Content
+            position="popper"
+            sideOffset={4}
+            collisionPadding={12}
+            className="z-[300] max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-field border border-border bg-surface shadow-popover motion-safe:animate-pop"
+          >
+            <RadixSelect.Viewport className="max-h-72 py-1">
+              {options.map((option) => (
+                <RadixSelect.Item
+                  key={option.value}
+                  value={encode(option.value)}
+                  className="flex cursor-pointer items-center gap-2 px-3.5 py-2.5 text-sm font-medium text-text outline-none select-none data-[highlighted]:bg-surface-hover data-[state=checked]:text-accent"
+                >
+                  <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
+                  <RadixSelect.ItemIndicator className="ml-auto">
+                    <Icon name="check" size={14} sw={2.2} />
+                  </RadixSelect.ItemIndicator>
+                </RadixSelect.Item>
+              ))}
+            </RadixSelect.Viewport>
+          </RadixSelect.Content>
+        </RadixSelect.Portal>
+      </RadixSelect.Root>
     </span>
   );
 }

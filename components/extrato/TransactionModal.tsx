@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useTheme } from "@/components/theme/ThemeProvider";
 import { Modal } from "@/components/ui/Modal";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Icon } from "@/components/ui/Icon";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { SearchableSelect, type SearchableOption } from "@/components/ui/SearchableSelect";
@@ -82,7 +82,6 @@ export function TransactionModal({
 }: TransactionModalProps) {
   const router = useRouter();
   const toast = useToast();
-  const { mode: themeMode } = useTheme();
   const initial = editing ?? duplicating;
   const [mode, setMode] = useState<Mode>(initial?.kind ?? "SAIDA");
   const [payment, setPayment] = useState<"account" | "card">(
@@ -407,17 +406,7 @@ export function TransactionModal({
                   <label className={fieldLabel} htmlFor="tx-date">
                     Data do lançamento
                   </label>
-                  <div className={inputWrap}>
-                    <input
-                      className={input}
-                      style={{ colorScheme: themeMode }}
-                      id="tx-date"
-                      type="date"
-                      value={date}
-                      onChange={(event) => setDate(event.target.value)}
-                      required
-                    />
-                  </div>
+                  <DatePicker id="tx-date" value={date} onChange={setDate} required />
                 </div>
               </div>
               {converting ? (
