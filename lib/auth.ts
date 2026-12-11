@@ -1,12 +1,49 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { demoEnabled, isDemoEmail } from "@/lib/demo-config";
 import { seedDefaultCategories } from "@/lib/categories";
 import { sendPasswordChangedEmail, sendResetPasswordEmail, sendVerificationEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
 
+const DEMO_LOCKED_PATHS = new Set([
+  "/change-password",
+  "/change-email",
+  "/delete-user",
+  "/update-user",
+  "/set-password",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
+]);
+
+const demoGuard = createAuthMiddleware(async (ctx) => {
+  const email = (ctx.body as { email?: unknown } | undefined)?.email;
+  if (ctx.path === "/sign-in/email" && isDemoEmail(email as string) && !demoEnabled()) {
+    throw new APIError("UNAUTHORIZED", { message: "Invalid email or password", code: "INVALID_EMAIL_OR_PASSWORD" });
+  }
+  if (
+    (ctx.path === "/request-password-reset" ||
+      ctx.path === "/send-verification-email" ||
+      ctx.path === "/sign-up/email") &&
+    isDemoEmail(email as string)
+  ) {
+    throw new APIError("FORBIDDEN", { message: "Not available for the demo account", code: "DEMO_ACCOUNT" });
+  }
+  if (DEMO_LOCKED_PATHS.has(ctx.path)) {
+    const session = await getSessionFromCtx(ctx);
+    if (session && isDemoEmail(session.user.email)) {
+      throw new APIError("FORBIDDEN", { message: "Not available for the demo account", code: "DEMO_ACCOUNT" });
+    }
+  }
+});
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
+  hooks: {
+    before: demoGuard,
+  },
   databaseHooks: {
     user: {
       create: {

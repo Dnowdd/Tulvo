@@ -2,9 +2,7 @@ import { hashPassword } from "better-auth/crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../lib/generated/prisma/client";
 import { DEFAULT_CATEGORIES } from "../lib/category-defaults";
-
-const DEMO_EMAIL = process.env.DEMO_EMAIL ?? "demo@minhasfinancas.app";
-const DEMO_PASSWORD = process.env.DEMO_PASSWORD ?? "demo-minhas-financas";
+import { DEMO_EMAIL, DEMO_PASSWORD } from "../lib/demo-config";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 

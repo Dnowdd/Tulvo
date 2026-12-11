@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { DemoBanner } from "@/components/layout/DemoBanner";
 import { MobileNav } from "@/components/layout/MobileNav";
+import { isDemoEmail } from "@/lib/demo-config";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
 import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
@@ -42,6 +44,7 @@ export function AppShell({
     <div className="flex h-full min-h-0">
       <Sidebar user={sessionUser} />
       <div className="flex h-full min-w-0 flex-1 flex-col">
+        {isDemoEmail(user.email) && <DemoBanner />}
         <TopBar user={sessionUser} data={data} />
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto max-md:pb-20 [&::-webkit-scrollbar]:w-2.5 [&::-webkit-scrollbar-thumb]:rounded-lg [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-solid [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:bg-clip-padding [&::-webkit-scrollbar-thumb:hover]:bg-border-strong">
           {children}

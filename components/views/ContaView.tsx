@@ -247,7 +247,17 @@ function DeleteAccountModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function ContaView({ name, email, createdAt }: { name: string; email: string; createdAt: string }) {
+export function ContaView({
+  name,
+  email,
+  createdAt,
+  demo = false,
+}: {
+  name: string;
+  email: string;
+  createdAt: string;
+  demo?: boolean;
+}) {
   const [deleting, setDeleting] = useState(false);
   const since = new Date(createdAt).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 
@@ -255,16 +265,27 @@ export function ContaView({ name, email, createdAt }: { name: string; email: str
     <div className={page}>
       <PageHeader title="Minha conta" sub={`Membro desde ${since}`} />
 
-      <Section title="Perfil" description="Como você aparece no app.">
-        <ProfileForm name={name} email={email} />
-      </Section>
+      {demo ? (
+        <Section title="Conta de demonstração" description="Perfil, senha e exclusão ficam travados aqui.">
+          <p className="text-sm leading-relaxed text-muted">
+            Esta conta é compartilhada e usa dados fictícios. Para guardar suas próprias finanças, crie uma conta
+            gratuita.
+          </p>
+        </Section>
+      ) : (
+        <>
+          <Section title="Perfil" description="Como você aparece no app.">
+            <ProfileForm name={name} email={email} />
+          </Section>
 
-      <Section
-        title="Segurança"
-        description="Troque sua senha. As sessões abertas em outros aparelhos serão encerradas."
-      >
-        <PasswordForm />
-      </Section>
+          <Section
+            title="Segurança"
+            description="Troque sua senha. As sessões abertas em outros aparelhos serão encerradas."
+          >
+            <PasswordForm />
+          </Section>
+        </>
+      )}
 
       <Section
         title="Seus dados"
@@ -276,16 +297,18 @@ export function ContaView({ name, email, createdAt }: { name: string; email: str
         </a>
       </Section>
 
-      <Section danger title="Excluir conta" description="Remove sua conta e todos os dados de forma permanente.">
-        <button
-          type="button"
-          className="inline-flex h-10 w-fit cursor-pointer items-center gap-1.75 rounded-[22px] border border-neg/30 bg-surface px-4 text-[13.5px] font-semibold text-neg transition hover:bg-neg-soft active:scale-[0.97]"
-          onClick={() => setDeleting(true)}
-        >
-          <Icon name="trash" size={15} sw={1.9} />
-          Excluir minha conta
-        </button>
-      </Section>
+      {!demo && (
+        <Section danger title="Excluir conta" description="Remove sua conta e todos os dados de forma permanente.">
+          <button
+            type="button"
+            className="inline-flex h-10 w-fit cursor-pointer items-center gap-1.75 rounded-[22px] border border-neg/30 bg-surface px-4 text-[13.5px] font-semibold text-neg transition hover:bg-neg-soft active:scale-[0.97]"
+            onClick={() => setDeleting(true)}
+          >
+            <Icon name="trash" size={15} sw={1.9} />
+            Excluir minha conta
+          </button>
+        </Section>
+      )}
 
       {deleting && <DeleteAccountModal onClose={() => setDeleting(false)} />}
     </div>

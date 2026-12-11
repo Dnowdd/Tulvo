@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { Guilloche } from "@/components/ui/Guilloche";
 import { Icon } from "@/components/ui/Icon";
 import { card, field, fieldLabel, inputWrap, label, logo, num } from "@/lib/ui";
 
@@ -35,16 +36,17 @@ export function EyeIcon({ off }: { off: boolean }) {
 function HeroPreview() {
   return (
     <div className="relative z-1 mt-8.5">
-      <div className={`${card} max-w-[440px] gap-3.5`}>
-        <div className="flex items-center justify-between">
+      <div className={`${card} mf-note relative max-w-[440px] gap-3.5 overflow-hidden`}>
+        <Guilloche />
+        <div className="relative flex items-center justify-between">
           <span className={label}>Patrimônio total</span>
           <span className="inline-flex items-center gap-0.75 rounded-[20px] bg-pos-soft px-2.25 py-0.75 text-[12.5px] font-semibold text-pos">
             <Icon name="arrow" size={12} sw={2.2} />
             2,4%
           </span>
         </div>
-        <div className={`${num} text-[30px] font-extrabold tracking-[-0.03em]`}>R$ 284.750</div>
-        <svg viewBox="0 0 320 96" className="block w-full" aria-hidden>
+        <div className={`${num} relative font-display text-[34px] font-bold tracking-[-0.03em]`}>R$ 284.750</div>
+        <svg viewBox="0 0 320 96" className="relative block w-full overflow-visible" aria-hidden>
           <defs>
             <linearGradient id="authFill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.28" />
@@ -104,8 +106,8 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="relative z-1 my-auto flex max-w-[480px] flex-col gap-4.5">
-          <h1 className="text-4xl leading-[1.12] font-extrabold tracking-[-0.035em] text-text">
-            Seu dinheiro inteiro, <em className="text-accent-soft-text not-italic">num lugar só.</em>
+          <h1 className="font-display text-[44px] leading-[1.05] font-bold tracking-[-0.035em] text-balance text-text">
+            Seu dinheiro inteiro, num lugar só.
           </h1>
           <p className="max-w-[400px] text-[15px] leading-relaxed text-muted">
             Contas, cartões, investimentos, metas e cofrinhos — acompanhe seu patrimônio crescer com um panorama claro e
@@ -135,7 +137,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
 export function AuthHeading({ title, subtitle }: { title: string; subtitle: ReactNode }) {
   return (
     <div>
-      <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-text">{title}</h1>
+      <h1 className="font-display text-[28px] font-bold tracking-[-0.03em] text-text">{title}</h1>
       <div className="mt-1.5 text-sm leading-normal text-muted">{subtitle}</div>
     </div>
   );

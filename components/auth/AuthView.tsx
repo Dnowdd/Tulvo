@@ -15,6 +15,7 @@ import {
   authLink,
   authSubmit,
 } from "@/components/auth/AuthShell";
+import { DemoButton } from "@/components/auth/DemoButton";
 import { authClient } from "@/lib/auth-client";
 import { field, fieldLabel, inputWrap } from "@/lib/ui";
 
@@ -23,6 +24,7 @@ type Sent = { kind: "verify" | "reset"; email: string } | null;
 
 const ERROR_MESSAGES: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "E-mail ou senha incorretos. Confira e tente de novo.",
+  DEMO_ACCOUNT: "Isso não está disponível na conta de demonstração.",
   USER_ALREADY_EXISTS: "Já existe uma conta com esse e-mail. Tente entrar.",
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Já existe uma conta com esse e-mail. Tente entrar.",
   INVALID_EMAIL: "Esse e-mail não parece válido.",
@@ -57,7 +59,15 @@ const copy: Record<AuthMode, { title: string; subtitle: string; submit: string; 
   },
 };
 
-export function AuthView({ next, initialMode = "login" }: { next: string; initialMode?: AuthMode }) {
+export function AuthView({
+  next,
+  initialMode = "login",
+  demo = false,
+}: {
+  next: string;
+  initialMode?: AuthMode;
+  demo?: boolean;
+}) {
   const router = useRouter();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState("");
@@ -267,6 +277,8 @@ export function AuthView({ next, initialMode = "login" }: { next: string; initia
           </p>
         )}
       </form>
+
+      {demo && mode === "login" && <DemoButton />}
 
       <div className="text-center text-[13px] leading-relaxed text-faint">
         {mode === "login" && (
