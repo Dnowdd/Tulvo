@@ -79,51 +79,137 @@ async function main() {
     category?: string;
     kind?: "ENTRADA" | "SAIDA" | "MOVIMENTACAO";
   };
-  const entries: Entry[] = [];
+  const draft: Entry[] = [];
   const opening: Record<string, number> = { [nubank.id]: 2400, [itau.id]: 900, [inter.id]: 8200 };
 
   for (let offset = -5; offset <= 0; offset++) {
     const salary = monthDay(offset, 5);
     if (notFuture(salary)) {
-      entries.push({ accountId: itau.id, description: "Salário", amount: 7850, date: salary, category: "Receita" });
-      entries.push({ accountId: itau.id, description: "Transferência para Nubank", amount: -5200, date: salary, kind: "MOVIMENTACAO" });
-      entries.push({ accountId: nubank.id, description: "Transferência do Itaú", amount: 5200, date: salary, kind: "MOVIMENTACAO" });
+      draft.push({ accountId: itau.id, description: "Salário", amount: 7850, date: salary, category: "Receita" });
+      draft.push({
+        accountId: itau.id,
+        description: "Transferência para Nubank",
+        amount: -5200,
+        date: salary,
+        kind: "MOVIMENTACAO",
+      });
+      draft.push({
+        accountId: nubank.id,
+        description: "Transferência do Itaú",
+        amount: 5200,
+        date: salary,
+        kind: "MOVIMENTACAO",
+      });
     }
     const rent = monthDay(offset, 8);
     if (notFuture(rent)) {
-      entries.push({ accountId: nubank.id, description: "Aluguel", amount: -2100, date: rent, category: "Moradia" });
-      entries.push({ accountId: nubank.id, description: "Condomínio", amount: -480, date: monthDay(offset, 9), category: "Moradia" });
+      draft.push({ accountId: nubank.id, description: "Aluguel", amount: -2100, date: rent, category: "Moradia" });
+      draft.push({
+        accountId: nubank.id,
+        description: "Condomínio",
+        amount: -480,
+        date: monthDay(offset, 9),
+        category: "Moradia",
+      });
     }
     const bills = monthDay(offset, 12);
     if (notFuture(bills)) {
-      entries.push({ accountId: nubank.id, description: "Conta de luz", amount: -between(140, 230), date: bills, category: "Moradia" });
-      entries.push({ accountId: nubank.id, description: "Internet fibra", amount: -119.9, date: bills, category: "Moradia" });
+      draft.push({
+        accountId: nubank.id,
+        description: "Conta de luz",
+        amount: -between(140, 230),
+        date: bills,
+        category: "Moradia",
+      });
+      draft.push({
+        accountId: nubank.id,
+        description: "Internet fibra",
+        amount: -119.9,
+        date: bills,
+        category: "Moradia",
+      });
     }
     for (let week = 0; week < 4; week++) {
       const date = monthDay(offset, 3 + week * 7);
       if (!notFuture(date)) continue;
-      entries.push({ accountId: nubank.id, description: pick(["Pão de Açúcar", "Carrefour", "Feira", "Hortifruti"]), amount: -between(90, 320), date, category: "Mercado" });
-      entries.push({ accountId: nubank.id, description: pick(["Uber", "99", "Metrô", "Posto Shell"]), amount: -between(18, 140), date: monthDay(offset, 4 + week * 7), category: "Transporte" });
-      entries.push({ accountId: nubank.id, description: pick(["iFood", "Padaria", "Restaurante japonês", "Café"]), amount: -between(25, 110), date: monthDay(offset, 6 + week * 7), category: "Alimentação" });
+      draft.push({
+        accountId: nubank.id,
+        description: pick(["Pão de Açúcar", "Carrefour", "Feira", "Hortifruti"]),
+        amount: -between(90, 320),
+        date,
+        category: "Mercado",
+      });
+      draft.push({
+        accountId: nubank.id,
+        description: pick(["Uber", "99", "Metrô", "Posto Shell"]),
+        amount: -between(18, 140),
+        date: monthDay(offset, 4 + week * 7),
+        category: "Transporte",
+      });
+      draft.push({
+        accountId: nubank.id,
+        description: pick(["iFood", "Padaria", "Restaurante japonês", "Café"]),
+        amount: -between(25, 110),
+        date: monthDay(offset, 6 + week * 7),
+        category: "Alimentação",
+      });
     }
     const leisure = monthDay(offset, 20);
     if (notFuture(leisure)) {
-      entries.push({ accountId: nubank.id, description: pick(["Cinema", "Show", "Bar com amigos", "Ingresso teatro"]), amount: -between(80, 260), date: leisure, category: "Lazer" });
-      entries.push({ accountId: nubank.id, description: "Farmácia", amount: -between(40, 150), date: monthDay(offset, 16), category: "Saúde" });
-      entries.push({ accountId: nubank.id, description: "Curso de inglês", amount: -390, date: monthDay(offset, 15), category: "Educação" });
+      draft.push({
+        accountId: nubank.id,
+        description: pick(["Cinema", "Show", "Bar com amigos", "Ingresso teatro"]),
+        amount: -between(80, 260),
+        date: leisure,
+        category: "Lazer",
+      });
+      draft.push({
+        accountId: nubank.id,
+        description: "Farmácia",
+        amount: -between(40, 150),
+        date: monthDay(offset, 16),
+        category: "Saúde",
+      });
+      draft.push({
+        accountId: nubank.id,
+        description: "Curso de inglês",
+        amount: -390,
+        date: monthDay(offset, 15),
+        category: "Educação",
+      });
     }
     if (offset % 2 === 0) {
       const gig = monthDay(offset, 18);
-      if (notFuture(gig)) entries.push({ accountId: nubank.id, description: "Projeto freelance", amount: between(1200, 2600), date: gig, category: "Freelance" });
+      if (notFuture(gig))
+        draft.push({
+          accountId: nubank.id,
+          description: "Projeto freelance",
+          amount: between(1200, 2600),
+          date: gig,
+          category: "Freelance",
+        });
     }
     const reserve = monthDay(offset, 6);
     if (notFuture(reserve)) {
-      entries.push({ accountId: itau.id, description: "Transferência para reserva", amount: -800, date: reserve, kind: "MOVIMENTACAO" });
-      entries.push({ accountId: inter.id, description: "Transferência do Itaú", amount: 800, date: reserve, kind: "MOVIMENTACAO" });
+      draft.push({
+        accountId: itau.id,
+        description: "Transferência para reserva",
+        amount: -800,
+        date: reserve,
+        kind: "MOVIMENTACAO",
+      });
+      draft.push({
+        accountId: inter.id,
+        description: "Transferência do Itaú",
+        amount: 800,
+        date: reserve,
+        kind: "MOVIMENTACAO",
+      });
     }
   }
 
   const balances = { ...opening };
+  const entries = draft.filter((entry) => notFuture(entry.date));
   for (const entry of entries) balances[entry.accountId] = (balances[entry.accountId] ?? 0) + entry.amount;
 
   await prisma.transaction.createMany({
@@ -139,10 +225,28 @@ async function main() {
   });
 
   const roxinho = await prisma.creditCard.create({
-    data: { userId, name: "Nubank Ultravioleta", brand: "Mastercard", last4: "7710", creditLimit: 12000, closingDay: 3, dueDay: 10, hue: 285 },
+    data: {
+      userId,
+      name: "Nubank Ultravioleta",
+      brand: "Mastercard",
+      last4: "7710",
+      creditLimit: 12000,
+      closingDay: 3,
+      dueDay: 10,
+      hue: 285,
+    },
   });
   const black = await prisma.creditCard.create({
-    data: { userId, name: "Itaú Click", brand: "Visa", last4: "5532", creditLimit: 6000, closingDay: 25, dueDay: 5, hue: 25 },
+    data: {
+      userId,
+      name: "Itaú Click",
+      brand: "Visa",
+      last4: "5532",
+      creditLimit: 6000,
+      closingDay: 25,
+      dueDay: 5,
+      hue: 25,
+    },
   });
   const cardItems = [
     ["Amazon", "Outros", 189.9],
@@ -181,14 +285,18 @@ async function main() {
         valuations: {
           create: [-5, -4, -3, -2, -1, 0].map((offset, index) => ({
             date: monthDay(offset, 1),
-            value: Math.round((holding.invested + ((holding.currentValue - holding.invested) * (index + 1)) / 6) * 100) / 100,
+            value:
+              Math.round((holding.invested + ((holding.currentValue - holding.invested) * (index + 1)) / 6) * 100) /
+              100,
           })),
         },
       },
     });
   }
 
-  const trip = await prisma.goal.create({ data: { userId, name: "Viagem para o Japão", target: 25000, current: 0, monthly: 1200 } });
+  const trip = await prisma.goal.create({
+    data: { userId, name: "Viagem para o Japão", target: 25000, current: 0, monthly: 1200 },
+  });
   await prisma.goal.create({ data: { userId, name: "Trocar de notebook", target: 9000, current: 5400, monthly: 600 } });
   await prisma.cofrinho.create({
     data: {
@@ -217,8 +325,22 @@ async function main() {
 
   await prisma.debt.createMany({
     data: [
-      { userId, kind: "A_RECEBER", counterpart: "Lucas", description: "Show do Coldplay", amount: 450, dueDate: daysAgo(-12) },
-      { userId, kind: "A_PAGAR", counterpart: "Ana (irmã)", description: "Presente da mãe", amount: 180, dueDate: daysAgo(-5) },
+      {
+        userId,
+        kind: "A_RECEBER",
+        counterpart: "Lucas",
+        description: "Show do Coldplay",
+        amount: 450,
+        dueDate: daysAgo(-12),
+      },
+      {
+        userId,
+        kind: "A_PAGAR",
+        counterpart: "Ana (irmã)",
+        description: "Presente da mãe",
+        amount: 180,
+        dueDate: daysAgo(-5),
+      },
     ],
   });
 
