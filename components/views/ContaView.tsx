@@ -3,6 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AiSettingsForm } from "@/components/ai/AiSettingsForm";
+import { MerchantManager } from "@/components/merchants/MerchantManager";
 import { PluggySettingsForm } from "@/components/pluggy/PluggySettingsForm";
 import { translateAuthError } from "@/components/auth/AuthView";
 import { Icon } from "@/components/ui/Icon";
@@ -10,6 +11,7 @@ import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { AiStatus } from "@/lib/ai/models";
+import type { MerchantDTO } from "@/lib/merchants/types";
 import type { PluggyStatus } from "@/lib/pluggy/config";
 import { authClient } from "@/lib/auth-client";
 import { btn, btnAccent, card, field, fieldLabel, inputWrap, page } from "@/lib/ui";
@@ -257,6 +259,7 @@ export function ContaView({
   createdAt,
   ai,
   pluggy,
+  merchants,
   demo = false,
 }: {
   name: string;
@@ -264,6 +267,7 @@ export function ContaView({
   createdAt: string;
   ai: AiStatus;
   pluggy: PluggyStatus;
+  merchants: MerchantDTO[];
   demo?: boolean;
 }) {
   const [deleting, setDeleting] = useState(false);
@@ -310,6 +314,13 @@ export function ContaView({
           )}
         </>
       )}
+
+      <Section
+        title="Empresas"
+        description="As empresas que você cadastrou, com nome e logo. Elas aparecem no select de empresa."
+      >
+        <MerchantManager merchants={merchants} />
+      </Section>
 
       <Section
         title="Seus dados"

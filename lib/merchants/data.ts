@@ -64,3 +64,12 @@ export async function resolveMerchantId(
   const list = candidates ?? (await loadMerchantCandidates(userId));
   return guessMerchant(description, list)?.id ?? null;
 }
+
+export async function listOwnMerchants(userId: string) {
+  const rows = await prisma.merchant.findMany({
+    where: { userId },
+    orderBy: { name: "asc" },
+    select: merchantSelect,
+  });
+  return rows.map((row) => toMerchantDTO(row));
+}
