@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Reveal } from "@/components/motion/Reveal";
 
 interface PageHeaderProps {
   title: string;
@@ -8,12 +9,12 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, sub, children }: PageHeaderProps) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-5 px-0.5 pt-1 pb-0.5">
+    <Reveal className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3 px-0.5 pt-2 pb-1">
       <div className="min-w-0">
-        <h1 className="font-display text-[28px] font-bold tracking-[-0.02em] text-text">{title}</h1>
-        {sub && <div className="mt-1.25 text-sm text-muted">{sub}</div>}
+        <h1 className="font-display text-[28px] leading-tight font-semibold text-text md:text-[34px]">{title}</h1>
+        {sub && <div className="mt-1 text-[14px] text-muted">{sub}</div>}
       </div>
-      {children && <div className="flex items-center gap-2.5">{children}</div>}
-    </div>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+    </Reveal>
   );
 }

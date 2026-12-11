@@ -1,15 +1,19 @@
+import Link from "next/link";
 import { CartoesCard } from "@/components/dashboard/CartoesCard";
 import { ContasCard } from "@/components/dashboard/ContasCard";
 import { DistribuicaoCard } from "@/components/dashboard/DistribuicaoCard";
 import { DividasCard } from "@/components/dashboard/DividasCard";
 import { ExtratoCard } from "@/components/dashboard/ExtratoCard";
 import { InvestimentosCard } from "@/components/dashboard/InvestimentosCard";
-import { OnboardingCard } from "@/components/dashboard/OnboardingCard";
 import { MetasCard } from "@/components/dashboard/MetasCard";
+import { OnboardingCard } from "@/components/dashboard/OnboardingCard";
 import { PatrimonioCard } from "@/components/dashboard/PatrimonioCard";
 import { ResumoMesCard } from "@/components/dashboard/ResumoMesCard";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
+import { Icon } from "@/components/ui/Icon";
 import { getDashboard } from "@/lib/dashboard";
 import { requireUser } from "@/lib/session";
+import { btn } from "@/lib/ui";
 
 function todayLabel() {
   const label = new Intl.DateTimeFormat("pt-BR", {
@@ -26,29 +30,55 @@ export default async function DashboardPage() {
   const data = await getDashboard(user.id);
 
   return (
-    <div className="grid grid-cols-12 content-start gap-(--gap) p-4 motion-safe:animate-fade md:p-6 lg:p-7.5">
-      <header className="col-span-12 px-0.5 pt-1">
-        <h1 className="font-display text-[28px] font-bold tracking-[-0.02em] text-text">
-          Olá, {user.name.trim().split(/\s+/)[0]}
-        </h1>
-        <p className="mt-1 text-sm text-muted">{todayLabel()}</p>
-      </header>
-      <OnboardingCard
-        name={user.name}
-        hasAccount={data.accounts.length > 0}
-        hasTransaction={data.recent.length > 0}
-        hasCard={data.cards.length > 0}
-        hasGoal={data.goals.goals.length > 0 || data.cofrinhos.cofrinhos.length > 0}
-      />
-      <PatrimonioCard netWorth={data.netWorth} history={data.history} />
-      <ResumoMesCard month={data.month} />
-      <ContasCard accounts={data.accounts} />
-      <CartoesCard cards={data.cards} />
-      <DistribuicaoCard categories={data.categories} />
-      <InvestimentosCard portfolio={data.portfolio} />
-      <MetasCard goals={data.goals} cofrinhos={data.cofrinhos} />
-      <DividasCard debts={data.debts} />
-      <ExtratoCard recent={data.recent} />
+    <div className="mx-auto w-full max-w-[1440px] px-4 pt-4 pb-6 md:px-6 md:pt-5 lg:px-8">
+      <Reveal className="mb-5 flex flex-wrap items-end justify-between gap-3 px-0.5">
+        <div>
+          <p className="text-[13px] text-muted">{todayLabel()}</p>
+          <h1 className="mt-0.5 font-display text-[30px] leading-tight font-semibold text-text md:text-[36px]">
+            Olá, {user.name.trim().split(/\s+/)[0]}
+          </h1>
+        </div>
+        <Link className={btn} href="/extrato?importar=1">
+          <Icon name="arrow-down" size={15} sw={2} />
+          Importar extrato
+        </Link>
+      </Reveal>
+      <Stagger className="grid grid-cols-12 gap-(--gap)" gap={0.05} delay={0.05}>
+        <OnboardingCard
+          name={user.name}
+          hasAccount={data.accounts.length > 0}
+          hasTransaction={data.recent.length > 0}
+          hasCard={data.cards.length > 0}
+          hasGoal={data.goals.goals.length > 0 || data.cofrinhos.cofrinhos.length > 0}
+        />
+        <StaggerItem className="col-span-12 lg:col-span-8">
+          <PatrimonioCard netWorth={data.netWorth} history={data.history} />
+        </StaggerItem>
+        <StaggerItem className="col-span-12 md:col-span-6 lg:col-span-4">
+          <ResumoMesCard month={data.month} />
+        </StaggerItem>
+        <StaggerItem className="col-span-12 md:col-span-6 xl:col-span-4">
+          <ContasCard accounts={data.accounts} />
+        </StaggerItem>
+        <StaggerItem className="col-span-12 md:col-span-6 xl:col-span-4">
+          <CartoesCard cards={data.cards} />
+        </StaggerItem>
+        <StaggerItem className="col-span-12 md:col-span-6 xl:col-span-4">
+          <DistribuicaoCard categories={data.categories} />
+        </StaggerItem>
+        <StaggerItem className="col-span-12 lg:col-span-7">
+          <ExtratoCard recent={data.recent} />
+        </StaggerItem>
+        <StaggerItem className="col-span-12 lg:col-span-5">
+          <InvestimentosCard portfolio={data.portfolio} />
+        </StaggerItem>
+        <StaggerItem className="col-span-12 lg:col-span-7">
+          <MetasCard goals={data.goals} cofrinhos={data.cofrinhos} />
+        </StaggerItem>
+        <StaggerItem className="col-span-12 lg:col-span-5">
+          <DividasCard debts={data.debts} />
+        </StaggerItem>
+      </Stagger>
     </div>
   );
 }

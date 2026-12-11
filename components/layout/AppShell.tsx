@@ -4,6 +4,7 @@ import { MobileNav } from "@/components/layout/MobileNav";
 import { isDemoEmail } from "@/lib/demo-config";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
+import { ShellProvider } from "@/components/layout/ShellProvider";
 import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
 import type { AiStatus } from "@/lib/ai/models";
 import type { AppNotification } from "@/lib/notifications";
@@ -43,16 +44,18 @@ export function AppShell({
 }) {
   const sessionUser = buildUser(user);
   return (
-    <div className="flex h-full min-h-0">
-      <Sidebar user={sessionUser} />
-      <div className="flex h-full min-w-0 flex-1 flex-col">
-        {isDemoEmail(user.email) && <DemoBanner />}
-        <TopBar user={sessionUser} data={data} />
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto max-md:pb-20 [&::-webkit-scrollbar]:w-2.5 [&::-webkit-scrollbar-thumb]:rounded-lg [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-solid [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:bg-clip-padding [&::-webkit-scrollbar-thumb:hover]:bg-border-strong">
-          {children}
+    <ShellProvider data={data}>
+      <div className="flex h-full min-h-0">
+        <Sidebar user={sessionUser} />
+        <div className="flex h-full min-w-0 flex-1 flex-col">
+          {isDemoEmail(user.email) && <DemoBanner />}
+          <TopBar user={sessionUser} />
+          <main className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto max-md:pb-28 [&::-webkit-scrollbar]:w-2.5 [&::-webkit-scrollbar-thumb]:rounded-lg [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-solid [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:bg-clip-padding [&::-webkit-scrollbar-thumb:hover]:bg-border-strong">
+            {children}
+          </main>
         </div>
+        <MobileNav />
       </div>
-      <MobileNav data={data} />
-    </div>
+    </ShellProvider>
   );
 }

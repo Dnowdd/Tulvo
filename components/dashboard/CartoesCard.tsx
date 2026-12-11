@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Bar } from "@/components/ui/Bar";
 import { CardLabel } from "@/components/ui/CardLabel";
+import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import type { CreditCardDTO } from "@/lib/cards";
 import { fmt0 } from "@/lib/format";
@@ -11,43 +12,58 @@ interface CartoesCardProps {
 }
 
 export function CartoesCard({ cards }: CartoesCardProps) {
+  const open = cards.reduce((sum, c) => sum + c.openAmount, 0);
   return (
-    <section className={`${cardCls} col-span-12 md:col-span-6 xl:col-span-4`}>
-      <CardLabel action="Gerenciar" href="/cartoes">
-        Cartões de crédito
+    <section className={`${cardCls} h-full`}>
+      <CardLabel action="Gerenciar" href="/cartoes" icon={<Icon name="card" size={15} />}>
+        Cartões
       </CardLabel>
       {cards.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center text-center text-[13px] text-faint">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-4 text-center text-[13px] text-muted">
           Nenhum cartão cadastrado ainda
+          <Link className="font-semibold text-accent-soft-text hover:underline" href="/cartoes">
+            Adicionar cartão
+          </Link>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col justify-center gap-3.5">
-          {cards.map((card, i) => {
-            const pct = card.creditLimit > 0 ? (card.openAmount / card.creditLimit) * 100 : 0;
-            return (
-              <Link className={cardlet} key={card.id} href="/cartoes">
-                <div className="mb-2.75 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-2.25">
-                    <span className={`flex h-5.25 w-7.5 items-end rounded p-0.75 ${i === 0 ? "bg-accent" : "bg-text"}`}>
-                      <span className="h-1.75 w-2.25 rounded-sm bg-white/55" />
+        <>
+          <div className="mb-3">
+            <Money value={open} size={30} weight={400} display />
+            <div className="mt-0.5 text-[12.5px] text-faint">em faturas abertas</div>
+          </div>
+          <div className="flex flex-1 flex-col justify-end gap-2">
+            {cards.slice(0, 3).map((card, i) => {
+              const pct = card.creditLimit > 0 ? (card.openAmount / card.creditLimit) * 100 : 0;
+              return (
+                <Link className={cardlet} key={card.id} href="/cartoes">
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <span className="inline-flex min-w-0 items-center gap-2.5">
+                      <span
+                        className={`flex h-6 w-8.5 flex-none items-end rounded-[6px] p-1 ${i === 0 ? "bg-accent" : "bg-ink"}`}
+                      >
+                        <span className="h-1.5 w-2.5 rounded-[2px] bg-white/60" />
+                      </span>
+                      <span className="truncate text-[13.5px] font-semibold text-text">
+                        {card.name} <span className="font-medium text-faint">•• {card.last4 ?? "••••"}</span>
+                      </span>
                     </span>
-                    <span className="text-[13.5px] font-semibold text-text">
-                      {card.name} <span className="font-medium text-faint">·· {card.last4 ?? "••••"}</span>
-                    </span>
-                  </span>
-                  <span className="text-[11.5px] text-faint">vence dia {card.dueDay}</span>
-                </div>
-                <Bar pct={pct} color={pct > 70 ? "var(--neg)" : "var(--accent)"} height={6} />
-                <div className="mt-2.25 flex justify-between">
-                  <span className="text-[12.5px] text-muted">
-                    Fatura <Money value={card.openAmount} size={12.5} weight={600} />
-                  </span>
-                  <span className="text-[12.5px] text-faint">limite {fmt0(card.creditLimit)}</span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+                    <span className="flex-none text-[11.5px] text-faint">dia {card.dueDay}</span>
+                  </div>
+                  <Bar
+                    pct={pct}
+                    color={pct > 70 ? "var(--neg)" : i === 0 ? "var(--accent)" : "var(--ink)"}
+                    height={8}
+                    hatch
+                  />
+                  <div className="mt-2 flex justify-between text-[12px]">
+                    <Money value={card.openAmount} size={12.5} weight={600} />
+                    <span className="text-faint">de {fmt0(card.creditLimit)}</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </>
       )}
     </section>
   );

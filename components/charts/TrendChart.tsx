@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type MouseEvent } from "react";
+import { motion } from "motion/react";
 import { Money } from "@/components/ui/Money";
 import { smoothPath, type Point } from "@/lib/svg";
 
@@ -57,9 +58,18 @@ export function TrendChart({ data, height = 104, padY = 10 }: TrendChartProps) {
             <stop offset="100%" style={{ stopColor: "var(--accent)", stopOpacity: "var(--chart-fill-bot)" }} />
           </linearGradient>
         </defs>
-        <path d={area} fill={`url(#${gid})`} />
-        <path
+        <motion.path
+          d={area}
+          fill={`url(#${gid})`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.8, delay: 0.5 }}
+        />
+        <motion.path
           d={dPath}
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 1.3, ease: [0.65, 0, 0.35, 1] }}
           fill="none"
           stroke="var(--accent)"
           strokeWidth="2.5"
@@ -69,10 +79,15 @@ export function TrendChart({ data, height = 104, padY = 10 }: TrendChartProps) {
         />
       </svg>
       {hover == null && (
-        <div
-          className="absolute left-full size-2.25 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-4 ring-accent-soft"
-          style={{ top: last[1] }}
-        />
+        <motion.div
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ delay: 1.2, type: "spring", stiffness: 500, damping: 20 }}
+          className="absolute left-full size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-4 ring-accent-soft"
+          style={{ top: last[1], x: "-50%", y: "-50%" }}
+        >
+          <span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-60" />
+        </motion.div>
       )}
       {hover != null && (
         <>
@@ -85,10 +100,10 @@ export function TrendChart({ data, height = 104, padY = 10 }: TrendChartProps) {
             style={{ left: `${hx}%`, top: hy }}
           />
           <div
-            className="pointer-events-none absolute z-6 -translate-x-1/2 translate-y-[-115%] rounded-[10px] border border-border bg-surface px-2.75 py-1.75 whitespace-nowrap shadow-popover"
+            className="pointer-events-none absolute z-6 -translate-x-1/2 translate-y-[-120%] rounded-full bg-ink px-3 py-1.5 whitespace-nowrap text-ink-text shadow-popover"
             style={{ left: `${hx}%`, top: hy }}
           >
-            <Money value={data[hover]} size={14} weight={700} />
+            <Money value={data[hover]} size={13} weight={650} color="var(--ink-text)" animate={false} />
           </div>
         </>
       )}

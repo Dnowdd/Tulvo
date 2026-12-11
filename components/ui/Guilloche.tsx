@@ -27,12 +27,14 @@ export function Guilloche() {
       aria-hidden="true"
       viewBox="0 0 520 420"
       preserveAspectRatio="xMaxYMin slice"
-      className="pointer-events-none absolute inset-y-0 right-0 h-full w-[min(560px,90%)] text-gold opacity-[0.16]"
+      className="pointer-events-none absolute inset-y-0 right-0 h-full w-[min(560px,90%)] text-white opacity-[0.17]"
     >
       <g fill="none" stroke="currentColor" strokeWidth="0.7">
-        {RINGS.map((d, i) => (
-          <path key={i} d={d} />
-        ))}
+        <g className="origin-[260px_200px] motion-safe:animate-[spin_120s_linear_infinite]">
+          {RINGS.map((d, i) => (
+            <path key={i} d={d} />
+          ))}
+        </g>
         {WAVES.map((d, i) => (
           <path key={`w${i}`} d={d} />
         ))}

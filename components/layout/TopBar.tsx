@@ -1,35 +1,53 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { Icon } from "@/components/ui/Icon";
-import { AssistantPanel } from "@/components/ai/AssistantPanel";
-import { TransactionModal } from "@/components/extrato/TransactionModal";
+import { Logo } from "@/components/brand/Logo";
+import { useShell } from "@/components/layout/ShellProvider";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { authClient } from "@/lib/auth-client";
-import type { SessionUser, ShellData } from "@/components/layout/AppShell";
+import type { SessionUser } from "@/components/layout/AppShell";
 import { searchEntities } from "@/lib/actions/search";
 import type { SearchResult } from "@/lib/search-types";
-import { avatar, iconBtn, logo, search, searchInput } from "@/lib/ui";
+import { avatar, iconBtn, menuItem, popover } from "@/lib/ui";
 
-export function TopBar({ user, data }: { user: SessionUser; data: ShellData }) {
+const noopSubscribe = () => () => {};
+
+const pop = {
+  initial: { opacity: 0, y: -6, scale: 0.97 },
+  animate: { opacity: 1, y: 0, scale: 1 },
+  exit: { opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.12 } },
+  transition: { type: "spring" as const, stiffness: 500, damping: 34 },
+};
+
+const floating = "bg-surface shadow-card ring-1 ring-border/60 hover:bg-surface";
+
+export function TopBar({ user }: { user: SessionUser }) {
   const { mode, toggleMode } = useTheme();
+  const { openAdd, openAssistant, data } = useShell();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
-  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [highlight, setHighlight] = useState(0);
+  const shortcut = useSyncExternalStore(
+    noopSubscribe,
+    () => (/Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K"),
+    () => "Ctrl K",
+  );
 
   const menuRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const reqId = useRef(0);
 
   useEffect(() => {
@@ -39,8 +57,19 @@ export function TopBar({ user, data }: { user: SessionUser; data: ShellData }) {
       if (!bellRef.current?.contains(t)) setBellOpen(false);
       if (!searchRef.current?.contains(t)) setSearchOpen(false);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setMobileSearch(true);
+        requestAnimationFrame(() => inputRef.current?.focus());
+      }
+    };
     window.addEventListener("mousedown", close);
-    return () => window.removeEventListener("mousedown", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", close);
+      window.removeEventListener("keydown", onKey);
+    };
   }, []);
 
   useEffect(() => {
@@ -51,11 +80,14 @@ export function TopBar({ user, data }: { user: SessionUser; data: ShellData }) {
     const timer = setTimeout(async () => {
       try {
         const found = await searchEntities(q);
-        if (active && reqId.current === id) setResults(found);
+        if (active && reqId.current === id) {
+          setResults(found);
+          setHighlight(0);
+        }
       } finally {
         if (active && reqId.current === id) setSearching(false);
       }
-    }, 250);
+    }, 220);
     return () => {
       active = false;
       clearTimeout(timer);
@@ -71,219 +103,263 @@ export function TopBar({ user, data }: { user: SessionUser; data: ShellData }) {
 
   const goTo = (href: string) => {
     setSearchOpen(false);
+    setMobileSearch(false);
     setQuery("");
     router.push(href);
   };
 
-  const openNotification = (href: string) => {
-    setBellOpen(false);
-    router.push(href);
-  };
-
   const notifications = data.notifications;
+  const showResults = searchOpen && query.trim().length >= 2;
 
   return (
-    <header className="relative flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 md:flex-nowrap md:gap-3 md:px-6 md:py-4 lg:px-7.5">
-      <Link href="/" className="flex items-center gap-2.5 md:hidden" aria-label="Visão geral">
-        <span className={logo}>
-          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
-            <path
-              d="M4 13.5l4-5 3.5 3L16 5.5"
-              fill="none"
-              stroke="var(--accent-text)"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
-        <span className="text-[15px] font-bold tracking-[-0.015em]">Minhas Finanças</span>
+    <header className="relative z-30 flex flex-none items-center gap-2 px-4 pt-3 pb-1 md:gap-2.5 md:px-6 lg:px-8">
+      <Link href="/" className="md:hidden" aria-label="Visão geral">
+        <Logo size={34} />
       </Link>
 
       <div
         ref={searchRef}
-        className={`relative order-last w-full md:order-none md:block md:w-auto ${mobileSearch ? "block" : "hidden"}`}
+        className={`max-md:absolute max-md:inset-x-3 max-md:top-2.5 max-md:z-40 md:relative ${mobileSearch ? "block" : "max-md:hidden"}`}
       >
-        <label className={search + " max-md:w-full"}>
-          <Icon name="search" size={16} />
-          <input
-            className={searchInput}
-            placeholder="Buscar transações, contas…"
-            value={query}
-            onChange={(e) => {
-              const value = e.target.value;
-              setQuery(value);
-              setSearchOpen(true);
-              if (value.trim().length >= 2) setSearching(true);
-            }}
-            onFocus={() => setSearchOpen(true)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                setSearchOpen(false);
-                setMobileSearch(false);
-              }
-            }}
-          />
-        </label>
-        {searchOpen && query.trim().length >= 2 && (
-          <div className="absolute top-[calc(100%+8px)] left-0 z-30 max-h-96 w-full overflow-y-auto rounded-field border border-border bg-surface p-1.5 shadow-popover motion-safe:animate-fade md:w-86">
-            {searching && results.length === 0 ? (
-              <div className="px-3 py-6 text-center text-[13px] text-faint">Buscando…</div>
-            ) : results.length === 0 ? (
-              <div className="px-3 py-6 text-center text-[13px] text-faint">
-                Nada encontrado para &ldquo;{query.trim()}&rdquo;
-              </div>
-            ) : (
-              results.map((r) => (
-                <button
-                  key={r.id}
-                  className="flex w-full cursor-pointer items-center gap-2.75 rounded-lg px-2.5 py-2.25 text-left transition-colors hover:bg-surface-hover"
-                  onClick={() => goTo(r.href)}
-                >
-                  <span className="flex size-8 flex-none items-center justify-center rounded-[9px] border border-border bg-surface-2 text-muted">
-                    <Icon name={r.icon} size={15} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13.5px] font-semibold text-text">{r.title}</span>
-                    <span className="block truncate text-[11.5px] text-faint">{r.sub}</span>
-                  </span>
-                </button>
-              ))
-            )}
-          </div>
-        )}
+        <div className="flex h-12 items-center gap-1 rounded-full bg-surface p-1.5 shadow-card ring-1 ring-border/60 transition-shadow focus-within:shadow-[0_0_0_4px_var(--accent-soft)] focus-within:ring-accent md:w-[min(480px,46vw)]">
+          <label className="flex min-w-0 flex-1 cursor-text items-center gap-2.5 pr-1 pl-3 text-faint">
+            <Icon name="search" size={17} />
+            <input
+              ref={inputRef}
+              className="w-full min-w-0 bg-transparent text-[14px] text-text outline-none placeholder:text-faint"
+              placeholder="Buscar lançamentos, contas, metas…"
+              value={query}
+              aria-label="Buscar"
+              onChange={(e) => {
+                const value = e.target.value;
+                setQuery(value);
+                setSearchOpen(true);
+                if (value.trim().length >= 2) setSearching(true);
+              }}
+              onFocus={() => setSearchOpen(true)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setSearchOpen(false);
+                  setMobileSearch(false);
+                  inputRef.current?.blur();
+                }
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setHighlight((h) => Math.min(h + 1, results.length - 1));
+                }
+                if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setHighlight((h) => Math.max(h - 1, 0));
+                }
+                if (e.key === "Enter" && results[highlight]) goTo(results[highlight].href);
+              }}
+            />
+            <kbd className="hidden flex-none rounded-lg bg-surface-2 px-2 py-0.75 font-ui text-[11px] font-semibold text-faint lg:block">
+              {shortcut}
+            </kbd>
+          </label>
+          <button
+            type="button"
+            onClick={() => (mobileSearch ? setMobileSearch(false) : openAdd())}
+            className="flex h-9 flex-none cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 text-[13.5px] font-semibold text-ink-text transition-[transform,filter] hover:brightness-110 active:scale-95 max-md:px-2.5"
+            aria-label={mobileSearch ? "Fechar busca" : "Adicionar lançamento"}
+          >
+            <span className="md:hidden">
+              <Icon name="close" size={16} sw={2.2} />
+            </span>
+            <span className="flex items-center gap-1.5 max-md:hidden">
+              <Icon name="plus" size={16} sw={2.2} />
+              Adicionar
+            </span>
+          </button>
+        </div>
+        <AnimatePresence>
+          {showResults && (
+            <motion.div
+              {...pop}
+              className={`${popover} absolute top-[calc(100%+8px)] left-0 max-h-[60vh] w-full origin-top overflow-y-auto`}
+            >
+              {searching && results.length === 0 ? (
+                <div className="flex items-center justify-center gap-2 px-3 py-7 text-[13px] text-faint">
+                  <span className="size-3.5 animate-spin rounded-full border-2 border-border border-t-accent" />
+                  Buscando…
+                </div>
+              ) : results.length === 0 ? (
+                <div className="px-3 py-7 text-center text-[13px] text-faint">
+                  Nada encontrado para &ldquo;{query.trim()}&rdquo;
+                </div>
+              ) : (
+                results.map((r, index) => (
+                  <motion.button
+                    key={r.id}
+                    initial={{ opacity: 0, x: -6 }}
+                    animate={{ opacity: 1, x: 0, transition: { delay: index * 0.025 } }}
+                    className={`${menuItem} ${index === highlight ? "bg-surface-2" : ""}`}
+                    onMouseEnter={() => setHighlight(index)}
+                    onClick={() => goTo(r.href)}
+                  >
+                    <span className="flex size-9 flex-none items-center justify-center rounded-full bg-surface-2 text-muted">
+                      <Icon name={r.icon} size={15} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13.5px] font-semibold text-text">{r.title}</span>
+                      <span className="block truncate text-[11.5px] font-medium text-faint">{r.sub}</span>
+                    </span>
+                  </motion.button>
+                ))
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
+
       <div className="flex-1" />
 
       <button
-        className={`${iconBtn} md:hidden`}
-        onClick={() => setMobileSearch((v) => !v)}
-        aria-expanded={mobileSearch}
-        title="Buscar"
+        className={`${iconBtn} ${floating} md:hidden`}
+        onClick={() => {
+          setMobileSearch(true);
+          requestAnimationFrame(() => inputRef.current?.focus());
+        }}
+        aria-label="Buscar"
       >
         <Icon name="search" size={18} />
       </button>
 
-      <button
-        className="hidden h-10 cursor-pointer items-center justify-center gap-1.75 rounded-[22px] bg-accent pr-4 pl-3.25 text-[13.5px] font-semibold whitespace-nowrap text-accent-text shadow-[0_1px_2px_rgba(20,30,60,0.12)] transition hover:shadow-[0_4px_14px_-4px_var(--accent)] hover:brightness-[1.07] active:scale-[0.96] md:inline-flex"
-        onClick={() => setAddOpen(true)}
-      >
-        <Icon name="plus" size={17} sw={2.1} />
-        Adicionar
-      </button>
-
-      <button
-        className={`${iconBtn} text-accent-soft-text`}
-        onClick={() => setAssistantOpen(true)}
+      <motion.button
+        whileHover={{ scale: 1.06 }}
+        whileTap={{ scale: 0.92 }}
+        className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-accent text-accent-text shadow-[0_8px_18px_-10px_var(--accent)] max-md:hidden"
+        onClick={openAssistant}
         title="Assistente"
         aria-label="Abrir assistente"
         aria-haspopup="dialog"
       >
         <Icon name="sparkle" size={18} />
-      </button>
-
-      <button
-        className={`${iconBtn} max-md:hidden`}
-        onClick={toggleMode}
-        title={mode === "dark" ? "Tema claro" : "Tema escuro"}
-      >
-        <Icon name={mode === "dark" ? "sun" : "moon"} size={18} />
-      </button>
+      </motion.button>
 
       <div ref={bellRef} className="md:relative">
-        <button className={iconBtn} onClick={() => setBellOpen((v) => !v)} title="Notificações">
-          <Icon name="bell" size={18} />
+        <button
+          className={`${iconBtn} ${floating}`}
+          onClick={() => setBellOpen((v) => !v)}
+          aria-label="Notificações"
+          aria-expanded={bellOpen}
+        >
+          <motion.span
+            className="flex"
+            animate={notifications.length ? { rotate: [0, -14, 12, -8, 6, 0] } : undefined}
+            transition={{ duration: 0.9, delay: 0.8 }}
+          >
+            <Icon name="bell" size={18} />
+          </motion.span>
           {notifications.length > 0 && (
-            <span className="absolute top-2.25 right-2.25 size-1.75 rounded-full border-2 border-surface bg-accent" />
+            <span className="absolute -top-0.5 -right-0.5 flex size-4.5 items-center justify-center rounded-full bg-neg text-[10px] font-bold text-white ring-2 ring-bg">
+              {Math.min(notifications.length, 9)}
+            </span>
           )}
         </button>
-        {bellOpen && (
-          <div className="absolute top-[calc(100%+8px)] right-3 z-30 w-82 max-w-[calc(100%-1.5rem)] rounded-field border border-border bg-surface p-1.5 shadow-popover motion-safe:animate-fade md:right-0 md:max-w-none">
-            <div className="px-2.5 py-2 text-[13px] font-bold text-faint">Notificações</div>
-            {notifications.length === 0 ? (
-              <div className="px-3 py-6 text-center text-[13px] text-faint">Tudo em dia por aqui ✨</div>
-            ) : (
-              notifications.map((n) => (
-                <button
-                  key={n.id}
-                  className="flex w-full cursor-pointer items-center gap-2.75 rounded-lg px-2.5 py-2.25 text-left transition-colors hover:bg-surface-hover"
-                  onClick={() => openNotification(n.href)}
-                >
-                  <span
-                    className={`flex size-8 flex-none items-center justify-center rounded-[9px] ${n.tone === "pos" ? "bg-pos-soft text-pos" : "bg-accent-soft text-accent-soft-text"}`}
+        <AnimatePresence>
+          {bellOpen && (
+            <motion.div
+              {...pop}
+              className={`${popover} absolute top-[calc(100%+8px)] right-3 w-84 max-w-[calc(100vw-1.5rem)] origin-top-right md:right-0`}
+            >
+              <div className="flex items-center justify-between px-2.5 py-2">
+                <span className="text-[14px] font-semibold">Notificações</span>
+                {notifications.length > 0 && (
+                  <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-muted">
+                    {notifications.length}
+                  </span>
+                )}
+              </div>
+              {notifications.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 px-3 py-7 text-center text-[13px] text-faint">
+                  <span className="flex size-10 items-center justify-center rounded-full bg-pos-soft text-pos">
+                    <Icon name="check" size={18} />
+                  </span>
+                  Tudo em dia por aqui
+                </div>
+              ) : (
+                notifications.map((n, index) => (
+                  <motion.button
+                    key={n.id}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0, transition: { delay: index * 0.04 } }}
+                    className={menuItem}
+                    onClick={() => {
+                      setBellOpen(false);
+                      router.push(n.href);
+                    }}
                   >
-                    <Icon name={n.icon} size={15} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13.5px] font-semibold text-text">{n.title}</span>
-                    <span className="block truncate text-[11.5px] text-faint">{n.sub}</span>
-                  </span>
-                </button>
-              ))
-            )}
-          </div>
-        )}
+                    <span
+                      className={`flex size-9 flex-none items-center justify-center rounded-full ${n.tone === "pos" ? "bg-pos-soft text-pos" : "bg-accent-soft text-accent-soft-text"}`}
+                    >
+                      <Icon name={n.icon} size={15} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13.5px] font-semibold text-text">{n.title}</span>
+                      <span className="block truncate text-[11.5px] font-medium text-faint">{n.sub}</span>
+                    </span>
+                  </motion.button>
+                ))
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       <div ref={menuRef} className="md:relative">
         <button
           aria-label="Conta do usuário"
-          className="flex size-10 cursor-pointer items-center justify-center gap-2 rounded-[22px] border border-border bg-surface transition-colors hover:bg-surface-hover md:w-auto md:pr-1.5 md:pl-2"
+          aria-expanded={menuOpen}
+          className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-surface shadow-card ring-1 ring-border/60 transition-transform active:scale-95"
           onClick={() => setMenuOpen((v) => !v)}
         >
-          <div className={`${avatar} size-7 text-xs`}>{user.initials}</div>
-          <span className={`hidden text-faint transition-transform md:block ${menuOpen ? "rotate-90" : ""}`}>
-            <Icon name="chevron" size={13} sw={2} />
-          </span>
+          <span className={`${avatar} size-8 text-xs`}>{user.initials}</span>
         </button>
-        {menuOpen && (
-          <div className="absolute top-[calc(100%+8px)] right-3 z-30 w-62 max-w-[calc(100%-1.5rem)] rounded-field border border-border bg-surface p-1.5 shadow-popover motion-safe:animate-fade md:right-0 md:max-w-none">
-            <div className="mb-1.5 flex items-center gap-2.75 border-b border-border p-2.5">
-              <div className={`${avatar} size-9 text-sm`}>{user.initials}</div>
-              <div className="min-w-0 leading-tight">
-                <div className="truncate text-[13.5px] font-bold">{user.name}</div>
-                <div className="truncate text-xs text-faint">{user.email}</div>
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div
+              {...pop}
+              className={`${popover} absolute top-[calc(100%+8px)] right-3 w-66 max-w-[calc(100vw-1.5rem)] origin-top-right md:right-0`}
+            >
+              <div className="mb-1 flex items-center gap-2.75 rounded-[14px] bg-surface-2 p-2.5">
+                <span className={`${avatar} size-9 text-sm`}>{user.initials}</span>
+                <span className="min-w-0 leading-tight">
+                  <span className="block truncate text-[13.5px] font-semibold">{user.name}</span>
+                  <span className="block truncate text-xs text-faint">{user.email}</span>
+                </span>
               </div>
-            </div>
-            <Link
-              href="/conta"
-              onClick={() => setMenuOpen(false)}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.25 text-[13.5px] font-semibold text-text transition-colors hover:bg-surface-hover"
-            >
-              <Icon name="gear" size={15} sw={1.9} />
-              Minha conta
-            </Link>
-            <button
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2.25 text-[13.5px] font-semibold text-text transition-colors hover:bg-surface-hover md:hidden"
-              onClick={toggleMode}
-            >
-              <Icon name={mode === "dark" ? "sun" : "moon"} size={15} sw={1.9} />
-              {mode === "dark" ? "Tema claro" : "Tema escuro"}
-            </button>
-            <button
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2.25 text-[13.5px] font-semibold text-neg transition-colors hover:bg-neg-soft disabled:cursor-default disabled:opacity-60"
-              onClick={handleSignOut}
-              disabled={signingOut}
-            >
-              <Icon name="arrow" size={15} sw={1.9} />
-              {signingOut ? "Saindo…" : "Sair da conta"}
-            </button>
-          </div>
-        )}
+              <Link href="/conta" onClick={() => setMenuOpen(false)} className={menuItem}>
+                <Icon name="gear" size={16} />
+                Minha conta
+              </Link>
+              <button className={menuItem} onClick={toggleMode}>
+                <Icon name={mode === "dark" ? "sun" : "moon"} size={16} />
+                {mode === "dark" ? "Tema claro" : "Tema escuro"}
+              </button>
+              <button
+                className={`${menuItem} md:hidden`}
+                onClick={() => {
+                  setMenuOpen(false);
+                  openAssistant();
+                }}
+              >
+                <Icon name="sparkle" size={16} />
+                Assistente
+              </button>
+              <button
+                className={`${menuItem} text-neg hover:bg-neg-soft disabled:cursor-default disabled:opacity-60`}
+                onClick={handleSignOut}
+                disabled={signingOut}
+              >
+                <Icon name="arrow" size={16} />
+                {signingOut ? "Saindo…" : "Sair da conta"}
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
-
-      {assistantOpen && <AssistantPanel status={data.ai} onClose={() => setAssistantOpen(false)} />}
-
-      {addOpen && (
-        <TransactionModal
-          accounts={data.accounts}
-          categories={data.categories}
-          cards={data.cards}
-          cofrinhos={data.cofrinhos}
-          ai={data.ai.available}
-          onClose={() => setAddOpen(false)}
-        />
-      )}
     </header>
   );
 }

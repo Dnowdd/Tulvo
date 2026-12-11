@@ -1,9 +1,9 @@
 import Link from "next/link";
+import { BankBadge } from "@/components/ui/BankBadge";
 import { CardLabel } from "@/components/ui/CardLabel";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import type { BankAccountDTO } from "@/lib/account-types";
-import { BankBadge } from "@/components/ui/BankBadge";
 import { card, row } from "@/lib/ui";
 
 interface ContasCardProps {
@@ -11,31 +11,40 @@ interface ContasCardProps {
 }
 
 export function ContasCard({ accounts }: ContasCardProps) {
+  const total = accounts.reduce((sum, account) => sum + account.balance, 0);
   return (
-    <section className={`${card} col-span-12 md:col-span-6 xl:col-span-4`}>
-      <CardLabel action="Ver todas" href="/contas">
+    <section className={`${card} h-full`}>
+      <CardLabel action="Ver todas" href="/contas" icon={<Icon name="wallet" size={15} />}>
         Contas
       </CardLabel>
       {accounts.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center text-center text-[13px] text-faint">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-4 text-center text-[13px] text-muted">
           Nenhuma conta cadastrada ainda
         </div>
       ) : (
-        <div className="flex flex-1 flex-col gap-px">
-          {accounts.map((account) => (
-            <div className={row} key={account.id}>
-              <BankBadge bank={account.bank} hue={account.hue} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[13.5px] font-semibold text-text">{account.name}</div>
-                <div className="text-xs text-faint">{account.bank}</div>
-              </div>
-              <Money value={account.balance} size={13.5} weight={600} />
+        <>
+          <div className="mb-3">
+            <Money value={total} size={30} weight={400} display />
+            <div className="mt-0.5 text-[12.5px] text-faint">
+              em {accounts.length} {accounts.length === 1 ? "conta" : "contas"}
             </div>
-          ))}
-        </div>
+          </div>
+          <div className="flex flex-1 flex-col gap-px">
+            {accounts.slice(0, 4).map((account) => (
+              <Link className={row} key={account.id} href="/contas">
+                <BankBadge bank={account.bank} hue={account.hue} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[13.5px] font-semibold text-text">{account.name}</div>
+                  <div className="truncate text-xs text-faint">{account.bank}</div>
+                </div>
+                <Money value={account.balance} size={13.5} weight={600} />
+              </Link>
+            ))}
+          </div>
+        </>
       )}
       <Link
-        className="mt-1.5 flex w-full cursor-pointer items-center justify-center gap-1.5 border-t border-border pt-2.5 pb-0.5 text-[13px] font-semibold text-accent-soft-text transition-colors hover:text-accent"
+        className="mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-surface-2 text-[13px] font-semibold text-text transition-colors hover:bg-surface-hover active:scale-[0.98]"
         href="/contas"
       >
         <Icon name="plus" size={15} sw={2} />

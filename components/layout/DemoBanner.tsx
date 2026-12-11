@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { authClient } from "@/lib/auth-client";
 
 export function DemoBanner() {
@@ -16,16 +17,23 @@ export function DemoBanner() {
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-accent px-4 py-2 text-center text-[13px] text-accent-text">
-      <span>Você está numa conta de demonstração com dados fictícios. Pode mexer à vontade.</span>
+    <motion.div
+      data-demo-banner
+      initial={{ opacity: 0, y: -12 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="mx-3 mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-[18px] bg-ink px-4 py-2.5 text-center text-[13px] text-ink-text md:mx-6 lg:mx-8"
+    >
+      <span className="opacity-85">
+        Você está numa conta de demonstração com dados fictícios. Pode mexer à vontade.
+      </span>
       <button
         type="button"
         onClick={createAccount}
         disabled={leaving}
-        className="cursor-pointer font-bold underline underline-offset-2 disabled:opacity-70"
+        className="cursor-pointer rounded-full bg-accent px-3 py-1 text-[12.5px] font-semibold text-accent-text transition hover:brightness-110 disabled:opacity-70"
       >
         {leaving ? "Saindo…" : "Criar minha conta"}
       </button>
-    </div>
+    </motion.div>
   );
 }

@@ -9,20 +9,20 @@ Lista viva do relançamento. Cada item vira um commit quando fica pronto.
 
 ## Base visual
 
-- [ ] Instalar o Motion e criar primitivas de animação (entrada, lista em cascata, números, layout, modais)
-- [ ] Revisar tokens: raios "bubble", sombras suaves, superfícies, tipografia
+- [x] Instalar o Motion e criar primitivas de animação (entrada, lista em cascata, números, layout, modais)
+- [x] Revisar tokens: raios "bubble", sombras suaves, superfícies, tipografia
 - [ ] Botões, chips, segmentados, inputs e selects no novo estilo
-- [ ] Modais e popovers com animação de entrada e saída (sheet no mobile)
+- [x] Modais e popovers com animação de entrada e saída (sheet no mobile)
 
 ## Estrutura
 
-- [ ] Sidebar nova
-- [ ] Header novo com busca e "Adicionar" mesclados
-- [ ] Navegação mobile nova (barra inferior e sheets)
+- [x] Sidebar nova
+- [x] Header novo com busca e "Adicionar" mesclados
+- [x] Navegação mobile nova (barra inferior e sheets)
 
 ## Telas
 
-- [ ] Visão geral sem espaços vazios
+- [x] Visão geral sem espaços vazios
 - [ ] Extrato
 - [ ] Contas
 - [ ] Cartões

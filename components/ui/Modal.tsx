@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useEffectEvent, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { motion, useDragControls } from "motion/react";
 import { Icon } from "@/components/ui/Icon";
-import { card, iconBtn } from "@/lib/ui";
+import { iconBtn } from "@/lib/ui";
 
 interface ModalProps {
   title: string;
@@ -38,9 +39,21 @@ export function Modal({
     () => true,
     () => false,
   );
-  const close = useEffectEvent(() => {
-    if (!busy) onClose();
-  });
+  const [leaving, setLeaving] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const dragControls = useDragControls();
+  const requestClose = () => {
+    if (!busy) setLeaving(true);
+  };
+  const close = useEffectEvent(requestClose);
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 639px)");
+    const update = () => setSheet(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -95,38 +108,66 @@ export function Modal({
 
   if (!mounted) return null;
 
+  const hidden = sheet ? { y: "100%" } : { opacity: 0, scale: 0.94, y: 16 };
+
   return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 font-ui text-text backdrop-blur-sm sm:p-6"
+    <motion.div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 font-ui text-text backdrop-blur-[3px] sm:items-center sm:p-6"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: leaving ? 0 : 1 }}
+      transition={{ duration: 0.2 }}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
+        if (event.target === event.currentTarget) requestClose();
       }}
     >
-      <div
+      <motion.div
         ref={panelRef}
-        className={`${card} max-h-[calc(100dvh-32px)] w-full ${wide ? "max-w-140" : "max-w-110"} gap-0 overflow-y-auto shadow-popover outline-none motion-safe:animate-fade`}
+        className={`relative flex max-h-[92dvh] w-full min-w-0 flex-col gap-0 overflow-y-auto overscroll-contain rounded-t-[28px] bg-surface px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] shadow-popover outline-none sm:max-h-[calc(100dvh-48px)] sm:rounded-[28px] sm:p-7 ${wide ? "sm:max-w-140" : "sm:max-w-110"}`}
         role={role}
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={ariaDescribedBy ?? (description ? descriptionId : undefined)}
         aria-busy={busy}
         tabIndex={-1}
+        initial={hidden}
+        animate={leaving ? hidden : { opacity: 1, scale: 1, y: 0 }}
+        transition={
+          leaving ? { duration: 0.2, ease: [0.4, 0, 1, 1] } : { type: "spring", stiffness: 420, damping: 36, mass: 0.9 }
+        }
+        onAnimationComplete={() => {
+          if (leaving) onClose();
+        }}
+        drag={sheet ? "y" : false}
+        dragControls={dragControls}
+        dragListener={false}
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={{ top: 0, bottom: 0.6 }}
+        onDragEnd={(_, info) => {
+          if (info.offset.y > 110 || info.velocity.y > 600) requestClose();
+        }}
       >
+        <div
+          className="-mx-5 mb-2 flex cursor-grab touch-none justify-center pt-1 pb-2 active:cursor-grabbing sm:hidden"
+          onPointerDown={(event) => dragControls.start(event)}
+          aria-hidden="true"
+        >
+          <span className="h-1.5 w-11 rounded-full bg-border-strong" />
+        </div>
         <div className="mb-6 flex items-start justify-between gap-4">
-          <div>
-            <h2 id={titleId} className="text-xl font-bold tracking-[-0.025em] text-text">
+          <div className="min-w-0">
+            <h2 id={titleId} className="text-[21px] font-semibold tracking-[-0.03em] text-text">
               {title}
             </h2>
             {description && (
-              <p id={descriptionId} className="mt-1.5 text-[13px] leading-relaxed text-muted">
+              <p id={descriptionId} className="mt-1.5 text-[13.5px] leading-relaxed text-muted">
                 {description}
               </p>
             )}
           </div>
           <button
             type="button"
-            className={`${iconBtn} size-8.5 shrink-0 disabled:cursor-wait disabled:opacity-50`}
-            onClick={onClose}
+            className={`${iconBtn} size-9 shrink-0 disabled:cursor-wait disabled:opacity-50`}
+            onClick={requestClose}
             disabled={busy}
             aria-label="Fechar diálogo"
           >
@@ -134,8 +175,8 @@ export function Modal({
           </button>
         </div>
         {children}
-      </div>
-    </div>,
+      </motion.div>
+    </motion.div>,
     document.body,
   );
 }
