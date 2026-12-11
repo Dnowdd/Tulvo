@@ -11,7 +11,7 @@ export function ResultStat({ label, value, color = "var(--text)", big = false }:
   return (
     <div>
       <div className="mb-1.25 text-[12.5px] font-semibold text-faint">{label}</div>
-      <Money value={value} size={big ? 30 : 18} weight={700} display dimOpacity={0.45} color={color} />
+      <Money value={value} size={big ? 34 : 18} weight={big ? 450 : 550} display dimOpacity={0.45} color={color} />
     </div>
   );
 }

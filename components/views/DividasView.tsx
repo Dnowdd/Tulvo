@@ -72,8 +72,8 @@ export function DividasView({ data, accounts }: DividasViewProps) {
             <Stat label="Saldo líquido" span={4} foot="A receber − a pagar">
               <Money
                 value={net}
-                size={25}
-                weight={700}
+                size={30}
+                weight={450}
                 display
                 dimOpacity={0.45}
                 color={net >= 0 ? "var(--pos)" : "var(--neg)"}
@@ -112,8 +112,8 @@ export function DividasView({ data, accounts }: DividasViewProps) {
                     <div className="mt-3.5 mb-1">
                       <Money
                         value={debt.amount}
-                        size={23}
-                        weight={700}
+                        size={26}
+                        weight={450}
                         display
                         dimOpacity={0.45}
                         color={receiving ? "var(--pos)" : "var(--neg)"}

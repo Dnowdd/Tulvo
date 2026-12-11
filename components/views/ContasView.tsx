@@ -47,8 +47,8 @@ export function ContasView({ accounts, delta30d }: ContasViewProps) {
           <Stat label="Variação 30 dias" span={4} foot="Entradas − saídas no período">
             <Money
               value={delta30d}
-              size={27}
-              weight={700}
+              size={30}
+              weight={450}
               display
               dimOpacity={0.45}
               color={delta30d > 0 ? "var(--pos)" : delta30d < 0 ? "var(--neg)" : "var(--text)"}
@@ -79,7 +79,7 @@ export function ContasView({ accounts, delta30d }: ContasViewProps) {
               <div className="mt-5 mb-1.5 flex items-end justify-between gap-3">
                 <div>
                   <div className="mb-1 text-[12.5px] font-semibold text-faint">Saldo disponível</div>
-                  <Money value={account.balance} size={26} weight={700} display dimOpacity={0.45} />
+                  <Money value={account.balance} size={28} weight={450} display dimOpacity={0.45} />
                 </div>
                 <Sparkline
                   data={account.spark}

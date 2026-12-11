@@ -121,7 +121,7 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
                       <div>
                         <div className={label}>Fatura atual</div>
                         <div className="mt-1.75">
-                          <Money value={card.openAmount} size={24} weight={700} display dimOpacity={0.45} />
+                          <Money value={card.openAmount} size={26} weight={450} display dimOpacity={0.45} />
                         </div>
                       </div>
                       <div>

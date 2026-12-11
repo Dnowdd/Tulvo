@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useState } from "react";
 import { NumberField } from "@/components/calculators/NumberField";
 import { ResultStat } from "@/components/calculators/ResultStat";
@@ -104,7 +105,13 @@ export function JurosCompostos({ saved }: { saved: SavedSimulationDTO[] }) {
                 <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
               </linearGradient>
             </defs>
-            <path d={area} fill="url(#jc-grad)" />
+            <motion.path
+              d={area}
+              fill="url(#jc-grad)"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.3 }}
+            />
             <path
               d={inv}
               fill="none"
@@ -113,8 +120,11 @@ export function JurosCompostos({ saved }: { saved: SavedSimulationDTO[] }) {
               strokeDasharray="5 5"
               vectorEffect="non-scaling-stroke"
             />
-            <path
+            <motion.path
               d={tot}
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
               fill="none"
               stroke="var(--accent)"
               strokeWidth="2.5"

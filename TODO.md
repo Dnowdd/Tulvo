@@ -23,16 +23,16 @@ Lista viva do relançamento. Cada item vira um commit quando fica pronto.
 ## Telas
 
 - [x] Visão geral sem espaços vazios
-- [ ] Extrato
-- [ ] Contas
-- [ ] Cartões
-- [ ] Assinaturas
-- [ ] Investimentos
-- [ ] Metas e cofrinhos
-- [ ] Dívidas
-- [ ] Calculadoras
-- [ ] Relatórios
-- [ ] Minha conta
+- [x] Extrato
+- [x] Contas
+- [x] Cartões
+- [x] Assinaturas
+- [x] Investimentos
+- [x] Metas e cofrinhos
+- [x] Dívidas
+- [x] Calculadoras
+- [x] Relatórios
+- [x] Minha conta
 - [x] Login e cadastro
 
 ## Empresas (logos nos lançamentos)

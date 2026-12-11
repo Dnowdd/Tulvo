@@ -12,7 +12,7 @@ interface StatProps {
 
 const spans: Record<number, string> = {
   3: "col-span-6 lg:col-span-3",
-  4: "col-span-12 sm:col-span-4",
+  4: "col-span-6 last:col-span-12 sm:col-span-4 sm:last:col-span-4",
   6: "col-span-12 sm:col-span-6",
   12: "col-span-12",
 };

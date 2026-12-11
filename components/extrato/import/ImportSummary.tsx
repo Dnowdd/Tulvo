@@ -256,7 +256,7 @@ export function ImportComplete({ result, account }: { result: ImportResult; acco
           <Icon name="check" size={24} />
         </span>
         <h3 className="mb-1 font-medium wrap-break-word">Saldo de {account.name}</h3>
-        <Money value={result.balanceCents / 100} size={28} weight={750} dimOpacity={0.85} display />
+        <Money value={result.balanceCents / 100} size={30} weight={450} dimOpacity={0.85} display />
       </div>
       <DecisionCounts
         counts={[

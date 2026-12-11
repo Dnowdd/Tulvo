@@ -115,7 +115,7 @@ export function MetasView({ data, cofrinhos }: MetasViewProps) {
                   </div>
 
                   <div className="mb-1 flex items-baseline gap-1.5">
-                    <Money value={goal.current} size={21} weight={700} display dimOpacity={0.45} />
+                    <Money value={goal.current} size={24} weight={450} display dimOpacity={0.45} />
                     <span className={`${num} text-[13px] text-faint`}>/ {fmt0(goal.target)}</span>
                   </div>
                   <Bar pct={goal.pct} height={7} />

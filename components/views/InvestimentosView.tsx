@@ -86,8 +86,8 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
               <Stat label="Rentabilidade" span={3} foot="Desde o início">
                 <Money
                   value={portfolio.profit}
-                  size={25}
-                  weight={700}
+                  size={30}
+                  weight={450}
                   display
                   dimOpacity={0.45}
                   color={portfolio.profit >= 0 ? "var(--pos)" : "var(--neg)"}
@@ -110,7 +110,7 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
                   <Segmented value={period} options={periodOptions} onChange={setPeriod} />
                 </div>
                 <div className="mb-2 flex items-end gap-3">
-                  <Money value={portfolio.total} size={26} weight={700} display dimOpacity={0.45} />
+                  <Money value={portfolio.total} size={30} weight={450} display dimOpacity={0.45} />
                   <span className="pb-1">
                     <Delta pct={portfolio.dayPct} />
                   </span>

@@ -67,7 +67,7 @@ export function SubscriptionDetailModal({
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <Money value={s.amount} size={28} weight={750} display dimOpacity={0.45} />
+            <Money value={s.amount} size={30} weight={450} display dimOpacity={0.45} />
             <div className="mt-1 text-[13px] text-muted">
               {intervalLabel(s.intervalUnit, s.intervalCount)} · {fmt(s.monthly)}/mês em média
             </div>
