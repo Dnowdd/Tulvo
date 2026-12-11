@@ -12,11 +12,11 @@ export default function VerifyEmail({
   const firstName = name.trim().split(/\s+/)[0];
   return (
     <EmailLayout
-      preview="Confirme seu e-mail para começar a usar o Minhas Finanças."
+      preview="Confirme seu e-mail para começar a usar o Tulvo."
       baseUrl={baseUrl}
       eyebrow="Confirmação de e-mail"
       title={`Falta pouco, ${firstName}!`}
-      footnote="Se você não criou uma conta no Minhas Finanças, ignore este e-mail. Nenhuma conta será ativada."
+      footnote="Se você não criou uma conta no Tulvo, ignore este e-mail. Nenhuma conta será ativada."
     >
       <Paragraph>
         Confirme que este endereço é seu para ativar sua conta. Depois disso, você já pode cadastrar contas, cartões e

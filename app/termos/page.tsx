@@ -11,17 +11,17 @@ export default function TermsPage() {
     <LegalPage title="Termos de uso" updatedAt="11 de dezembro de 2026">
       <section>
         <p>
-          Ao criar uma conta ou usar o Minhas Finanças, você concorda com estes termos. Leia com atenção. Se não
-          concordar, não use o serviço.
+          Ao criar uma conta ou usar o Tulvo, você concorda com estes termos. Leia com atenção. Se não concordar, não
+          use o serviço.
         </p>
       </section>
 
       <section>
         <h2>1. O serviço</h2>
         <p>
-          O Minhas Finanças é uma ferramenta gratuita para registrar e acompanhar suas finanças pessoais: contas,
-          cartões, investimentos, metas, cofrinhos, dívidas e assinaturas. Você mesmo cadastra os dados ou importa
-          extratos em CSV. Não nos conectamos ao seu banco e não movimentamos dinheiro.
+          O Tulvo é uma ferramenta gratuita para registrar e acompanhar suas finanças pessoais: contas, cartões,
+          investimentos, metas, cofrinhos, dívidas e assinaturas. Você mesmo cadastra os dados ou importa extratos em
+          CSV. Não nos conectamos ao seu banco e não movimentamos dinheiro.
         </p>
       </section>
 

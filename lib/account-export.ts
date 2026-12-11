@@ -45,7 +45,7 @@ export async function exportUserData(userId: string) {
 
   return {
     exportedAt: new Date().toISOString(),
-    format: "minhas-financas/v1",
+    format: "tulvo/v1",
     user,
     categories,
     bankAccounts,

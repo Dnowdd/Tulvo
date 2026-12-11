@@ -145,7 +145,7 @@ export async function exportReportPdf(data: ReportData, period: ReportPeriodKey)
   doc.setFontSize(8.5);
   doc.setTextColor(...FAINT);
   const stamp = new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
-  doc.text(`Gerado em ${stamp} · Minhas Finanças`, M, doc.internal.pageSize.getHeight() - 32);
+  doc.text(`Gerado em ${stamp} · Tulvo`, M, doc.internal.pageSize.getHeight() - 32);
 
   doc.save(`relatorio-${period}.pdf`);
 }

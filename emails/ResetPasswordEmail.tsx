@@ -12,7 +12,7 @@ export default function ResetPasswordEmail({
   const firstName = name.trim().split(/\s+/)[0];
   return (
     <EmailLayout
-      preview="Use este link para criar uma nova senha no Minhas Finanças."
+      preview="Use este link para criar uma nova senha no Tulvo."
       baseUrl={baseUrl}
       eyebrow="Redefinição de senha"
       title="Vamos criar uma nova senha"

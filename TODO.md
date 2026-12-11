@@ -46,7 +46,7 @@ Lista viva do relançamento. Cada item vira um commit quando fica pronto.
 
 ## Depois do visual
 
-- [ ] Trocar o nome no app, e-mails, README e metadados
+- [x] Trocar o nome no app, e-mails, README e metadados
 - [x] Arquivo de licença
 - [ ] i18n: pt-BR e en-US
 - [ ] Atualizar README e screenshots

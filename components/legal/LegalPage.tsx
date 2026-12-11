@@ -1,6 +1,6 @@
+import { Logo } from "@/components/brand/Logo";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { logo } from "@/lib/ui";
 
 export function contactEmail() {
   const email = process.env.CONTACT_EMAIL;
@@ -13,20 +13,8 @@ export function LegalPage({ title, updatedAt, children }: { title: string; updat
     <div className="min-h-screen bg-bg">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-6 py-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className={logo}>
-              <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden>
-                <path
-                  d="M4 13.5l4-5 3.5 3L16 5.5"
-                  fill="none"
-                  stroke="var(--accent-text)"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-            <span className="text-[14.5px] font-bold tracking-[-0.015em] text-text">Minhas Finanças</span>
+          <Link href="/" aria-label="Tulvo, voltar ao início">
+            <Logo size={32} />
           </Link>
           <nav className="flex gap-4 text-[13px] font-semibold text-muted">
             <Link href="/termos" className="hover:text-text">

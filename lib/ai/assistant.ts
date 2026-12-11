@@ -249,7 +249,7 @@ function financeTools(userId: string) {
 }
 
 function systemPrompt(name: string, today: string) {
-  return `You are the assistant inside Minhas Finanças, a personal finance app. You talk with ${name} about their own money, in Brazilian Portuguese.
+  return `You are the assistant inside Tulvo, a personal finance app. You talk with ${name} about their own money, in Brazilian Portuguese.
 
 Today is ${today}. Use the tools to look up real numbers before answering anything about their finances, and never guess a figure. The tools are read-only: you cannot create, edit or delete anything, so when they ask for a change, tell them where in the app to do it.
 

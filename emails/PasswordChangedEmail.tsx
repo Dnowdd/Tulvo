@@ -10,7 +10,7 @@ export default function PasswordChangedEmail({
   const firstName = name.trim().split(/\s+/)[0];
   return (
     <EmailLayout
-      preview="A senha da sua conta no Minhas Finanças foi alterada."
+      preview="A senha da sua conta no Tulvo foi alterada."
       baseUrl={baseUrl}
       eyebrow="Aviso de segurança"
       title="Sua senha foi alterada"

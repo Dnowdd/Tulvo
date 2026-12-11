@@ -13,8 +13,8 @@ const hanken = Hanken_Grotesk({
 
 export const metadata: Metadata = {
   title: {
-    default: "Minhas Finanças",
-    template: "%s · Minhas Finanças",
+    default: "Tulvo",
+    template: "%s · Tulvo",
   },
   description: "Gestão financeira pessoal — patrimônio, contas, cartões e investimentos",
 };

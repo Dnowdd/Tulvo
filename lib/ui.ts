@@ -47,8 +47,6 @@ export const searchInput = "w-full bg-transparent text-[13.5px] text-text outlin
 
 export const emptyIc = "flex size-12 items-center justify-center rounded-full bg-accent-soft text-accent-soft-text";
 
-export const logo = "flex size-9 flex-none items-center justify-center rounded-[12px] bg-accent text-accent-text";
-
 export const avatar = "flex flex-none items-center justify-center rounded-full bg-accent font-bold text-accent-text";
 
 export const popover = "rounded-[20px] bg-surface p-1.5 shadow-popover ring-1 ring-border/70";

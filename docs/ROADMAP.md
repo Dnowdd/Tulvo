@@ -1,4 +1,4 @@
-# Roadmap — Minhas Finanças
+# Roadmap — Tulvo
 
 Plano de implementação do banco de dados, em módulos ordenados por dependência.
 Stack: Next.js (App Router) · Prisma 7 + PostgreSQL · better-auth.

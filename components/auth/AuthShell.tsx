@@ -1,10 +1,11 @@
 "use client";
 
+import { Logo } from "@/components/brand/Logo";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Guilloche } from "@/components/ui/Guilloche";
 import { Icon } from "@/components/ui/Icon";
-import { card, field, fieldLabel, inputWrap, label, logo, num } from "@/lib/ui";
+import { card, field, fieldLabel, inputWrap, label, num } from "@/lib/ui";
 
 export const authInput =
   "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
@@ -86,24 +87,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <span className="pointer-events-none absolute -top-35 -left-30 size-105 rounded-full bg-accent-soft opacity-50 blur-[70px]" />
         <span className="pointer-events-none absolute -right-25 -bottom-30 size-90 rounded-full bg-pos-soft opacity-50 blur-[70px]" />
 
-        <div className="relative z-1 flex items-center gap-2.75">
-          <div className={logo}>
-            <svg width="18" height="18" viewBox="0 0 20 20">
-              <path
-                d="M4 13.5l4-5 3.5 3L16 5.5"
-                fill="none"
-                stroke="var(--accent-text)"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-          <div className="leading-[1.15]">
-            <div className="text-[14.5px] font-bold tracking-[-0.015em]">Minhas Finanças</div>
-            <div className="text-[11px] tracking-[0.02em] text-faint">Patrimônio pessoal</div>
-          </div>
-        </div>
+        <Logo className="relative z-1" />
 
         <div className="relative z-1 my-auto flex max-w-[480px] flex-col gap-4.5">
           <h1 className="font-display text-[44px] leading-[1.05] font-bold tracking-[-0.035em] text-balance text-text">
@@ -116,7 +100,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <HeroPreview />
         </div>
 
-        <div className="relative z-1 text-xs text-faint">© {new Date().getFullYear()} Minhas Finanças</div>
+        <div className="relative z-1 text-xs text-faint">© {new Date().getFullYear()} Tulvo</div>
       </aside>
 
       <main className="relative flex flex-col items-center justify-center bg-bg px-7 py-10 transition-colors duration-400">

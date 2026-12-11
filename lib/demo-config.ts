@@ -1,5 +1,5 @@
-export const DEMO_EMAIL = (process.env.DEMO_EMAIL ?? "demo@minhasfinancas.app").toLowerCase();
-export const DEMO_PASSWORD = process.env.DEMO_PASSWORD ?? "demo-minhas-financas";
+export const DEMO_EMAIL = (process.env.DEMO_EMAIL ?? "demo@tulvo.app").toLowerCase();
+export const DEMO_PASSWORD = process.env.DEMO_PASSWORD ?? "demo-tulvo";
 
 export function demoEnabled() {
   return process.env.DEMO_MODE === "on";

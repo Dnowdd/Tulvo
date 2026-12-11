@@ -50,7 +50,7 @@ export function EmailLayout({
                     <Text
                       style={{ margin: 0, fontSize: 15, fontWeight: 700, color: brand.text, letterSpacing: "-0.01em" }}
                     >
-                      Minhas Finanças
+                      Tulvo
                     </Text>
                   </td>
                 </tr>
@@ -109,7 +109,7 @@ export function EmailLayout({
             </Text>
             <Hr style={{ borderColor: brand.border, margin: "16px 0" }} />
             <Text style={{ margin: 0, fontSize: 12, lineHeight: "18px", color: brand.faint }}>
-              Minhas Finanças · seu patrimônio num lugar só ·{" "}
+              Tulvo · seu patrimônio num lugar só ·{" "}
               <Link href={`${baseUrl}/privacidade`} style={{ color: brand.faint, textDecoration: "underline" }}>
                 Privacidade
               </Link>

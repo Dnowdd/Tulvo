@@ -11,17 +11,17 @@ export default function PrivacyPage() {
     <LegalPage title="Política de privacidade" updatedAt="11 de dezembro de 2026">
       <section>
         <p>
-          O Minhas Finanças é um app para organizar suas finanças pessoais. Esta política explica quais dados coletamos,
-          por que coletamos e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (Lei nº
-          13.709/2018, a LGPD).
+          O Tulvo é um app para organizar suas finanças pessoais. Esta política explica quais dados coletamos, por que
+          coletamos e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, a
+          LGPD).
         </p>
       </section>
 
       <section>
         <h2>1. Quem cuida dos seus dados</h2>
         <p>
-          O controlador dos dados é o responsável pelo Minhas Finanças. Para qualquer assunto sobre privacidade,
-          inclusive para exercer seus direitos, fale com a gente em <Contact />.
+          O controlador dos dados é o responsável pelo Tulvo. Para qualquer assunto sobre privacidade, inclusive para
+          exercer seus direitos, fale com a gente em <Contact />.
         </p>
       </section>
 

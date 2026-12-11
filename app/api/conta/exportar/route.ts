@@ -11,7 +11,7 @@ export async function GET() {
   return new Response(body, {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="minhas-financas-${day}.json"`,
+      "Content-Disposition": `attachment; filename="tulvo-${day}.json"`,
       "Cache-Control": "no-store",
     },
   });
