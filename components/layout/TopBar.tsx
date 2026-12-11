@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { TransactionModal } from "@/components/extrato/TransactionModal";
@@ -198,6 +199,14 @@ export function TopBar({ user, dateLabel, data }: { user: SessionUser; dateLabel
                 <div className="truncate text-xs text-faint">{user.email}</div>
               </div>
             </div>
+            <Link
+              href="/conta"
+              onClick={() => setMenuOpen(false)}
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.25 text-[13.5px] font-semibold text-text transition-colors hover:bg-surface-hover"
+            >
+              <Icon name="gear" size={15} sw={1.9} />
+              Minha conta
+            </Link>
             <button
               className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2.25 text-[13.5px] font-semibold text-neg transition-colors hover:bg-neg-soft disabled:cursor-default disabled:opacity-60"
               onClick={handleSignOut}
