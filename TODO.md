@@ -11,7 +11,7 @@ Lista viva do relançamento. Cada item vira um commit quando fica pronto.
 
 - [x] Instalar o Motion e criar primitivas de animação (entrada, lista em cascata, números, layout, modais)
 - [x] Revisar tokens: raios "bubble", sombras suaves, superfícies, tipografia
-- [ ] Botões, chips, segmentados, inputs e selects no novo estilo
+- [x] Botões, chips, segmentados, inputs e selects no novo estilo
 - [x] Modais e popovers com animação de entrada e saída (sheet no mobile)
 
 ## Estrutura

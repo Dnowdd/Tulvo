@@ -7,13 +7,13 @@ import { field, fieldLabel } from "@/lib/ui";
 const EMPTY = "__none__";
 
 const triggerCls =
-  "flex min-h-11.5 w-full cursor-pointer items-center gap-1.75 rounded-field border border-border bg-surface-2 px-3.5 py-2.5 text-[14.5px] font-medium text-text outline-none transition hover:border-border-strong focus:border-accent focus:bg-surface focus:ring-4 focus:ring-accent-soft data-[state=open]:border-accent data-[state=open]:bg-surface data-[state=open]:ring-4 data-[state=open]:ring-accent-soft";
+  "flex min-h-11.5 w-full cursor-pointer items-center gap-1.75 rounded-field bg-surface-2 ring-1 ring-transparent px-3.5 py-2.5 text-[14.5px] font-medium text-text outline-none transition hover:ring-border focus:bg-surface focus:ring-accent focus:shadow-[0_0_0_4px_var(--accent-soft)] data-[state=open]:bg-surface data-[state=open]:ring-accent data-[state=open]:shadow-[0_0_0_4px_var(--accent-soft)]";
 
 const contentCls =
-  "z-[300] font-ui min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-field border border-border bg-surface shadow-popover";
+  "z-[300] font-ui min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[18px] bg-surface p-1 shadow-popover ring-1 ring-border/70 motion-safe:animate-pop";
 
 const itemCls =
-  "flex cursor-pointer select-none flex-col px-3.5 py-2.5 outline-none data-[highlighted]:bg-surface-hover data-[state=checked]:text-accent";
+  "flex cursor-pointer select-none flex-col rounded-[12px] px-3 py-2.25 outline-none data-[highlighted]:bg-surface-2 data-[state=checked]:text-accent";
 
 export type SelectOption = { value: string; label: string; sublabel?: string };
 

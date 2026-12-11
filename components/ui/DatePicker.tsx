@@ -34,18 +34,18 @@ function parse(value: string) {
 
 const variants = {
   field:
-    "h-11.5 w-full rounded-field border border-border bg-surface-2 px-3.5 text-[14.5px] focus-visible:border-accent focus-visible:bg-surface focus-visible:ring-4 focus-visible:ring-accent-soft data-[state=open]:border-accent data-[state=open]:bg-surface data-[state=open]:ring-4 data-[state=open]:ring-accent-soft",
+    "h-11.5 w-full rounded-field bg-surface-2 ring-1 ring-transparent px-3.5 text-[14.5px] focus-visible:bg-surface focus-visible:ring-accent focus-visible:ring-1 focus-visible:shadow-[0_0_0_4px_var(--accent-soft)] focus-visible:ring-accent-soft data-[state=open]:bg-surface data-[state=open]:ring-accent data-[state=open]:shadow-[0_0_0_4px_var(--accent-soft)]",
   compact:
-    "h-10 w-full rounded-field border border-border bg-surface-2 px-3 text-sm focus-visible:border-accent data-[state=open]:border-accent",
+    "h-10 w-full rounded-field bg-surface-2 ring-1 ring-transparent px-3 text-sm focus-visible:ring-accent data-[state=open]:ring-accent",
   filter:
-    "h-9 w-full rounded-lg border border-border bg-surface px-2.5 text-xs focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent-soft data-[state=open]:border-accent sm:w-40",
+    "h-9 w-full rounded-lg border border-border bg-surface px-2.5 text-xs focus-visible:bg-surface focus-visible:ring-accent focus-visible:shadow-[0_0_0_4px_var(--accent-soft)] data-[state=open]:border-accent sm:w-40",
 };
 
 const triggerBase =
-  "group inline-flex min-w-0 cursor-pointer items-center gap-2 text-left font-medium text-text outline-none transition hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-60";
+  "group inline-flex min-w-0 cursor-pointer items-center gap-2 text-left font-medium text-text outline-none transition hover:ring-border disabled:cursor-not-allowed disabled:opacity-60";
 
 const contentCls =
-  "z-[300] w-[284px] font-ui rounded-card border border-border bg-surface p-3 shadow-popover outline-none motion-safe:animate-pop";
+  "z-[300] w-[284px] font-ui rounded-[22px] bg-surface p-3 shadow-popover ring-1 ring-border/70 outline-none motion-safe:animate-pop";
 
 const navBtn =
   "flex size-8 cursor-pointer items-center justify-center rounded-field text-muted transition hover:bg-surface-hover hover:text-text disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent";

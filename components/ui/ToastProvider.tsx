@@ -26,7 +26,7 @@ function Toast({ item, onDismiss }: { item: ToastMessage; onDismiss: (id: number
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
       }}
-      className="pointer-events-auto flex items-center gap-3 rounded-xl border border-border bg-surface p-3.5 text-sm text-text shadow-popover motion-safe:animate-fade"
+      className="pointer-events-auto flex items-center gap-3 rounded-full bg-ink py-2.5 pr-3 pl-4 text-sm text-ink-text shadow-popover motion-safe:animate-fade"
     >
       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-pos-soft text-pos">
         <Icon name="check" size={16} />
@@ -36,7 +36,7 @@ function Toast({ item, onDismiss }: { item: ToastMessage; onDismiss: (id: number
         type="button"
         aria-label="Fechar notificação"
         onClick={() => onDismiss(item.id)}
-        className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-faint hover:bg-surface-hover hover:text-text"
+        className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-60 hover:bg-white/10 hover:opacity-100"
       >
         <Icon name="close" size={14} />
       </button>
@@ -57,7 +57,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-label="Notificações"
-        className="pointer-events-none fixed right-4 bottom-4 left-4 z-[400] flex flex-col gap-2 font-ui sm:left-auto sm:w-90"
+        className="pointer-events-none fixed right-4 bottom-4 left-4 z-[400] flex flex-col gap-2 font-ui max-md:bottom-26 sm:left-auto sm:w-90"
       >
         {items.map((item) => (
           <Toast key={item.id} item={item} onDismiss={dismiss} />

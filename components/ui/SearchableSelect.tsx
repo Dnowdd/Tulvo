@@ -185,7 +185,7 @@ export function SearchableSelect(props: SearchableSelectProps) {
             show();
           }
         }}
-        className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-field border border-border bg-surface-2 px-3 py-2 text-left text-[13px] text-text transition outline-none hover:border-border-strong focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent-soft disabled:cursor-default disabled:opacity-60"
+        className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-field bg-surface-2 px-3 py-2 text-left text-[13px] text-text ring-1 ring-transparent transition outline-none hover:ring-border focus-visible:bg-surface focus-visible:shadow-[0_0_0_4px_var(--accent-soft)] focus-visible:ring-accent disabled:cursor-default disabled:opacity-60"
       >
         {props.multiple ? (
           <span className="flex min-w-0 flex-1 flex-wrap gap-1.5">
@@ -263,7 +263,7 @@ export function SearchableSelect(props: SearchableSelectProps) {
             role="dialog"
             aria-label={`Selecionar ${label.toLowerCase()}`}
             style={position}
-            className="fixed z-[350] flex flex-col overflow-hidden rounded-xl border border-border bg-surface font-ui text-text shadow-popover"
+            className="fixed z-[350] flex flex-col overflow-hidden rounded-[18px] bg-surface font-ui text-text shadow-popover ring-1 ring-border/70 motion-safe:animate-pop"
           >
             <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2.5 text-faint">
               <Icon name="search" size={15} />

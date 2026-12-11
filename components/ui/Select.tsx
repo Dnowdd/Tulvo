@@ -20,10 +20,10 @@ const EMPTY = "__all__";
 const normalize = (option: SelectOption) => (typeof option === "string" ? { value: option, label: option } : option);
 
 const contentCls =
-  "z-[300] font-ui min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-field border border-border bg-surface shadow-popover";
+  "z-[300] font-ui min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[18px] bg-surface p-1 shadow-popover ring-1 ring-border/70 motion-safe:animate-pop";
 
 const itemCls =
-  "flex cursor-pointer select-none flex-col px-3.5 py-2.5 text-[13px] font-medium text-text outline-none data-[highlighted]:bg-surface-hover data-[state=checked]:text-accent";
+  "flex cursor-pointer select-none flex-col rounded-[12px] px-3 py-2.25 text-[13px] font-medium text-text outline-none data-[highlighted]:bg-surface-2 data-[state=checked]:text-accent";
 
 export function Select({ value, options, onChange, icon, label, className = "", showSublabel = false }: SelectProps) {
   const normalized = options.map(normalize);
@@ -33,7 +33,7 @@ export function Select({ value, options, onChange, icon, label, className = "", 
     <RadixSelect.Root value={value || EMPTY} onValueChange={(next) => onChange(next === EMPTY ? "" : next)}>
       <RadixSelect.Trigger
         aria-label={label}
-        className={`relative inline-flex h-9.5 min-w-0 cursor-pointer items-center gap-2 rounded-field border border-border bg-surface px-3.25 pr-8.5 text-[13px] font-medium text-text transition-colors outline-none hover:border-border-strong hover:bg-surface-hover focus:border-accent focus:ring-2 focus:ring-accent-soft data-[state=open]:border-border-strong data-[state=open]:bg-surface-hover [&>span:first-of-type]:truncate ${className}`}
+        className={`relative inline-flex h-9.5 min-w-0 cursor-pointer items-center gap-2 rounded-full bg-surface px-3.25 pr-8.5 text-[13px] font-medium text-text ring-1 ring-border transition-colors outline-none hover:bg-surface-hover hover:ring-border focus:border-accent focus:ring-2 focus:ring-accent-soft data-[state=open]:border-border-strong data-[state=open]:bg-surface-hover [&>span:first-of-type]:truncate ${className}`}
       >
         {icon && <Icon name={icon} size={15} />}
         <span className="flex min-w-0 flex-1 flex-col items-start text-left leading-tight [&>span]:max-w-full [&>span]:truncate">

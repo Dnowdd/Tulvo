@@ -64,7 +64,7 @@ export function HelpTip({ label, children }: HelpTipProps) {
             id={tipId}
             role="tooltip"
             style={{ top: position.top, left: position.left, width: WIDTH }}
-            className="pointer-events-none fixed z-[360] rounded-lg border border-border bg-surface px-3 py-2.5 font-ui text-xs leading-relaxed font-normal text-muted shadow-popover motion-safe:animate-fade"
+            className="pointer-events-none fixed z-[360] rounded-[14px] bg-surface px-3 py-2.5 font-ui text-xs leading-relaxed font-normal text-muted shadow-popover ring-1 ring-border/70 motion-safe:animate-fade"
           >
             {children}
           </div>,
