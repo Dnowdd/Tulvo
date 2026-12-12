@@ -1,0 +1,10 @@
+{
+  "unavailable": "Essa conexão não está mais disponível. Confira suas conexões bancárias e tente novamente.",
+  "reconnect": "Reconecte este banco no Meu Pluggy antes de sincronizar novamente.",
+  "busy": "Uma sincronização acabou de começar. Tente de novo daqui a pouco.",
+  "failed": "Não foi possível sincronizar esta conexão. Tente de novo daqui a pouco.",
+  "tooManyRows": "Há muitos lançamentos aguardando revisão. Revise o lote atual antes de sincronizar novamente.",
+  "nothingToReview": "Não há lançamentos aguardando revisão.",
+  "reviewChanged": "Esses lançamentos mudaram. Abra a revisão novamente e tente de novo.",
+  "invalidDecision": "Escolha uma ação válida para cada compra selecionada."
+}

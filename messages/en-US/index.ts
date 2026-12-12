@@ -5,6 +5,7 @@ import auth from "./auth.json";
 import account from "./account.json";
 import ai from "./ai.json";
 import pluggy from "./pluggy.json";
+import pluggySync from "./pluggySync.json";
 import merchants from "./merchants.json";
 import extrato from "./extrato.json";
 import statementImport from "./statementImport.json";
@@ -27,6 +28,7 @@ const messages: typeof ptBR = {
   account,
   ai,
   pluggy,
+  pluggySync,
   merchants,
   extrato,
   statementImport,

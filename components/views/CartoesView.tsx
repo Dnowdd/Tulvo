@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -8,6 +9,8 @@ import { MerchantLogo } from "@/components/merchants/MerchantLogo";
 import { CardModal } from "@/components/cartoes/CardModal";
 import { InvoiceHistoryModal } from "@/components/cartoes/InvoiceHistoryModal";
 import { PayInvoiceModal } from "@/components/cartoes/PayInvoiceModal";
+import { PluggyLinkDialog } from "@/components/pluggy/PluggyLinkDialog";
+import { PluggyLinkRow, type LinkedSource } from "@/components/pluggy/PluggyLinkRow";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { Bar } from "@/components/ui/Bar";
 import { Icon } from "@/components/ui/Icon";
@@ -25,7 +28,7 @@ interface CartoesViewProps {
   cards: CreditCardDTO[];
   accounts: AccountOption[];
   categories: CategoryOption[];
-  userName: string;
+  pluggy: { enabled: boolean; configured: boolean; links: LinkedSource[] };
 }
 
 type ModalState =
@@ -46,13 +49,20 @@ function nextDueLabel(cards: CreditCardDTO[]) {
   return days[0].day;
 }
 
-export function CartoesView({ cards, accounts, categories, userName }: CartoesViewProps) {
+export function CartoesView({ cards, accounts, categories, pluggy }: CartoesViewProps) {
   const router = useRouter();
   const t = useTranslations("cards.view");
+  const tp = useTranslations("pluggy.links");
   const tc = useTranslations("common");
   const [modal, setModal] = useState<ModalState>(null);
   const [expenseToDelete, setExpenseToDelete] = useState<{ id: string; description: string } | null>(null);
 
+  const [connectTarget, setConnectTarget] = useState<{ id?: string } | null>(null);
+  const paymentCard = modal?.type === "pay" ? cards.find((card) => card.id === modal.card.id) : undefined;
+  const connected = new Map(pluggy.links.map((item) => [item.creditCardId, item]));
+  const destinations = cards
+    .filter((card) => !connected.has(card.id))
+    .map(({ id, name, brand }) => ({ id, name, detail: brand }));
   const totalOpen = cards.reduce((s, c) => s + c.openAmount, 0);
   const totalLimit = cards.reduce((s, c) => s + c.creditLimit, 0);
   const available = totalLimit - totalOpen;
@@ -63,6 +73,20 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
     <>
       <div className={page}>
         <PageHeader title={t("title")} sub={sub}>
+          {pluggy.enabled &&
+            (pluggy.configured ? (
+              destinations.length > 0 && (
+                <button className={btn} onClick={() => setConnectTarget({})}>
+                  <Icon name="plug" size={16} />
+                  {tp("connectCard")}
+                </button>
+              )
+            ) : (
+              <Link className={btn} href="/conta#meu-pluggy">
+                <Icon name="plug" size={16} />
+                {tp("setup")}
+              </Link>
+            ))}
           <AddBtn onClick={() => setModal({ type: "card", card: null })}>{t("add")}</AddBtn>
         </PageHeader>
 
@@ -86,35 +110,30 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
           const pct = card.creditLimit > 0 ? (card.openAmount / card.creditLimit) * 100 : 0;
           return (
             <section className={`${cardCls} col-span-12`} key={card.id}>
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr] lg:gap-7">
-                <div
-                  className="relative flex min-h-43 flex-col justify-between overflow-hidden rounded-2xl p-5 text-white shadow-card"
-                  style={{
-                    background: `linear-gradient(135deg, oklch(0.48 0.14 ${card.hue}), oklch(0.32 0.1 ${card.hue + 18}))`,
-                  }}
-                >
+              <div className="grid gap-4">
+                <div className="flex min-w-0 items-center gap-3 rounded-field border border-border bg-surface-2 px-3.5 py-3">
                   <span
-                    className="absolute -top-10 -right-7.5 size-32.5 rounded-full opacity-55 blur-[30px]"
-                    style={{ background: `oklch(0.7 0.16 ${card.hue})` }}
-                  />
-                  <div className="relative flex items-start justify-between">
-                    <span className="h-7 w-9.5 rounded-md bg-[linear-gradient(135deg,rgba(255,255,255,.85),rgba(255,255,255,.5))]" />
-                    <span className="text-sm font-bold tracking-[0.02em] opacity-95">{card.brand}</span>
+                    aria-hidden="true"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white"
+                    style={{ backgroundColor: `oklch(0.42 0.13 ${card.hue})` }}
+                  >
+                    <Icon name="card" size={20} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-[15.5px] font-bold text-text">{card.name}</h2>
+                    <span className="text-xs text-muted">
+                      {card.brand}
+                      {card.last4 && ` · •••• ${card.last4}`}
+                    </span>
                   </div>
-                  <div className="relative">
-                    <div className={`${num} text-[17px] font-medium tracking-[0.18em] opacity-92`}>
-                      •••• •••• •••• {card.last4 ?? "••••"}
-                    </div>
-                    <div className="mt-3.5 flex items-end justify-between">
-                      <div>
-                        <div className="text-[9.5px] tracking-[0.1em] uppercase opacity-70">{t("holder")}</div>
-                        <div className="text-[13px] font-semibold tracking-[0.03em]">{userName.toUpperCase()}</div>
-                      </div>
-                      <div className="text-[13.5px] font-bold tracking-[0.05em]">{card.name}</div>
-                    </div>
-                  </div>
+                  <button
+                    className={`${iconBtn} size-8.5`}
+                    onClick={() => setModal({ type: "card", card })}
+                    aria-label={t("editTitle")}
+                  >
+                    <Icon name="gear" size={15} />
+                  </button>
                 </div>
-
                 <div className="flex min-w-0 flex-col">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex gap-7.5">
@@ -131,13 +150,6 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.25">
-                      <button
-                        className={`${iconBtn} size-8.5`}
-                        onClick={() => setModal({ type: "card", card })}
-                        title={t("editTitle")}
-                      >
-                        <Icon name="gear" size={15} />
-                      </button>
                       <button className={btn} onClick={() => setModal({ type: "invoices", card })}>
                         <Icon name="list" size={15} />
                         {t("invoices")}
@@ -215,6 +227,13 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
                   </div>
                 </div>
               </div>
+              {pluggy.enabled && (
+                <PluggyLinkRow
+                  item={connected.get(card.id)}
+                  configured={pluggy.configured}
+                  onConnect={() => setConnectTarget({ id: card.id })}
+                />
+              )}
             </section>
           );
         })}
@@ -232,6 +251,15 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
           <span className="text-[12.5px] text-faint">{t("addHint")}</span>
         </button>
       </div>
+      {connectTarget && (
+        <PluggyLinkDialog
+          kind="CREDIT_CARD"
+          destinations={destinations}
+          destinationId={connectTarget.id}
+          linkedSourceIds={pluggy.links.map((item) => item.providerAccountId)}
+          onClose={() => setConnectTarget(null)}
+        />
+      )}
       {expenseToDelete && (
         <ConfirmDialog
           title={t("deleteTitle")}
@@ -253,9 +281,7 @@ export function CartoesView({ cards, accounts, categories, userName }: CartoesVi
           onClose={() => setModal(null)}
         />
       )}
-      {modal?.type === "pay" && (
-        <PayInvoiceModal card={modal.card} accounts={accounts} onClose={() => setModal(null)} />
-      )}
+      {paymentCard && <PayInvoiceModal card={paymentCard} accounts={accounts} onClose={() => setModal(null)} />}
       {modal?.type === "invoices" && (
         <InvoiceHistoryModal cardId={modal.card.id} cardName={modal.card.name} onClose={() => setModal(null)} />
       )}

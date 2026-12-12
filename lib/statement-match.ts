@@ -146,6 +146,16 @@ function memo(text: string): Memo {
   return { normalized, phrase: words.join(" "), words };
 }
 
+export function sameStatementMemo(row: Pick<MatchRow, "description" | "detail">, description: string) {
+  const target = memo(description).phrase;
+  return Boolean(
+    target &&
+    [row.description, row.detail, [row.description, row.detail].filter(Boolean).join(" ")].some(
+      (text) => text && memo(text).phrase === target,
+    ),
+  );
+}
+
 function memoScore(row: PreparedRow, transaction: PreparedTransaction) {
   const target = transaction.memo;
   let score = 0;
@@ -420,6 +430,12 @@ function ownerPattern(ownerName: string | undefined) {
       const tokens = normalized.split(" ");
       return tokens.includes(first) && tokens.includes(last);
     });
+}
+
+export function createStatementOwnerMatcher(ownerName: string) {
+  const isOwner = ownerPattern(ownerName);
+  return ({ description, detail }: Pick<MatchRow, "description" | "detail">) =>
+    Boolean(isOwner?.(detail ? [memo(description), memo(detail)] : [memo(description)]));
 }
 
 export function matchStatementRows(

@@ -1,0 +1,230 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { buildSync } from "esbuild";
+
+const { outputFiles } = buildSync({
+  stdin: {
+    contents: `
+      export { syncBankLedger, parsePluggyBankRows } from "./lib/pluggy/sync-bank";
+      export { matchStatementRows } from "./lib/statement-match";
+      export { bankCandidateUses, shiftedBankDayMatches } from "./lib/pluggy/bank-reconciliation";
+    `,
+    resolveDir: fileURLToPath(new URL("..", import.meta.url)),
+  },
+  platform: "node",
+  external: ["server-only"],
+  bundle: true,
+  write: false,
+  format: "esm",
+});
+const { syncBankLedger, parsePluggyBankRows, matchStatementRows, bankCandidateUses, shiftedBankDayMatches } =
+  await import(
+    `data:text/javascript;base64,${Buffer.from(outputFiles[0].text.replace('import "server-only";', "")).toString("base64")}`
+  );
+
+function bankFixture(ledger = []) {
+  const identities = [];
+  const entries = [];
+  let balanceChanges = 0;
+  const tx = {
+    bankAccount: {
+      findFirst: async () => ({ balance: { toNumber: () => 100 } }),
+      update: async ({ data }) => {
+        balanceChanges += data.balance.increment;
+      },
+    },
+    pluggyBankIgnored: { findMany: async () => [] },
+    statementImportIdentity: {
+      findMany: async () => identities,
+      createMany: async ({ data }) => identities.push(...data),
+    },
+    category: { findMany: async () => [] },
+    transaction: {
+      findMany: async () => ledger,
+      createMany: async ({ data }) => entries.push(...data),
+    },
+  };
+  return { tx, identities, entries, balanceChanges: () => balanceChanges };
+}
+
+function existing(id, description, amount, day, externalId = null) {
+  return {
+    id,
+    accountId: "bank",
+    date: new Date(day),
+    description,
+    amount: { toNumber: () => amount },
+    kind: "SAIDA",
+    categoryId: null,
+    cofrinhoMovement: null,
+    statementImportIdentities: [{ externalId }],
+  };
+}
+
+function pix(id, amount, name) {
+  return {
+    id,
+    amount,
+    type: "DEBIT",
+    status: "POSTED",
+    description: "Pix enviado",
+    operationType: "PIX",
+    date: "2026-12-11",
+    paymentData: { receiver: { name } },
+  };
+}
+
+function sync(tx, transactions, previousReview = null, stageOnly = false) {
+  return syncBankLedger(tx, {
+    accountId: "bank",
+    user: { id: "user", name: "Ana da Silva" },
+    rows: parsePluggyBankRows(transactions, "2026-12-01", "2026-12-11"),
+    previousReview,
+    transactions,
+    merchants: [],
+    stageOnly,
+  });
+}
+
+test("stages the whole first batch without writing balances, entries or identities", async () => {
+  const fixture = bankFixture([existing("csv-entry", "Padaria Bom Pão", -25, "2026-12-09")]);
+  const result = await sync(
+    fixture.tx,
+    [pix("remote-1", -25, "Padaria Bom Pão"), pix("remote-2", -40, "Café da Vila")],
+    null,
+    true,
+  );
+  assert.equal(result.added, 0);
+  assert.equal(result.rows.length, 2);
+  assert.equal(fixture.entries.length, 0);
+  assert.equal(fixture.identities.length, 0);
+  assert.equal(fixture.balanceChanges(), 0);
+});
+
+test("rechecks queued rows, links unique CSV matches across close dates and leaves own transfers pending", async () => {
+  const fixture = bankFixture([existing("csv-entry", "Padaria Bom Pão", -25, "2026-12-09")]);
+  const initial = await sync(
+    fixture.tx,
+    [
+      pix("remote-match", -25, "Padaria Bom Pão"),
+      pix("external-pix", -40, "Café da Vila"),
+      pix("own-pix", -71, "Ana da Silva"),
+    ],
+    null,
+    true,
+  );
+  const result = await sync(fixture.tx, [], { kind: "bank", rows: initial.rows });
+  assert.equal(result.added, 1);
+  assert.deepEqual(
+    result.rows.map(({ externalId }) => externalId),
+    ["own-pix"],
+  );
+  assert.equal(fixture.balanceChanges(), -40);
+  assert.equal(fixture.identities.find(({ externalId }) => externalId === "remote-match").transactionId, "csv-entry");
+
+  const again = await sync(
+    fixture.tx,
+    [pix("remote-match", -25, "Padaria Bom Pão"), pix("external-pix", -40, "Café da Vila")],
+    { kind: "bank", rows: result.rows },
+  );
+  assert.equal(again.added, 0);
+  assert.equal(again.rows.length, 1);
+  assert.equal(fixture.entries.length, 1);
+  assert.equal(fixture.balanceChanges(), -40);
+});
+
+test("keeps equal repeated amounts and entries associated with an external ID in review", async () => {
+  const fixture = bankFixture([
+    existing("single-csv-entry", "Padaria Bom Pão", -25, "2026-12-11"),
+    existing("other-id-entry", "Café da Vila", -42, "2026-12-11", "prior-bank-id"),
+  ]);
+  const result = await sync(fixture.tx, [
+    pix("possible-duplicate-1", -25, "Padaria Bom Pão"),
+    pix("possible-duplicate-2", -25, "Padaria Bom Pão"),
+    pix("possible-duplicate-3", -42, "Café da Vila"),
+  ]);
+  assert.equal(result.added, 0);
+  assert.equal(result.rows.length, 3);
+  assert.equal(fixture.identities.length, 0);
+});
+
+test("suggests the whole shifted day only for an exact set of signed amounts with a matching memo", () => {
+  const amounts = [1000, -750, -250];
+  const rows = amounts.map((amountCents, index) => ({
+    line: index + 1,
+    date: "2026-09-07",
+    description: index === 1 ? "Pagamento da fatura" : "Operação do banco",
+    detail: null,
+    amountCents,
+    category: null,
+    existingId: null,
+  }));
+  const ledger = amounts.map((amountCents, index) => ({
+    id: `existing-${index}`,
+    accountId: "bank",
+    date: "2026-09-08",
+    description: index === 1 ? "Pagamento da fatura" : "Descrição local",
+    amountCents,
+    categoryId: null,
+    isTransfer: false,
+    hasStatementIdentity: false,
+  }));
+  const detect = (source, local) => {
+    const matches = matchStatementRows(source, local, [], "bank", "Ana da Silva");
+    return shiftedBankDayMatches(source, matches, local, "bank", bankCandidateUses(matches));
+  };
+
+  assert.deepEqual(
+    [...detect(rows, ledger)],
+    [
+      [1, "existing-0"],
+      [2, "existing-1"],
+      [3, "existing-2"],
+    ],
+  );
+  assert.equal(detect(rows, [...ledger, { ...ledger[0], id: "unrelated", amountCents: 400 }]).size, 0);
+  assert.equal(
+    detect(
+      rows,
+      ledger.map((entry) => ({ ...entry, description: "Descrição sem correspondência" })),
+    ).size,
+    0,
+  );
+  assert.equal(
+    detect(
+      rows,
+      ledger.map((entry) => ({ ...entry, date: "2026-09-09" })),
+    ).size,
+    0,
+  );
+});
+
+test("automatic sync links a complete shifted batch without inserting new entries or changing the balance", async () => {
+  const fixture = bankFixture([
+    existing("old-credit", "Crédito anotado", 100, "2026-12-10"),
+    existing("old-invoice", "Pagamento da fatura", -75, "2026-12-10"),
+    existing("old-debit", "Outra descrição", -25, "2026-12-10"),
+  ]);
+  const transactions = [
+    { ...pix("shifted-credit", 100, "Ana da Silva"), type: "CREDIT" },
+    { ...pix("shifted-invoice", -75, "Cartão"), description: "Pagamento da fatura" },
+    pix("shifted-debit", -25, "Café da Vila"),
+  ];
+  const staged = await sync(fixture.tx, transactions, null, true);
+  assert.equal(staged.rows.length, 3);
+  const result = await sync(fixture.tx, transactions);
+  assert.deepEqual(result, { added: 0, rows: [], blocked: false });
+  assert.deepEqual(
+    new Map(fixture.identities.map(({ externalId, transactionId }) => [externalId, transactionId])),
+    new Map([
+      ["shifted-credit", "old-credit"],
+      ["shifted-invoice", "old-invoice"],
+      ["shifted-debit", "old-debit"],
+    ]),
+  );
+  await sync(fixture.tx, transactions);
+  assert.equal(fixture.identities.length, 3);
+  assert.equal(fixture.entries.length, 0);
+  assert.equal(fixture.balanceChanges(), 0);
+});

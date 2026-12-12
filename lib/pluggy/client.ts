@@ -76,6 +76,13 @@ export async function pluggyAccounts(apiKey: string, itemId: string) {
   return results;
 }
 
+export function pluggyItem(apiKey: string, itemId: string) {
+  return call<{ lastUpdatedAt?: string | null; status?: string | null; executionStatus?: string | null }>(
+    `/items/${encodeURIComponent(itemId)}`,
+    { apiKey },
+  );
+}
+
 export async function pluggyTransactions(apiKey: string, accountId: string, from: string, to: string) {
   const all: PluggyTransaction[] = [];
   let query: string | null = `?${new URLSearchParams({ accountId, dateFrom: from, dateTo: to })}`;
@@ -84,7 +91,9 @@ export async function pluggyTransactions(apiKey: string, accountId: string, from
       apiKey,
     });
     all.push(...data.results);
-    query = data.next && data.next.startsWith("?") ? data.next : null;
+    if (data.next && !data.next.startsWith("?")) throw new PluggyError("generic", 502);
+    query = data.next;
   }
+  if (query) throw new PluggyError("generic", 502);
   return all;
 }

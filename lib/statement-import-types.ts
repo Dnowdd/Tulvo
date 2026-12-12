@@ -12,7 +12,8 @@ export type ImportReason =
   | { code: "oppositeSameDate" }
   | { code: "oppositeDaysApart"; days: number }
   | { code: "onlyEntryForDateAmount" }
-  | { code: "anotherPossibleMatch" };
+  | { code: "anotherPossibleMatch" }
+  | { code: "shiftedDayBatch" };
 
 export interface ImportCandidate {
   id: string;
@@ -43,6 +44,8 @@ export interface ImportPreviewRow extends CsvRow {
   possibleTransfer: boolean;
   split: ImportSplit | null;
   ownTransfer: boolean;
+  pendingTransferAccountId?: string;
+  pendingTransferExternalId?: string;
 }
 
 export interface ImportPreview {
@@ -61,6 +64,7 @@ export interface ImportDecision {
   categoryId?: string;
   transferAccountId?: string;
   counterpartTransactionId?: string;
+  confirmPendingTransfer?: string;
 }
 
 export interface ImportResult {

@@ -12,7 +12,9 @@ import { PatrimonioCard } from "@/components/dashboard/PatrimonioCard";
 import { ResumoMesCard } from "@/components/dashboard/ResumoMesCard";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
+import { listPluggyLinks } from "@/lib/actions/pluggy-links";
 import { getDashboard } from "@/lib/dashboard";
+import { getPluggyStatus } from "@/lib/pluggy/status";
 import { requireUser } from "@/lib/session";
 import { btn } from "@/lib/ui";
 
@@ -30,7 +32,15 @@ export default async function DashboardPage() {
   const user = await requireUser();
   const locale = await getLocale();
   const t = await getTranslations("dashboard.header");
-  const data = await getDashboard(user.id, locale);
+  const [data, status, pluggyText] = await Promise.all([
+    getDashboard(user.id, locale),
+    getPluggyStatus(user),
+    getTranslations("pluggy.links"),
+  ]);
+  const linkResult = status.enabled ? await listPluggyLinks() : null;
+  const pending = linkResult?.ok ? linkResult.data.filter((link) => link.pendingReview) : [];
+  const pendingBank = pending.find((link) => link.bankAccountId);
+  const pendingCard = pending.some((link) => link.creditCardId);
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 pt-4 pb-6 md:px-6 md:pt-5 lg:px-8">
@@ -46,6 +56,32 @@ export default async function DashboardPage() {
           {t("importStatement")}
         </Link>
       </Reveal>
+      {pending.length > 0 && (
+        <div className="mb-4 flex flex-wrap gap-2 rounded-card border border-border bg-surface p-3">
+          {pendingBank && (
+            <Link
+              className={btn}
+              href={{
+                pathname: "/extrato",
+                query: {
+                  conta: pendingBank.bankAccountId,
+                  importar: "1",
+                  pluggyReview: pendingBank.id,
+                },
+              }}
+            >
+              <Icon name="plug" size={15} />
+              {pluggyText("dashboardBankReview")}
+            </Link>
+          )}
+          {pendingCard && (
+            <Link className={btn} href="/cartoes">
+              <Icon name="card" size={15} />
+              {pluggyText("dashboardCardReview")}
+            </Link>
+          )}
+        </div>
+      )}
       <Stagger className="grid grid-cols-12 gap-(--gap)" gap={0.05} delay={0.05}>
         <OnboardingCard
           name={user.name}

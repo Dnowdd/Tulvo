@@ -31,7 +31,7 @@ export async function ContasCard({ accounts }: ContasCardProps) {
           </div>
           <div className="flex flex-1 flex-col gap-px">
             {accounts.slice(0, 4).map((account) => (
-              <Link className={row} key={account.id} href="/contas">
+              <Link className={row} key={account.id} href={{ pathname: "/extrato", query: { conta: account.id } }}>
                 <BankBadge bank={account.bank} hue={account.hue} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[13.5px] font-semibold text-text">{account.name}</div>

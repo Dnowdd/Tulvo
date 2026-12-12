@@ -46,12 +46,17 @@ export function PayInvoiceModal({ card, accounts, onClose }: PayInvoiceModalProp
     setError(null);
     setPending(true);
     try {
-      await payInvoice(card.id, accountId, date);
+      const result = await payInvoice(card.id, accountId, date, card.openAmount);
       router.refresh();
-      onClose();
+      if (result.ok) onClose();
+      else {
+        setError(result.error);
+        setPending(false);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : tc("errors.generic"));
       setPending(false);
+      router.refresh();
     }
   };
 

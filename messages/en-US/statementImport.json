@@ -7,20 +7,17 @@
   },
   "steps": {
     "ariaLabel": "Import steps",
-    "file": "File",
+    "source": "Source",
     "entries": "Transactions",
     "balance": "Balance"
   },
   "closeWindow": "Close window",
   "discard": {
     "title": "Leave the import?",
-    "description": "The choices you made in this review will be discarded. You can open the file again.",
+    "description": "Leaving discards your choices in this review. You can start the import again at any time.",
+    "linkedDescription": "Leaving discards the choices you made in this review. The transactions stay available for review on the linked account.",
     "confirm": "Discard and leave",
     "continue": "Keep reviewing"
-  },
-  "intro": {
-    "pluggy": "Choose the app account and the period. Transactions come from your bank through Meu Pluggy, and you review everything before saving.",
-    "file": "Choose the account and the file you downloaded from your bank. You'll review the transactions before saving."
   },
   "fields": {
     "saveToAccount": "Save to account",
@@ -59,7 +56,7 @@
     "readFile": "Couldn't read this CSV.",
     "checkStructure": "Check the delimiter and the header row.",
     "chooseFileAndAccount": "Choose the CSV file and the statement account.",
-    "preview": "Couldn't prepare the preview. Try opening the CSV again.",
+    "preview": "Couldn’t prepare the preview. Try again.",
     "transferAccount": "Choose the other account of the transfer on line {line}.",
     "existingEntry": "Choose an existing transaction for line {line}.",
     "description": "Fill in the description on line {line}.",
@@ -182,15 +179,21 @@
     "setup": "Connect Meu Pluggy with your Client ID, Client Secret and connection IDs to fetch transactions straight from your bank.",
     "configure": "Set up in My account",
     "noEntries": "No confirmed transactions in this period.",
-    "bankAccount": "Bank account",
-    "selectAccount": "Select the connected account",
+    "bankAccount": "Account at the bank",
     "loadingAccounts": "Loading accounts…",
     "from": "From",
     "to": "To",
-    "fetching": "Fetching…",
-    "fetch": "Fetch transactions",
-    "fetchAgain": "Fetch again",
-    "ready": "{count, plural, one {# transaction ready to review} other {# transactions ready to review}}"
+    "fetching": "Looking for transactions…",
+    "fetch": "Find transactions",
+    "ending": "Ending in {lastDigits}",
+    "period": "Transaction period",
+    "lastDays": "Last {days} days",
+    "customPeriod": "Custom dates",
+    "retry": "Try again",
+    "loadError": "Couldn’t load bank accounts. Try again.",
+    "emptyAccounts": "No bank accounts found. Check your Meu Pluggy connection.",
+    "loadingReview": "Loading transactions to review…",
+    "noReviewEntries": "There are no more transactions to review for this account."
   },
   "summary": {
     "balanceAria": "Account balance",
@@ -207,7 +210,8 @@
       "recorded": "Already imported",
       "skip": "Leave out"
     },
-    "linkNote": "When you link, you match the file row to the transaction that's already in your statement. The amount is counted once."
+    "linkNote": "When you link, you match the file row to the transaction that's already in your statement. The amount is counted once.",
+    "pendingTransfers": "{count, plural, one {Confirming this batch settles the matching transfer in both accounts.} other {Confirming this batch settles # matching transfers in both accounts.}}"
   },
   "names": {
     "title": "Update the names of the matched transactions?",
@@ -238,6 +242,7 @@
       "oppositeSameDate": "Same amount with opposite sign on the same date",
       "oppositeDaysApart": "Same amount with opposite sign, {days, plural, one {# day} other {# days}} apart",
       "onlyEntryForDateAmount": "Only transaction with this amount on this date",
+      "shiftedDayBatch": "The full batch matches the amounts on an adjacent day.",
       "anotherPossibleMatch": "There is another possible match"
     },
     "ai": {
@@ -256,8 +261,8 @@
       "recorded": "Already imported"
     },
     "help": {
-      "all": "Green: already in your statement and won't be duplicated. Yellow: needs your decision before continuing.",
       "found": "These rows already exist in your statement with the same amount and a close date. They'll be linked, without duplicating the amount.",
+      "foundWithTransfers": "These rows match existing transactions or transfers pending in another account.",
       "review": "These rows need your decision: they may already exist in your statement, add up to one of your transactions or be transfers between your accounts.",
       "new": "No similar transaction was found. These rows will be added as new.",
       "recorded": "These rows came from a previous import. The amount is already recorded."
@@ -315,6 +320,8 @@
       "inOtherAccountAs": "In the other account as “{description}”",
       "partOf": "Part of “{description}” ({amount})",
       "ownTransfer": "Pix to yourself · choose the other account",
+      "pairedTransfer": "Match in {account}. Confirming applies both sides.",
+      "pairedTransferAvailable": "Matching transfer pending in {account}.",
       "mayExist": "May already exist · check it",
       "toggleAria": "{action} · line {line} · {decision}",
       "possibleTransfer": "Possible transfer"
@@ -348,7 +355,8 @@
       "destinationAccount": "Destination account",
       "chooseAccount": "Choose an account",
       "counterpart": "Transaction in the other account",
-      "createCounterpart": "Create transaction in the other account"
+      "createCounterpart": "Create transaction in the other account",
+      "usePendingCounterpart": "Use the matching pending transfer"
     }
   }
 }

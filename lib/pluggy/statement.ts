@@ -4,13 +4,16 @@ export interface PluggyParty {
 
 export interface PluggyTransaction {
   id: string;
+  providerId?: string | null;
   description: string;
   amount: number;
   amountInAccountCurrency?: number | null;
+  currencyCode?: string | null;
   date: string;
   balance?: number | null;
   type: "DEBIT" | "CREDIT";
   status?: string | null;
+  operationType?: string | null;
   paymentData?: { payer?: PluggyParty | null; receiver?: PluggyParty | null } | null;
 }
 
@@ -30,21 +33,32 @@ const saoPaulo = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
+export function pluggyToday(now = new Date()) {
+  return saoPaulo.format(now);
+}
+
 export function pluggyDay(iso: string) {
   if (/^\d{4}-\d{2}-\d{2}(T00:00:00(\.0+)?Z)?$/.test(iso)) return iso.slice(0, 10);
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return saoPaulo.format(date);
+  return pluggyToday(date);
 }
 
 function cents(value: number) {
   return Math.round(value * 100);
 }
 
+export function pluggyAmountInBrl(transaction: PluggyTransaction) {
+  const converted = transaction.amountInAccountCurrency;
+  if (converted != null) return Number.isFinite(converted) ? converted : null;
+  if (transaction.currencyCode && transaction.currencyCode !== "BRL") return null;
+  return Number.isFinite(transaction.amount) ? transaction.amount : null;
+}
+
 function toLine(transaction: PluggyTransaction): Line | null {
   const day = pluggyDay(transaction.date);
-  const value = transaction.amountInAccountCurrency ?? transaction.amount;
-  if (!day || !Number.isFinite(value) || transaction.status === "PENDING") return null;
+  const value = pluggyAmountInBrl(transaction);
+  if (!day || value === null || transaction.status === "PENDING") return null;
   const magnitude = Math.abs(cents(value));
   const party = transaction.type === "DEBIT" ? transaction.paymentData?.receiver : transaction.paymentData?.payer;
   return {

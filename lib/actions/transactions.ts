@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getLocale, getTranslations } from "next-intl/server";
 import { parseDay } from "@/lib/dates";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { incrementAccountBalances, transferEntries } from "@/lib/ledger-write";
 import { resolveMerchantId } from "@/lib/merchants/data";
 import { prisma } from "@/lib/prisma";
@@ -49,6 +50,17 @@ function parseEntry(input: TransactionInput, t: ErrorT) {
   const amount = parseAmount(input.amount, t);
   const date = parseDate(input.date, t);
   return { description, date, signed: input.kind === "ENTRADA" ? amount : -amount };
+}
+
+async function preserveDeletedBankIdentities(tx: Prisma.TransactionClient, transactionIds: string[]) {
+  const identities = await tx.statementImportIdentity.findMany({
+    where: { transactionId: { in: transactionIds }, externalId: { not: null } },
+    select: { accountId: true, externalId: true },
+  });
+  const ignored = identities.flatMap(({ accountId, externalId }) =>
+    externalId ? [{ bankAccountId: accountId, externalId }] : [],
+  );
+  if (ignored.length) await tx.pluggyBankIgnored.createMany({ data: ignored, skipDuplicates: true });
 }
 
 export async function createTransaction(input: TransactionInput) {
@@ -126,6 +138,10 @@ export async function updateTransaction(id: string, input: TransactionInput) {
       input.merchantId === undefined
         ? target.merchantId
         : await resolveMerchantId(tx, user.id, input.merchantId, description);
+    if (target.accountId !== account.id) {
+      await preserveDeletedBankIdentities(tx, [target.id]);
+      await tx.statementImportIdentity.deleteMany({ where: { transactionId: target.id } });
+    }
     await tx.bankAccount.update({ where: { id: target.accountId }, data: { balance: { decrement: target.amount } } });
     await tx.bankAccount.update({ where: { id: account.id }, data: { balance: { increment: signed } } });
     await tx.transaction.update({
@@ -314,7 +330,9 @@ export async function deleteTransaction(id: string) {
     for (const leg of legs) {
       await tx.bankAccount.update({ where: { id: leg.accountId }, data: { balance: { decrement: leg.amount } } });
     }
-    await tx.transaction.deleteMany({ where: { id: { in: legs.map((leg) => leg.id) } } });
+    const transactionIds = legs.map((leg) => leg.id);
+    await preserveDeletedBankIdentities(tx, transactionIds);
+    await tx.transaction.deleteMany({ where: { id: { in: transactionIds } } });
   });
 
   revalidatePath("/", "layout");

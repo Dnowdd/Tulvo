@@ -5,7 +5,7 @@ import { getCategories } from "@/lib/categories";
 import { getBankAccounts } from "@/lib/bank-accounts";
 import { getCardStatementEntries } from "@/lib/cards";
 import { getAiStatus } from "@/lib/ai/client";
-import { pluggyMode } from "@/lib/pluggy/config";
+import { pluggyMode, UUID_PATTERN } from "@/lib/pluggy/config";
 import { getPluggyStatus } from "@/lib/pluggy/status";
 import { getStatementOptions } from "@/lib/statement-options";
 import { requireUser } from "@/lib/session";
@@ -24,6 +24,10 @@ interface ExtratoSearchParams {
   tipo?: string;
   cartao?: string;
   mes?: string;
+  source?: string;
+  pluggyAccount?: string;
+  pluggyReview?: string;
+  desde?: string;
 }
 
 export default async function ExtratoPage({ searchParams }: { searchParams: Promise<ExtratoSearchParams> }) {
@@ -49,12 +53,21 @@ export default async function ExtratoPage({ searchParams }: { searchParams: Prom
     getPluggyStatus(user),
   ]);
 
-  const filterKey = JSON.stringify({ ...filters, includeCards });
-
   return (
     <ExtratoView
-      key={filterKey}
-      openImport={params.importar === "1"}
+      initialPluggyAccountId={
+        typeof params.pluggyAccount === "string" && UUID_PATTERN.test(params.pluggyAccount)
+          ? params.pluggyAccount
+          : undefined
+      }
+      initialPluggyFrom={
+        typeof params.desde === "string" && /^\d{4}-\d{2}-\d{2}$/.test(params.desde) ? params.desde : undefined
+      }
+      pluggyReviewLinkId={
+        typeof params.pluggyReview === "string" && /^[\w-]{1,100}$/.test(params.pluggyReview)
+          ? params.pluggyReview
+          : undefined
+      }
       entries={entries}
       cardEntries={cardEntries}
       stats={stats}

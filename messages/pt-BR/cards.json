@@ -94,6 +94,7 @@
     "accountNotFound": "Conta não encontrada.",
     "expenseNotFound": "Lançamento não encontrado.",
     "expensePaid": "Esse lançamento já entrou numa fatura paga.",
+    "invoiceChanged": "O valor da fatura mudou. Confira o novo total e tente novamente.",
     "emptyInvoice": "A fatura desse cartão está zerada."
   }
 }

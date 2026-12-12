@@ -46,7 +46,7 @@ export function PluggySettingsForm({ status }: { status: PluggyStatus }) {
   };
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={submit}>
+    <form id="meu-pluggy" className="flex scroll-mt-24 flex-col gap-4" onSubmit={submit}>
       <div
         className={`flex items-center gap-2.5 rounded-field px-3.5 py-3 text-[13.5px] ${status.configured ? "bg-pos-soft text-pos" : "bg-surface-2 text-muted"}`}
       >

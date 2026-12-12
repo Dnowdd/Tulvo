@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
 import { CategoriesModal } from "@/components/categorias/CategoriesModal";
 import { TransactionModal, type EditableEntry } from "@/components/extrato/TransactionModal";
+import { StatementImport } from "@/components/extrato/import/StatementImport";
 import { MerchantLogo } from "@/components/merchants/MerchantLogo";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -30,10 +30,6 @@ import type {
 import { btn, card, page, searchInput } from "@/lib/ui";
 import type { PluggyMode } from "@/lib/pluggy/config";
 
-const StatementImport = dynamic(() =>
-  import("@/components/extrato/import/StatementImport").then((module) => module.StatementImport),
-);
-
 type TypeFilter = "tudo" | "entradas" | "saidas";
 
 const actionButton =
@@ -54,7 +50,9 @@ interface ExtratoViewProps {
   includeCards: boolean;
   categories: CategoryOption[];
   accounts: (AccountOption & { balance: number })[];
-  openImport?: boolean;
+  initialPluggyAccountId?: string;
+  initialPluggyFrom?: string;
+  pluggyReviewLinkId?: string;
   cards?: CardOption[];
   cofrinhos?: CofrinhoOption[];
   filters: StatementFilters;
@@ -83,16 +81,31 @@ function editableEntry(entry: StatementEntryDTO): EditableEntry {
   };
 }
 
-export function ExtratoView({ openImport = false, ...props }: ExtratoViewProps) {
+export function ExtratoView({
+  initialPluggyAccountId,
+  initialPluggyFrom,
+  pluggyReviewLinkId,
+  ...props
+}: ExtratoViewProps) {
   const [catModalOpen, setCatModalOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(openImport);
-  const router = useRouter();
+  const [importOpen, setImportOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const searchParams = useSearchParams();
+  const reviewLinkId = searchParams.has("pluggyReview") ? pluggyReviewLinkId : undefined;
+  const linkedImport = searchParams.get("importar") === "1" || Boolean(reviewLinkId);
+  const linkedPluggy = Boolean(reviewLinkId) || (linkedImport && searchParams.get("source") === "pluggy");
   function closeImport() {
     setImportOpen(false);
-    if (openImport) {
+    if (linkedImport) {
       const url = new URL(window.location.href);
       url.searchParams.delete("importar");
-      router.replace(url.pathname + url.search, { scroll: false });
+      if (linkedPluggy) {
+        url.searchParams.delete("source");
+        url.searchParams.delete("pluggyAccount");
+        url.searchParams.delete("pluggyReview");
+        url.searchParams.delete("desde");
+      }
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     }
   }
   const snapshot = JSON.stringify(props);
@@ -103,12 +116,19 @@ export function ExtratoView({ openImport = false, ...props }: ExtratoViewProps) 
         {...props}
         onImport={() => setImportOpen(true)}
         onManageCategories={() => setCatModalOpen(true)}
+        mobileFiltersOpen={mobileFiltersOpen}
+        onToggleMobileFilters={() => setMobileFiltersOpen((open) => !open)}
       />
-      {importOpen && (
+      {(importOpen || linkedImport) && (
         <StatementImport
+          key={reviewLinkId ?? initialPluggyAccountId ?? "standalone"}
           accounts={props.accounts}
           categories={props.categories}
           initialAccountId={props.filters.accountId}
+          initialSource={linkedPluggy ? "pluggy" : undefined}
+          initialPluggyAccountId={linkedPluggy ? initialPluggyAccountId : undefined}
+          initialPluggyFrom={linkedPluggy ? initialPluggyFrom : undefined}
+          pluggyReviewLinkId={reviewLinkId}
           ai={props.ai}
           pluggy={props.pluggy}
           onClose={closeImport}
@@ -133,7 +153,14 @@ function StatementContent({
   ai,
   onManageCategories,
   onImport,
-}: ExtratoViewProps & { onManageCategories: () => void; onImport: () => void }) {
+  mobileFiltersOpen,
+  onToggleMobileFilters,
+}: ExtratoViewProps & {
+  onManageCategories: () => void;
+  onImport: () => void;
+  mobileFiltersOpen: boolean;
+  onToggleMobileFilters: () => void;
+}) {
   const t = useTranslations("extrato");
   const tc = useTranslations("common");
   const locale = useLocale();
@@ -256,6 +283,7 @@ function StatementContent({
     });
   if (includeCards)
     activeChips.push({ key: "cards", label: t("chips.cards"), onRemove: () => applyFilters({}, false) });
+  const secondaryFiltersCount = activeChips.filter((chip) => chip.key !== "search" && chip.key !== "type").length;
 
   const clearAll = () => {
     setQ("");
@@ -293,8 +321,8 @@ function StatementContent({
           </div>
 
           <div className="flex flex-col gap-2.5 border-b border-border px-4 py-3 sm:px-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex h-9 min-w-0 basis-full items-center gap-2.5 rounded-field border border-border bg-surface px-3 text-faint transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent-soft sm:max-w-96 sm:flex-1 sm:basis-auto">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2.5">
+              <div className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-field border border-border bg-surface px-3 text-faint transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent-soft sm:max-w-96">
                 <Icon name="search" size={16} />
                 <input
                   className={`${searchInput} min-w-0`}
@@ -313,13 +341,33 @@ function StatementContent({
                   </button>
                 )}
               </div>
-              <Segmented
-                value={(filters.type ?? "tudo") as TypeFilter}
-                options={typeOptions}
-                onChange={(value) => applyFilters({ type: value === "tudo" ? undefined : value })}
-              />
+              <button
+                type="button"
+                className={`${btn} !h-9 !px-2.5 !text-xs sm:hidden`}
+                aria-expanded={mobileFiltersOpen}
+                aria-controls="statement-secondary-filters"
+                onClick={onToggleMobileFilters}
+              >
+                <Icon name="filter" size={14} />
+                {t("filters.more")}
+                {secondaryFiltersCount > 0 && (
+                  <span className="grid size-5 place-items-center rounded-full bg-accent-soft text-[11px] text-accent-soft-text">
+                    {secondaryFiltersCount}
+                  </span>
+                )}
+              </button>
+              <div className="flex w-full sm:w-auto">
+                <Segmented
+                  value={(filters.type ?? "tudo") as TypeFilter}
+                  options={typeOptions}
+                  onChange={(value) => applyFilters({ type: value === "tudo" ? undefined : value })}
+                />
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <div
+              id="statement-secondary-filters"
+              className={`${mobileFiltersOpen ? "grid" : "hidden"} grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center`}
+            >
               <MonthPicker
                 id="statement-month"
                 ariaLabel={t("filters.period")}

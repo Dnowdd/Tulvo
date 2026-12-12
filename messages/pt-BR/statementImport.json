@@ -7,20 +7,17 @@
   },
   "steps": {
     "ariaLabel": "Etapas da importação",
-    "file": "Arquivo",
+    "source": "Origem",
     "entries": "Lançamentos",
     "balance": "Saldo"
   },
   "closeWindow": "Fechar janela",
   "discard": {
     "title": "Sair da importação?",
-    "description": "As escolhas feitas nesta revisão serão descartadas. Você poderá abrir o arquivo novamente.",
+    "description": "Ao sair, suas escolhas nesta revisão serão descartadas. Você pode iniciar a importação de novo a qualquer momento.",
+    "linkedDescription": "Ao sair, suas escolhas nesta revisão serão descartadas. Os lançamentos continuam disponíveis para revisão na conta vinculada.",
     "confirm": "Descartar e sair",
     "continue": "Continuar revisão"
-  },
-  "intro": {
-    "pluggy": "Escolha a conta do app e o período. Os lançamentos vêm do seu banco pelo Meu Pluggy, e você confere tudo antes de salvar.",
-    "file": "Escolha a conta e o arquivo que você baixou do banco. Você vai conferir os lançamentos antes de salvar."
   },
   "fields": {
     "saveToAccount": "Salvar na conta",
@@ -59,7 +56,7 @@
     "readFile": "Não foi possível ler este CSV.",
     "checkStructure": "Confira o separador e a linha do cabeçalho.",
     "chooseFileAndAccount": "Escolha o arquivo CSV e a conta do extrato.",
-    "preview": "Não foi possível preparar a prévia. Tente abrir o CSV novamente.",
+    "preview": "Não foi possível preparar a prévia. Tente novamente.",
     "transferAccount": "Escolha a outra conta da transferência na linha {line}.",
     "existingEntry": "Escolha um lançamento existente para a linha {line}.",
     "description": "Preencha a descrição na linha {line}.",
@@ -183,14 +180,20 @@
     "configure": "Configurar em Minha conta",
     "noEntries": "Nenhum lançamento confirmado nesse período.",
     "bankAccount": "Conta no banco",
-    "selectAccount": "Selecione a conta conectada",
     "loadingAccounts": "Carregando contas…",
     "from": "De",
     "to": "Até",
-    "fetching": "Buscando…",
+    "fetching": "Buscando lançamentos…",
     "fetch": "Buscar lançamentos",
-    "fetchAgain": "Buscar de novo",
-    "ready": "{count, plural, one {# lançamento pronto para conferir} other {# lançamentos prontos para conferir}}"
+    "ending": "Final {lastDigits}",
+    "period": "Período do extrato",
+    "lastDays": "Últimos {days} dias",
+    "customPeriod": "Personalizar datas",
+    "retry": "Tentar de novo",
+    "loadError": "Não foi possível carregar as contas. Tente novamente.",
+    "emptyAccounts": "Nenhuma conta bancária encontrada. Confira sua conexão com o Meu Pluggy.",
+    "loadingReview": "Carregando lançamentos para revisar…",
+    "noReviewEntries": "Não há mais lançamentos para revisar nesta conta."
   },
   "summary": {
     "balanceAria": "Saldo da conta",
@@ -207,7 +210,8 @@
       "recorded": "Já importados antes",
       "skip": "Deixar de fora"
     },
-    "linkNote": "Ao vincular, você associa a linha do arquivo ao lançamento que já está no extrato. O valor é contado uma vez."
+    "linkNote": "Ao vincular, você associa a linha do arquivo ao lançamento que já está no extrato. O valor é contado uma vez.",
+    "pendingTransfers": "{count, plural, one {Confirmar este lote resolve a transferência correspondente nas duas contas.} other {Confirmar este lote resolve # transferências correspondentes nas duas contas.}}"
   },
   "names": {
     "title": "Atualizar os nomes dos lançamentos encontrados?",
@@ -238,6 +242,7 @@
       "oppositeSameDate": "Mesmo valor com sinal oposto na mesma data",
       "oppositeDaysApart": "Mesmo valor com sinal oposto, com {days, plural, one {# dia} other {# dias}} de diferença",
       "onlyEntryForDateAmount": "Único lançamento com esse valor nessa data",
+      "shiftedDayBatch": "O lote inteiro tem os mesmos valores em um dia vizinho.",
       "anotherPossibleMatch": "Há outra correspondência possível"
     },
     "ai": {
@@ -256,8 +261,8 @@
       "recorded": "Já importados"
     },
     "help": {
-      "all": "Verde: já existe no seu extrato e não será duplicado. Amarelo: precisa da sua decisão antes de continuar.",
       "found": "Estas linhas já existem no seu extrato com o mesmo valor e data próxima. Elas serão vinculadas, sem duplicar o valor.",
+      "foundWithTransfers": "Estas linhas correspondem a lançamentos existentes ou a transferências pendentes em outra conta.",
       "review": "Estas linhas precisam da sua decisão: podem já existir no extrato, somar um lançamento seu ou ser transferências entre as suas contas.",
       "new": "Nenhum lançamento parecido foi encontrado. Estas linhas serão adicionadas como novas.",
       "recorded": "Estas linhas vieram de uma importação anterior. O valor já está registrado."
@@ -315,6 +320,8 @@
       "inOtherAccountAs": "Na outra conta como “{description}”",
       "partOf": "Parte de “{description}” ({amount})",
       "ownTransfer": "Pix para você mesmo · escolha a outra conta",
+      "pairedTransfer": "Encontrada em {account}. Ao confirmar, os dois lados serão registrados.",
+      "pairedTransferAvailable": "Transferência correspondente pendente em {account}.",
       "mayExist": "Pode já existir · confira",
       "toggleAria": "{action} · linha {line} · {decision}",
       "possibleTransfer": "Possível transferência"
@@ -348,7 +355,8 @@
       "destinationAccount": "Conta de destino",
       "chooseAccount": "Escolha uma conta",
       "counterpart": "Lançamento na outra conta",
-      "createCounterpart": "Criar lançamento na outra conta"
+      "createCounterpart": "Criar lançamento na outra conta",
+      "usePendingCounterpart": "Usar a transferência pendente correspondente"
     }
   }
 }

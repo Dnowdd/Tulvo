@@ -1,0 +1,10 @@
+{
+  "unavailable": "This connection is no longer available. Check your bank connections and try again.",
+  "reconnect": "Reconnect this bank in Meu Pluggy before syncing again.",
+  "busy": "A sync was just started. Try again in a moment.",
+  "failed": "Couldn't sync this connection. Try again in a moment.",
+  "tooManyRows": "There are too many transactions waiting for review. Review the current batch before syncing again.",
+  "nothingToReview": "There are no transactions waiting for review.",
+  "reviewChanged": "These transactions have changed. Reopen the review and try again.",
+  "invalidDecision": "Choose a valid action for each selected purchase."
+}

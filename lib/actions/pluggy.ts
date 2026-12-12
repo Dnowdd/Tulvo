@@ -3,14 +3,22 @@
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { decryptSecret, encryptSecret } from "@/lib/ai/crypto";
-import { todayIso } from "@/lib/dates";
-import { isDemoEmail } from "@/lib/demo-config";
-import { PluggyError, pluggyAccounts, pluggyApiKey, pluggyTransactions } from "@/lib/pluggy/client";
-import { PLUGGY_MAX_DAYS, PLUGGY_MAX_ITEMS, UUID_PATTERN, pluggyEnabled } from "@/lib/pluggy/config";
-import { pluggyStatementCsv } from "@/lib/pluggy/statement";
+import { isoDay } from "@/lib/dates";
+import { pluggyApiKey, pluggyTransactions } from "@/lib/pluggy/client";
+import { PLUGGY_MAX_DAYS, PLUGGY_MAX_ITEMS, UUID_PATTERN } from "@/lib/pluggy/config";
+import {
+  getPluggyConnection,
+  getPluggySources,
+  pluggyAccountLast4,
+  pluggyAccountName,
+  pluggyAllowedUser,
+  pluggyFailure,
+  pluggyOff,
+} from "@/lib/pluggy/connection";
+import { pluggyStatementCsv, pluggyToday } from "@/lib/pluggy/statement";
+import { signPluggyStatement } from "@/lib/pluggy/source-proof";
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/session";
-import { MAX_STATEMENT_ROWS } from "@/lib/statement-import-types";
+import { MAX_STATEMENT_BYTES, MAX_STATEMENT_ROWS } from "@/lib/statement-import-types";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -22,41 +30,13 @@ export interface PluggyAccountOption {
 }
 
 const DAY_MS = 86_400_000;
-async function off() {
-  const t = await getTranslations("pluggy.errors");
-  return { ok: false as const, error: t("off") };
-}
-
-async function failure(error: unknown, fallback: string) {
-  const t = await getTranslations("pluggy.errors.api");
-  return { ok: false as const, error: error instanceof PluggyError ? t(error.code) : fallback };
-}
-
-async function allowedUser() {
-  const user = await requireUser();
-  if (!pluggyEnabled() || isDemoEmail(user.email)) return null;
-  return user;
-}
-
-async function session(userId: string) {
-  const settings = await prisma.pluggySettings.findUnique({ where: { userId } });
-  if (!settings) return null;
-  const apiKey = await pluggyApiKey(settings.clientId, decryptSecret(settings.clientSecretEncrypted));
-  return { apiKey, itemIds: settings.itemIds };
-}
-
-async function bankAccounts(apiKey: string, itemIds: string[]) {
-  const lists = await Promise.all(itemIds.map((itemId) => pluggyAccounts(apiKey, itemId)));
-  return lists.flat().filter((account) => account.type === "BANK");
-}
-
 export async function savePluggySettings(input: {
   clientId: string;
   clientSecret?: string;
   itemIds: string;
 }): Promise<Result<{ accounts: number }>> {
-  const user = await allowedUser();
-  if (!user) return off();
+  const user = await pluggyAllowedUser();
+  if (!user) return pluggyOff();
   const t = await getTranslations("pluggy.errors");
   const clientId = input.clientId.trim();
   if (!UUID_PATTERN.test(clientId)) return { ok: false, error: t("invalidClientId") };
@@ -74,47 +54,63 @@ export async function savePluggySettings(input: {
 
   let accounts: number;
   try {
-    accounts = (await bankAccounts(await pluggyApiKey(clientId, secret), itemIds)).length;
+    accounts = (await getPluggySources({ apiKey: await pluggyApiKey(clientId, secret), itemIds })).length;
   } catch (error) {
-    return failure(error, t("validateFailed"));
+    return pluggyFailure(error, t("validateFailed"));
   }
 
   const data = { clientId, clientSecretEncrypted: encryptSecret(secret), itemIds };
-  await prisma.pluggySettings.upsert({
-    where: { userId: user.id },
-    create: { userId: user.id, ...data },
-    update: data,
-  });
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        const existing = await tx.pluggySettings.findUnique({ where: { userId: user.id } });
+        if (existing?.updatedAt.getTime() !== current?.updatedAt.getTime()) throw new Error();
+        await tx.pluggySettings.upsert({
+          where: { userId: user.id },
+          create: { userId: user.id, ...data },
+          update: data,
+        });
+        await tx.pluggyLink.deleteMany({
+          where:
+            existing?.clientId === clientId ? { userId: user.id, itemId: { notIn: itemIds } } : { userId: user.id },
+        });
+      },
+      { isolationLevel: "Serializable" },
+    );
+  } catch {
+    return { ok: false, error: t("validateFailed") };
+  }
   revalidatePath("/", "layout");
   return { ok: true, data: { accounts } };
 }
 
 export async function removePluggySettings(): Promise<Result<null>> {
-  const user = await requireUser();
+  const user = await pluggyAllowedUser();
+  if (!user) return pluggyOff();
   await prisma.pluggySettings.deleteMany({ where: { userId: user.id } });
   revalidatePath("/", "layout");
   return { ok: true, data: null };
 }
 
 export async function listPluggyAccounts(): Promise<Result<PluggyAccountOption[]>> {
-  const user = await allowedUser();
-  if (!user) return off();
+  const user = await pluggyAllowedUser();
+  if (!user) return pluggyOff();
   const t = await getTranslations("pluggy.errors");
   try {
-    const connection = await session(user.id);
+    const connection = await getPluggyConnection(user.id);
     if (!connection) return { ok: false, error: t("configure") };
-    const accounts = await bankAccounts(connection.apiKey, connection.itemIds);
+    const accounts = (await getPluggySources(connection)).filter((account) => account.type === "BANK");
     return {
       ok: true,
       data: accounts.map((account) => ({
         id: account.id,
-        name: account.marketingName || account.name,
-        number: account.number,
+        name: pluggyAccountName(account),
+        number: pluggyAccountLast4(account) ?? "",
         balance: account.balance,
       })),
     };
   } catch (error) {
-    return failure(error, t("loadAccounts"));
+    return pluggyFailure(error, t("loadAccounts"));
   }
 }
 
@@ -122,32 +118,43 @@ export async function fetchPluggyStatement(input: {
   accountId: string;
   from: string;
   to: string;
-}): Promise<Result<{ csv: string; count: number }>> {
-  const user = await allowedUser();
-  if (!user) return off();
+}): Promise<Result<{ csv: string; count: number; sourceProof: string }>> {
+  const user = await pluggyAllowedUser();
+  if (!user) return pluggyOff();
   const t = await getTranslations("pluggy.errors");
   const day = /^\d{4}-\d{2}-\d{2}$/;
-  if (!UUID_PATTERN.test(input.accountId)) return { ok: false, error: t("pickAccount") };
-  if (!day.test(input.from) || !day.test(input.to) || input.from > input.to || input.to > todayIso()) {
+  if (!input || !UUID_PATTERN.test(input.accountId)) return { ok: false, error: t("pickAccount") };
+  const from = new Date(`${input.from}T00:00:00.000Z`);
+  const to = new Date(`${input.to}T00:00:00.000Z`);
+  if (
+    !day.test(input.from) ||
+    !day.test(input.to) ||
+    Number.isNaN(from.getTime()) ||
+    Number.isNaN(to.getTime()) ||
+    isoDay(from) !== input.from ||
+    isoDay(to) !== input.to ||
+    input.from > input.to ||
+    input.to > pluggyToday()
+  ) {
     return { ok: false, error: t("checkPeriod") };
   }
-  if ((Date.parse(input.to) - Date.parse(input.from)) / DAY_MS > PLUGGY_MAX_DAYS) {
+  if ((to.getTime() - from.getTime()) / DAY_MS > PLUGGY_MAX_DAYS) {
     return { ok: false, error: t("periodTooLong") };
   }
   try {
-    const connection = await session(user.id);
+    const connection = await getPluggyConnection(user.id);
     if (!connection) return { ok: false, error: t("configure") };
-    const accounts = await bankAccounts(connection.apiKey, connection.itemIds);
+    const accounts = (await getPluggySources(connection)).filter((account) => account.type === "BANK");
     if (!accounts.some((account) => account.id === input.accountId)) {
       return { ok: false, error: t("notYours") };
     }
     const transactions = await pluggyTransactions(connection.apiKey, input.accountId, input.from, input.to);
     const statement = pluggyStatementCsv(transactions);
-    if (statement.count > MAX_STATEMENT_ROWS) {
+    if (statement.count > MAX_STATEMENT_ROWS || Buffer.byteLength(statement.csv) > MAX_STATEMENT_BYTES) {
       return { ok: false, error: t("tooManyRows") };
     }
-    return { ok: true, data: statement };
+    return { ok: true, data: { ...statement, sourceProof: signPluggyStatement(user.id, statement.csv) } };
   } catch (error) {
-    return failure(error, t("fetchFailed"));
+    return pluggyFailure(error, t("fetchFailed"));
   }
 }

@@ -41,12 +41,27 @@ export interface ReviewChoice {
 export type ReviewFilter = "all" | "found" | "review" | "new" | "recorded";
 type ReviewGroup = Exclude<ReviewFilter, "all">;
 
+export function hasSelectedPendingTransfer(row: ImportPreviewRow, choice: ReviewChoice) {
+  return (
+    !row.existingId &&
+    (choice.action === "import" || choice.action === "match") &&
+    choice.transfer &&
+    Boolean(row.pendingTransferAccountId && row.pendingTransferExternalId) &&
+    choice.transferAccountId === row.pendingTransferAccountId &&
+    !choice.counterpartTransactionId
+  );
+}
+
 function reviewGroups(rows: ImportPreviewRow[]) {
   const initial = initialChoices(rows);
   const groups = new Map<number, ReviewGroup>();
   for (const row of rows) {
     if (row.existingId) groups.set(row.line, "recorded");
-    else if (initial[row.line].action === "match" || (row.ownTransfer && initial[row.line].reviewed))
+    else if (
+      initial[row.line].action === "match" ||
+      hasSelectedPendingTransfer(row, initial[row.line]) ||
+      (row.ownTransfer && initial[row.line].reviewed)
+    )
       groups.set(row.line, "found");
     else if (row.ownTransfer) groups.set(row.line, "review");
     else groups.set(row.line, row.candidates.length || row.split ? "review" : "new");
@@ -90,19 +105,23 @@ export function initialChoices(rows: ImportPreviewRow[]) {
     const action = entry.existingId ? "skip" : canMatch ? "match" : first || entry.split ? "skip" : "import";
     const transactionId = action === "match" ? first.id : undefined;
     if (transactionId) claimed.add(transactionId);
-    const ownCounterpart = entry.ownTransfer && action === "import" ? entry.transferCandidates[0] : undefined;
+    const pairedAccount =
+      entry.pendingTransferExternalId && (action === "import" || (action === "match" && !first.isTransfer))
+        ? entry.pendingTransferAccountId
+        : undefined;
+    const ownTransfer = entry.ownTransfer && action === "import";
+    const ownCounterpart = ownTransfer && !pairedAccount ? entry.transferCandidates[0] : undefined;
     choices[entry.line] = {
       action,
       transactionId,
       description: statementDescription(entry),
       categoryId: entry.suggestedCategoryId ?? "",
-      transfer: entry.ownTransfer && action === "import",
-      transferAccountId: ownCounterpart?.accountId,
+      transfer: Boolean(pairedAccount) || ownTransfer,
+      transferAccountId: pairedAccount ?? ownCounterpart?.accountId,
       counterpartTransactionId: ownCounterpart?.id,
       divide: true,
       reviewed:
-        Boolean(entry.existingId) ||
-        (entry.ownTransfer && action === "import" ? Boolean(ownCounterpart) : action !== "skip"),
+        Boolean(entry.existingId || pairedAccount) || (ownTransfer ? Boolean(ownCounterpart) : action !== "skip"),
     };
   }
   return choices;
@@ -238,13 +257,6 @@ export function ReviewRows({
     { id: "new" as const, label: t("filters.new"), count: counts.new },
     { id: "recorded" as const, label: t("filters.recorded"), count: counts.recorded },
   ].filter(({ id, count }) => id === "all" || id === filter || count > 0);
-  const filterHelp: Record<ReviewFilter, string> = {
-    all: t("help.all"),
-    found: t("help.found"),
-    review: t("help.review"),
-    new: t("help.new"),
-    recorded: t("help.recorded"),
-  };
   const claimed = new Map<string, number>();
   for (const row of rows) {
     const choice = choices[row.line];
@@ -317,20 +329,24 @@ export function ReviewRows({
             key={id}
             type="button"
             aria-pressed={filter === id}
-            className={`flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent ${filter === id ? "border-accent bg-accent text-accent-text" : "border-border bg-surface text-muted hover:bg-surface-hover hover:text-text"}`}
+            className={`flex min-h-10 cursor-pointer items-center gap-1.5 rounded-field border px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent ${filter === id ? "border-accent/40 bg-accent-soft text-accent-soft-text" : "border-border bg-surface text-muted hover:bg-surface-hover hover:text-text"}`}
             onClick={() => {
               onFilter(id);
               setPage(1);
               setExpandedLine(null);
             }}
           >
-            {label} <span className="tabular-nums">({count})</span>
+            {label} <span className="font-bold tabular-nums">{count}</span>
           </button>
         ))}
       </div>
-      <p className="mb-3 text-sm leading-relaxed text-muted" aria-live="polite">
-        {filterHelp[filter]}
-      </p>
+      {filter !== "all" && (
+        <p className="mb-3 text-sm leading-relaxed text-muted" aria-live="polite">
+          {filter === "found" && visibleRows.some((row) => hasSelectedPendingTransfer(row, choices[row.line]))
+            ? t("help.foundWithTransfers")
+            : t(`help.${filter}`)}
+        </p>
+      )}
       {visibleRows.length ? (
         <div className="overflow-hidden rounded-field border border-border bg-surface">
           <table role="table" className="w-full table-fixed border-collapse text-left text-text @max-2xl:block">
@@ -426,7 +442,12 @@ function decisionLabel(
 
 function rowTint(row: ImportPreviewRow, choice: ReviewChoice) {
   if (row.existingId) return "bg-pos-soft/60 shadow-[inset_4px_0_0_var(--pos)]";
-  if (choice.action === "match" || choice.action === "split" || (choice.transfer && choice.counterpartTransactionId))
+  if (
+    choice.action === "match" ||
+    choice.action === "split" ||
+    (choice.transfer && choice.counterpartTransactionId) ||
+    hasSelectedPendingTransfer(row, choice)
+  )
     return "bg-pos-soft shadow-[inset_4px_0_0_var(--pos)]";
   if (!choice.reviewed) return "bg-warn-soft shadow-[inset_4px_0_0_var(--warn)]";
   if (choice.action === "skip") return "bg-surface opacity-70";
@@ -467,6 +488,8 @@ function ReviewRow({
   const tint = rowTint(row, choice);
   const decision = decisionLabel(row, choice, t);
   const reset = { transfer: false, transferAccountId: undefined, counterpartTransactionId: undefined };
+  const pairedAccount = accounts.find(({ id }) => id === row.pendingTransferAccountId);
+  const pairedTransfer = pairedAccount ? { ...reset, transfer: true, transferAccountId: pairedAccount.id } : reset;
   const split = row.split;
   const options: { value: string; title: string; detail?: string; next: Partial<ReviewChoice> }[] = [
     ...(split
@@ -490,13 +513,18 @@ function ReviewRow({
       value: "match:" + item.id,
       title: t("options.matchTitle", { label: candidateLabel(item, locale) }),
       detail: `${t("confidence", { score: item.confidence })} · ${item.reasons.map((reason) => reasonLabel(reason, t)).join(" · ")}`,
-      next: { action: "match" as const, transactionId: item.id, reviewed: true, ...reset },
+      next: {
+        action: "match" as const,
+        transactionId: item.id,
+        reviewed: true,
+        ...(item.isTransfer ? reset : pairedTransfer),
+      },
     })),
     {
       value: "import",
       title: t("options.importTitle"),
       detail: availableCandidates.length ? t("options.importDetail") : undefined,
-      next: { action: "import", transactionId: undefined, reviewed: true, ...reset },
+      next: { action: "import", transactionId: undefined, reviewed: true, ...pairedTransfer },
     },
     {
       value: "skip",
@@ -529,6 +557,13 @@ function ReviewRow({
               {t("row.inOtherAccountAs", {
                 description:
                   row.transferCandidates.find(({ id }) => id === choice.counterpartTransactionId)?.description ?? "",
+              })}
+            </span>
+          )}
+          {pairedAccount && !row.existingId && (
+            <span className="mb-1 block text-sm font-medium wrap-anywhere text-accent-soft-text">
+              {t(hasSelectedPendingTransfer(row, choice) ? "row.pairedTransfer" : "row.pairedTransferAvailable", {
+                account: pairedAccount.name,
               })}
             </span>
           )}
@@ -740,6 +775,7 @@ function TransferFields({
     ({ id, accountId }) => accountId === choice.transferAccountId && !unavailable(id),
   );
   const direction = row.amountCents > 0 ? t("transfer.income") : t("transfer.expense");
+  const pairedAccount = accounts.find(({ id }) => id === row.pendingTransferAccountId);
   return (
     <>
       <ImportField label={t("transfer.type")}>
@@ -753,9 +789,9 @@ function TransferFields({
           onValueChange={(value) =>
             onChange({
               transfer: value === "transfer",
-              transferAccountId: undefined,
+              transferAccountId: value === "transfer" ? pairedAccount?.id : undefined,
               counterpartTransactionId: undefined,
-              reviewed: value !== "transfer",
+              reviewed: value !== "transfer" || Boolean(pairedAccount),
             })
           }
         />
@@ -771,9 +807,10 @@ function TransferFields({
               onValueChange={(value) =>
                 onChange({
                   transferAccountId: value,
-                  counterpartTransactionId: row.transferCandidates.find(
-                    (item) => item.accountId === value && !unavailable(item.id),
-                  )?.id,
+                  counterpartTransactionId:
+                    value === pairedAccount?.id
+                      ? undefined
+                      : row.transferCandidates.find((item) => item.accountId === value && !unavailable(item.id))?.id,
                   reviewed: Boolean(value),
                 })
               }
@@ -785,7 +822,13 @@ function TransferFields({
                 value={choice.counterpartTransactionId ?? ""}
                 disabled={disabled}
                 options={[
-                  { value: "", label: t("transfer.createCounterpart") },
+                  {
+                    value: "",
+                    label:
+                      choice.transferAccountId === pairedAccount?.id
+                        ? t("transfer.usePendingCounterpart")
+                        : t("transfer.createCounterpart"),
+                  },
                   ...counterpartOptions.map((item) => ({
                     value: item.id,
                     label: `${candidateLabel(item, locale)} · ${item.confidence}/100`,

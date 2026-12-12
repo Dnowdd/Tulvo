@@ -77,7 +77,13 @@ export async function updateCreditCard(id: string, input: CreditCardInput) {
 
 export async function archiveCreditCard(id: string) {
   const user = await requireUser();
-  await prisma.creditCard.update({ where: { id, userId: user.id }, data: { archivedAt: new Date() } });
+  await prisma.$transaction(
+    [
+      prisma.creditCard.update({ where: { id, userId: user.id }, data: { archivedAt: new Date() } }),
+      prisma.pluggyLink.deleteMany({ where: { creditCardId: id, userId: user.id } }),
+    ],
+    { isolationLevel: "Serializable" },
+  );
   revalidatePath("/", "layout");
 }
 
@@ -121,51 +127,60 @@ export async function deleteCardExpense(id: string) {
   const expense = await prisma.cardExpense.findFirst({ where: { id, userId: user.id } });
   if (!expense) throw new Error(t("expenseNotFound"));
   if (expense.paidAt) throw new Error(t("expensePaid"));
-  await prisma.cardExpense.delete({ where: { id } });
+  const deleted = await prisma.cardExpense.deleteMany({ where: { id, userId: user.id, paidAt: null } });
+  if (!deleted.count) throw new Error(t("expensePaid"));
   revalidatePath("/", "layout");
 }
 
-export async function payInvoice(cardId: string, accountId: string, date: string) {
+class InvoicePaymentError extends Error {}
+
+export async function payInvoice(cardId: string, accountId: string, date: string, expectedAmount: number) {
   const user = await requireUser();
   const t = await getTranslations("cards.errors");
   const paymentDate = parseDay(date);
 
-  await prisma.$transaction(async (tx) => {
-    const card = await tx.creditCard.findFirst({
-      where: { id: cardId, userId: user.id, archivedAt: null },
-      select: { id: true, name: true },
-    });
-    if (!card) throw new Error(t("cardNotFound"));
+  try {
+    await prisma.$transaction(async (tx) => {
+      const card = await tx.creditCard.findFirst({
+        where: { id: cardId, userId: user.id, archivedAt: null },
+        select: { id: true, name: true },
+      });
+      if (!card) throw new InvoicePaymentError(t("cardNotFound"));
 
-    const account = await tx.bankAccount.findFirst({
-      where: { id: accountId, userId: user.id, archivedAt: null },
-      select: { id: true },
-    });
-    if (!account) throw new Error(t("accountNotFound"));
+      const account = await tx.bankAccount.findFirst({
+        where: { id: accountId, userId: user.id, archivedAt: null },
+        select: { id: true },
+      });
+      if (!account) throw new InvoicePaymentError(t("accountNotFound"));
 
-    const open = await tx.cardExpense.aggregate({
-      where: { cardId: card.id, paidAt: null },
-      _sum: { amount: true },
+      const paid = await tx.cardExpense.updateManyAndReturn({
+        where: { cardId: card.id, userId: user.id, paidAt: null },
+        data: { paidAt: new Date() },
+        select: { amount: true },
+      });
+      const totalCents = paid.reduce((sum, expense) => sum + Math.round(expense.amount.toNumber() * 100), 0);
+      if (totalCents <= 0) throw new InvoicePaymentError(t("emptyInvoice"));
+      if (!Number.isFinite(expectedAmount) || totalCents !== Math.round(expectedAmount * 100)) {
+        throw new InvoicePaymentError(t("invoiceChanged"));
+      }
+      const total = totalCents / 100;
+      await tx.transaction.create({
+        data: {
+          userId: user.id,
+          accountId: account.id,
+          description: `Pagamento fatura ${card.name}`,
+          amount: -total,
+          date: paymentDate,
+          kind: "SAIDA",
+        },
+      });
+      await tx.bankAccount.update({ where: { id: account.id }, data: { balance: { decrement: total } } });
     });
-    const total = open._sum.amount?.toNumber() ?? 0;
-    if (total <= 0) throw new Error(t("emptyInvoice"));
-
-    await tx.cardExpense.updateMany({
-      where: { cardId: card.id, paidAt: null },
-      data: { paidAt: new Date() },
-    });
-    await tx.transaction.create({
-      data: {
-        userId: user.id,
-        accountId: account.id,
-        description: `Pagamento fatura ${card.name}`,
-        amount: -total,
-        date: paymentDate,
-        kind: "SAIDA",
-      },
-    });
-    await tx.bankAccount.update({ where: { id: account.id }, data: { balance: { decrement: total } } });
-  });
+  } catch (error) {
+    if (error instanceof InvoicePaymentError) return { ok: false as const, error: error.message };
+    throw error;
+  }
 
   revalidatePath("/", "layout");
+  return { ok: true as const };
 }

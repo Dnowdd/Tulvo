@@ -94,6 +94,7 @@
     "accountNotFound": "Account not found.",
     "expenseNotFound": "Entry not found.",
     "expensePaid": "This entry is already part of a paid bill.",
+    "invoiceChanged": "The invoice total changed. Check the new total and try again.",
     "emptyInvoice": "This card's bill is at zero."
   }
 }

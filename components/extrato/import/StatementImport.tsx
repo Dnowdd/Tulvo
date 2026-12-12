@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { ImportComplete, ImportNameOptions, ImportSummary, summarizeImport } from "./ImportSummary";
 import { commitStatementImport, previewStatementImport } from "@/lib/actions/statement-import";
+import { fetchPluggyStatement } from "@/lib/actions/pluggy";
+import { loadPluggyBankReview } from "@/lib/actions/pluggy-sync";
 import { CsvError, inspectStatementCsv, type CsvInspection, type CsvOptions } from "@/lib/statement-csv";
 import {
   MAX_STATEMENT_BYTES,
@@ -17,9 +19,10 @@ import {
 import { btn, btnAccent, iconBtn } from "@/lib/ui";
 import { ImportError, ImportField, ImportFile, ImportSelect } from "./ImportFields";
 import { ImportMapping } from "./ImportMapping";
-import { PluggySource } from "./PluggySource";
+import { PluggySetup, PluggySource } from "./PluggySource";
 import type { PluggyMode } from "@/lib/pluggy/config";
 import {
+  hasSelectedPendingTransfer,
   initialChoices,
   pendingReviews,
   ReviewRows,
@@ -35,22 +38,50 @@ interface Props {
   accounts: ImportAccount[];
   categories: ImportCategory[];
   initialAccountId?: string;
+  initialSource?: "pluggy";
+  initialPluggyAccountId?: string;
+  initialPluggyFrom?: string;
+  pluggyReviewLinkId?: string;
   ai?: boolean;
   pluggy?: PluggyMode;
   onClose: () => void;
+  getReturnFocus?: () => HTMLElement | null;
+  doneLabel?: string;
 }
 
-type SelectedFile = { file: File; bytes: Uint8Array; inspection: CsvInspection };
+type SelectedFile = { file: File; bytes: Uint8Array; inspection: CsvInspection; pluggySourceProof?: string };
 
 const unknownHeader: CsvInspection = { delimiter: ",", headerRow: 1, headers: [], mapping: {}, profile: "custom" };
+
+function statementForm(selected: SelectedFile, accountId: string, options: CsvOptions, pluggyReviewLinkId?: string) {
+  const data = new FormData();
+  data.set("file", selected.file);
+  data.set("accountId", accountId);
+  data.set("options", JSON.stringify(options));
+  if (pluggyReviewLinkId) data.set("pluggyReviewLinkId", pluggyReviewLinkId);
+  if (selected.pluggySourceProof) data.set("pluggySourceProof", selected.pluggySourceProof);
+  return data;
+}
+
+async function pluggyFile(csv: string, pluggySourceProof?: string): Promise<SelectedFile> {
+  const file = new File([csv], "meu-pluggy.csv", { type: "text/csv" });
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return { file, bytes, inspection: inspectStatementCsv(bytes), pluggySourceProof };
+}
 
 export function StatementImport({
   accounts,
   categories,
   initialAccountId,
+  initialSource,
+  initialPluggyAccountId,
+  initialPluggyFrom,
+  pluggyReviewLinkId,
   ai = false,
   pluggy = "off",
   onClose,
+  getReturnFocus,
+  doneLabel,
 }: Props) {
   const t = useTranslations("statementImport");
   const tc = useTranslations("common");
@@ -60,9 +91,14 @@ export function StatementImport({
   const [editingFile, setEditingFile] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [discard, setDiscard] = useState(false);
-  const [accountId, setAccountId] = useState(initialAccountId ?? (accounts.length === 1 ? accounts[0].id : ""));
+  const [accountId, setAccountId] = useState(
+    () => accounts.find(({ id }) => id === initialAccountId)?.id ?? (accounts.length === 1 ? accounts[0].id : ""),
+  );
   const [selected, setSelected] = useState<SelectedFile | null>(null);
-  const [source, setSource] = useState<"file" | "pluggy">(pluggy === "ready" ? "pluggy" : "file");
+  const [source, setSource] = useState<"file" | "pluggy">(
+    pluggyReviewLinkId || (pluggy !== "off" && (initialSource === "pluggy" || pluggy === "ready")) ? "pluggy" : "file",
+  );
+  const [pluggyAccountId, setPluggyAccountId] = useState("");
   const [options, setOptions] = useState<CsvOptions>({});
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [choices, setChoices] = useState<Record<number, ReviewChoice>>({});
@@ -72,6 +108,7 @@ export function StatementImport({
   const [result, setResult] = useState<ImportResult | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reviewAttempt, setReviewAttempt] = useState(0);
   const account = accounts.find(({ id }) => id === accountId);
 
   function csvProblem(problem: unknown, fallback: string) {
@@ -81,8 +118,13 @@ export function StatementImport({
   const step = result ? 3 : summaryOpen ? 2 : preview && !editingFile ? 1 : 0;
   const totals = preview ? summarizeImport(preview, choices) : null;
   const canRename = Boolean(totals?.nameChanges.size);
-  const canSave = totals && (totals.imported + totals.matched > 0 || (canRename && renameMatched));
+  const canSave =
+    totals && (Boolean(pluggyReviewLinkId) || totals.imported + totals.matched > 0 || (canRename && renameMatched));
   const unreviewed = preview ? pendingReviews(preview.rows, choices).length : 0;
+  const pendingTransfers =
+    summaryOpen && preview
+      ? preview.rows.filter((row) => hasSelectedPendingTransfer(row, choices[row.line])).length
+      : 0;
 
   function changeChoice(line: number, change: Partial<ReviewChoice>) {
     setError(null);
@@ -122,19 +164,27 @@ export function StatementImport({
     setSummaryOpen(true);
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
-    element?.showModal();
     const overflow = document.body.style.overflow;
+    const gutter = document.documentElement.style.scrollbarGutter;
+    if (window.innerWidth > document.documentElement.clientWidth) {
+      document.documentElement.style.scrollbarGutter = "stable";
+    }
     document.body.style.overflow = "hidden";
+    element?.showModal();
     return () => {
       element?.close();
       document.body.style.overflow = overflow;
+      document.documentElement.style.scrollbarGutter = gutter;
       requestAnimationFrame(() => {
-        if (!element?.isConnected) document.querySelector<HTMLButtonElement>("[data-import-trigger]")?.focus();
+        if (!element?.isConnected) {
+          const target = getReturnFocus?.() ?? document.querySelector<HTMLButtonElement>("[data-import-trigger]");
+          target?.focus({ preventScroll: true });
+        }
       });
     };
-  }, []);
+  }, [getReturnFocus]);
 
   useEffect(() => {
     body.current?.scrollTo(0, 0);
@@ -146,6 +196,50 @@ export function StatementImport({
     if (preview && !result) setDiscard(true);
     else onClose();
   }
+
+  const showPreview = useCallback((data: ImportPreview) => {
+    setRenameMatched(false);
+    setKeepPreviousName(false);
+    setChoices(initialChoices(data.rows));
+    setReviewFilter("all");
+    setEditingFile(false);
+    setPreview(data);
+  }, []);
+
+  useEffect(() => {
+    if (!pluggyReviewLinkId) return;
+    let active = true;
+    const load = async () => {
+      try {
+        const response = await loadPluggyBankReview(pluggyReviewLinkId);
+        if (!active) return;
+        if (!response.ok) {
+          setError(response.error);
+          return;
+        }
+        if (!response.data.count) {
+          setError(t("pluggy.noReviewEntries"));
+          return;
+        }
+        const file = await pluggyFile(response.data.csv);
+        const next = await previewStatementImport(statementForm(file, response.data.accountId, {}, pluggyReviewLinkId));
+        if (!active) return;
+        if (!next.ok) {
+          setError(next.error);
+          return;
+        }
+        setSelected(file);
+        setAccountId(response.data.accountId);
+        showPreview(next.data);
+      } catch {
+        if (active) setError(t("errors.preview"));
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [pluggyReviewLinkId, reviewAttempt, showPreview, t]);
 
   async function pickFile(file: File) {
     setError(null);
@@ -193,34 +287,43 @@ export function StatementImport({
 
   function submission() {
     if (!selected || !account) throw new Error(t("errors.chooseFileAndAccount"));
-    const data = new FormData();
-    data.set("file", selected.file);
-    data.set("accountId", account.id);
-    data.set("options", JSON.stringify(options));
-    return data;
+    return statementForm(selected, account.id, options, pluggyReviewLinkId);
   }
 
   async function buildPreview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || !account) return;
     if (preview) {
       setEditingFile(false);
       return;
     }
+    const inputs = new FormData(event.currentTarget);
     setPending(true);
     setError(null);
     try {
-      const response = await previewStatementImport(submission());
+      let data: FormData;
+      if (source === "pluggy") {
+        const fetched = await fetchPluggyStatement({
+          accountId: pluggyAccountId,
+          from: String(inputs.get("pluggy-from") ?? ""),
+          to: String(inputs.get("pluggy-to") ?? ""),
+        });
+        if (!fetched.ok || !fetched.data.count) {
+          setError(fetched.ok ? t("pluggy.noEntries") : fetched.error);
+          return;
+        }
+        const file = await pluggyFile(fetched.data.csv, fetched.data.sourceProof);
+        setSelected(file);
+        data = statementForm(file, account.id, {});
+      } else {
+        data = submission();
+      }
+      const response = await previewStatementImport(data);
       if (!response.ok) {
         setError(response.error);
         return;
       }
-      setRenameMatched(false);
-      setKeepPreviousName(false);
-      setChoices(initialChoices(response.data.rows));
-      setReviewFilter("all");
-      setEditingFile(false);
-      setPreview(response.data);
+      showPreview(response.data);
     } catch {
       setError(t("errors.preview"));
     } finally {
@@ -259,6 +362,7 @@ export function StatementImport({
         categoryId: choice.action === "import" && !choice.transfer ? choice.categoryId || undefined : undefined,
         transferAccountId: choice.transfer ? choice.transferAccountId : undefined,
         counterpartTransactionId: choice.transfer ? choice.counterpartTransactionId : undefined,
+        confirmPendingTransfer: hasSelectedPendingTransfer(row, choice) ? row.pendingTransferExternalId : undefined,
       });
     }
     if (!canSave) return;
@@ -292,10 +396,13 @@ export function StatementImport({
   }
 
   const titles = [t("titles.file"), t("titles.review"), t("titles.balance"), t("titles.done")];
-  const steps = [t("steps.file"), t("steps.entries"), t("steps.balance")];
+  const steps = [t("steps.source"), t("steps.entries"), t("steps.balance")];
   const wide = step === 1 && !discard;
   const action = btnAccent + buttonState + " min-h-11 justify-center !text-[15px]";
   const secondary = btn + buttonState + " min-h-11 justify-center !text-[15px]";
+  const showSourceForm = !pluggyReviewLinkId && accounts.length > 0;
+  const canPreview =
+    source === "pluggy" ? pluggy === "ready" && !!pluggyAccountId : !!selected?.inspection.headers.length;
 
   return (
     <dialog
@@ -306,7 +413,7 @@ export function StatementImport({
         if (discard) setDiscard(false);
         else requestClose();
       }}
-      className={`fixed inset-0 m-auto w-full max-w-full overflow-hidden border-border bg-surface text-text shadow-popover backdrop:bg-black/50 backdrop:backdrop-blur-[2px] max-sm:h-dvh max-sm:max-h-dvh sm:max-h-[92dvh] sm:rounded-card sm:border ${wide ? "sm:w-[min(76rem,96vw)]" : step === 2 && !discard ? "sm:w-[min(50rem,94vw)]" : "sm:w-[min(38rem,94vw)]"}`}
+      className={`fixed inset-0 m-auto w-full max-w-full overflow-hidden border-border bg-surface text-text shadow-popover backdrop:bg-black/45 max-sm:max-h-dvh sm:max-h-[92dvh] sm:rounded-card sm:border ${step === 0 && !discard ? "max-sm:top-auto max-sm:rounded-t-card" : "max-sm:h-dvh"} ${wide ? "sm:w-[min(76rem,96vw)]" : step === 2 && !discard ? "sm:w-[min(50rem,94vw)]" : "sm:w-[min(38rem,94vw)]"}`}
     >
       <div className="flex max-h-dvh min-w-0 flex-col max-sm:h-full sm:max-h-[92dvh]">
         <header className="shrink-0 border-b border-border px-4 py-4 sm:px-7 sm:py-5">
@@ -323,7 +430,7 @@ export function StatementImport({
               tabIndex={-1}
               className="min-w-0 flex-1 text-[22px] leading-tight font-bold tracking-tight outline-none sm:text-2xl"
             >
-              {discard ? t("discard.title") : titles[step]}
+              {discard ? t("discard.title") : titles[pluggyReviewLinkId && step === 0 ? 1 : step]}
             </h2>
             <button
               type="button"
@@ -335,7 +442,7 @@ export function StatementImport({
               <Icon name="close" />
             </button>
           </div>
-          {!discard && !result && accounts.length > 0 && (
+          {!discard && !result && accounts.length > 0 && (!pluggyReviewLinkId || step > 0) && (
             <ol aria-label={t("steps.ariaLabel")} className="mt-4 flex flex-wrap items-center gap-2 sm:gap-3">
               {steps.map((label, i) => (
                 <li
@@ -359,13 +466,18 @@ export function StatementImport({
         </header>
         <div ref={body} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7 sm:py-6">
           {discard ? (
-            <p>{t("discard.description")}</p>
+            <p>{t(pluggyReviewLinkId ? "discard.linkedDescription" : "discard.description")}</p>
           ) : result && account ? (
             <ImportComplete result={result} account={account} />
           ) : preview && account && !editingFile ? (
             summaryOpen ? (
               <>
                 <ImportSummary account={account} accounts={accounts} preview={preview} choices={choices} />
+                {pendingTransfers > 0 && (
+                  <p className="mt-4 rounded-field border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-accent-soft-text">
+                    {t("summary.pendingTransfers", { count: pendingTransfers })}
+                  </p>
+                )}
                 {totals && (
                   <ImportNameOptions
                     changes={totals.nameChanges}
@@ -398,60 +510,93 @@ export function StatementImport({
                 />
               </div>
             )
-          ) : accounts.length ? (
-            <form id="statement-file" onSubmit={buildPreview} className="grid gap-5">
-              <p className="text-base leading-relaxed text-muted">
-                {source === "pluggy" ? t("intro.pluggy") : t("intro.file")}
-              </p>
-              <ImportField label={source === "pluggy" ? t("fields.saveToAccount") : t("fields.statementAccount")}>
-                <ImportSelect
-                  value={accountId}
-                  onValueChange={(value) => {
-                    setAccountId(value);
-                    setPreview(null);
-                  }}
-                  required
-                  disabled={pending}
-                  placeholder={t("fields.selectAccount")}
-                  options={accounts.map(({ id, name, bank }) => ({ value: id, label: `${name} · ${bank}` }))}
-                />
-              </ImportField>
-              {pluggy !== "off" && (
-                <div
-                  role="tablist"
-                  aria-label={t("source.ariaLabel")}
-                  className="grid grid-cols-2 gap-1 rounded-field border border-border bg-surface-2 p-1"
-                >
-                  {(["pluggy", "file"] as const).map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      role="tab"
-                      aria-selected={source === item}
-                      disabled={pending}
-                      className={`h-9.5 cursor-pointer rounded-[calc(var(--radius-sm)-4px)] text-[13.5px] font-semibold transition ${
-                        source === item
-                          ? "bg-surface text-text shadow-card"
-                          : "bg-transparent text-muted hover:text-text"
-                      }`}
-                      onClick={() => {
-                        setSource(item);
-                        setSelected(null);
-                        setPreview(null);
-                        setOptions({});
-                        setError(null);
-                      }}
-                    >
-                      {item === "pluggy" ? t("source.pluggy") : t("source.file")}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {source === "pluggy" && pluggy !== "off" ? (
-                <PluggySource ready={pluggy === "ready"} disabled={pending} onFetched={pickFile} />
+          ) : pluggyReviewLinkId ? (
+            <div className="grid justify-items-start gap-3">
+              {error ? (
+                <>
+                  <ImportError>{error}</ImportError>
+                  <button
+                    type="button"
+                    className={secondary}
+                    onClick={() => {
+                      setError(null);
+                      setReviewAttempt((value) => value + 1);
+                    }}
+                  >
+                    {t("pluggy.retry")}
+                  </button>
+                </>
               ) : (
-                <ImportFile file={selected?.file ?? null} onPick={pickFile} disabled={pending} />
+                <p role="status" className="text-sm text-muted">
+                  {t("pluggy.loadingReview")}
+                </p>
               )}
+            </div>
+          ) : showSourceForm ? (
+            <form id="statement-file" onSubmit={buildPreview} className="grid gap-5">
+              {pluggy !== "off" && (
+                <fieldset disabled={pending} className="grid grid-cols-2 gap-2">
+                  <legend className="sr-only">{t("source.ariaLabel")}</legend>
+                  {(["pluggy", "file"] as const).map((item) => (
+                    <label
+                      key={item}
+                      className={`relative flex min-w-0 cursor-pointer items-center gap-2.5 rounded-field border p-3 text-sm font-semibold has-focus-visible:ring-2 has-focus-visible:ring-accent ${
+                        source === item
+                          ? "border-accent/50 bg-accent-soft text-accent-soft-text"
+                          : "border-border bg-surface text-muted hover:bg-surface-2 hover:text-text"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="statement-source"
+                        value={item}
+                        className="sr-only"
+                        checked={source === item}
+                        onChange={() => {
+                          setSource(item);
+                          setSelected(null);
+                          setPreview(null);
+                          setOptions({});
+                          setError(null);
+                          setPluggyAccountId("");
+                        }}
+                      />
+                      <span className="shrink-0">
+                        <Icon name={item === "pluggy" ? "plug" : "list"} size={18} />
+                      </span>
+                      <span>{item === "pluggy" ? t("source.pluggy") : t("source.file")}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              {source === "pluggy" &&
+                (pluggy === "ready" ? (
+                  <PluggySource
+                    accountId={pluggyAccountId}
+                    onAccountChange={setPluggyAccountId}
+                    initialAccountId={initialPluggyAccountId}
+                    initialFrom={initialPluggyFrom}
+                    disabled={pending}
+                  />
+                ) : (
+                  <PluggySetup />
+                ))}
+              {(source === "file" || pluggy === "ready") && (
+                <ImportField label={source === "pluggy" ? t("fields.saveToAccount") : t("fields.statementAccount")}>
+                  <ImportSelect
+                    value={accountId}
+                    onValueChange={(value) => {
+                      setAccountId(value);
+                      setPreview(null);
+                    }}
+                    required
+                    disabled={pending}
+                    placeholder={t("fields.selectAccount")}
+                    options={accounts.map(({ id, name, bank }) => ({ value: id, label: `${name} · ${bank}` }))}
+                  />
+                </ImportField>
+              )}
+              {source === "file" && <ImportFile file={selected?.file ?? null} onPick={pickFile} disabled={pending} />}
               {selected && source === "file" && (
                 <div className="grid gap-3">
                   {!!selected.inspection.headers.length && (
@@ -493,7 +638,11 @@ export function StatementImport({
             </>
           ) : result && account ? (
             <button className={action} onClick={onClose}>
-              {t("backToStatement")}
+              {doneLabel ?? t("backToStatement")}
+            </button>
+          ) : pluggyReviewLinkId && !preview ? (
+            <button className={secondary} onClick={requestClose} disabled={pending}>
+              {tc("actions.cancel")}
             </button>
           ) : !accounts.length ? (
             <Link href="/contas" className={action}>
@@ -504,14 +653,22 @@ export function StatementImport({
               <button className={secondary} onClick={requestClose} disabled={pending}>
                 {tc("actions.cancel")}
               </button>
-              <button
-                form="statement-file"
-                type="submit"
-                className={action}
-                disabled={pending || !selected?.inspection.headers.length || !account}
-              >
-                {pending ? t("actions.reading") : t("actions.review")}
-              </button>
+              {(source === "file" || pluggy === "ready") && (
+                <button
+                  form="statement-file"
+                  type="submit"
+                  className={action}
+                  disabled={pending || !canPreview || !account}
+                >
+                  {source === "pluggy"
+                    ? pending
+                      ? t("pluggy.fetching")
+                      : t("pluggy.fetch")
+                    : pending
+                      ? t("actions.reading")
+                      : t("actions.review")}
+                </button>
+              )}
             </>
           ) : (
             <>
@@ -530,17 +687,25 @@ export function StatementImport({
                   </p>
                 )
               )}
-              <button
-                className={secondary}
-                disabled={pending}
-                onClick={() => {
-                  setError(null);
-                  if (summaryOpen) setSummaryOpen(false);
-                  else setEditingFile(true);
-                }}
-              >
-                {tc("actions.back")}
-              </button>
+              {(!pluggyReviewLinkId || summaryOpen) && (
+                <button
+                  className={secondary}
+                  disabled={pending}
+                  onClick={() => {
+                    setError(null);
+                    if (summaryOpen) {
+                      setSummaryOpen(false);
+                    } else if (source === "pluggy") {
+                      setSelected(null);
+                      setPreview(null);
+                    } else {
+                      setEditingFile(true);
+                    }
+                  }}
+                >
+                  {tc("actions.back")}
+                </button>
+              )}
               {summaryOpen && canSave ? (
                 <button className={action} disabled={pending} onClick={confirm}>
                   {pending ? tc("actions.saving") : t("actions.confirm")}

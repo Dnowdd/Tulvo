@@ -127,6 +127,8 @@ model BankAccount {
   updatedAt                 DateTime                  @updatedAt
   transactions              Transaction[]
   statementImportIdentities StatementImportIdentity[]
+  pluggyLink                PluggyLink?
+  pluggyIgnored             PluggyBankIgnored[]
 
   subscriptions Subscription[]
 
@@ -135,20 +137,22 @@ model BankAccount {
 }
 
 model CreditCard {
-  id          String        @id @default(cuid())
-  userId      String
-  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String
-  brand       String
-  last4       String?
-  creditLimit Decimal       @map("credit_limit") @db.Decimal(14, 2)
-  closingDay  Int
-  dueDay      Int
-  hue         Int           @default(256)
-  archivedAt  DateTime?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  expenses    CardExpense[]
+  id                 String                  @id @default(cuid())
+  userId             String
+  user               User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name               String
+  brand              String
+  last4              String?
+  creditLimit        Decimal                 @map("credit_limit") @db.Decimal(14, 2)
+  closingDay         Int
+  dueDay             Int
+  hue                Int                     @default(256)
+  archivedAt         DateTime?
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+  expenses           CardExpense[]
+  pluggyLink         PluggyLink?
+  pluggyTransactions PluggyCardTransaction[]
 
   subscriptions Subscription[]
 
@@ -174,6 +178,7 @@ model CardExpense {
   updatedAt   DateTime   @updatedAt
 
   subscriptionCharge SubscriptionCharge?
+  pluggyTransaction  PluggyCardTransaction?
 
   @@index([userId])
   @@index([cardId, paidAt])
@@ -486,14 +491,62 @@ model AiSettings {
 }
 
 model PluggySettings {
-  userId                String   @id
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                String       @id
+  user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   clientId              String
   clientSecretEncrypted String
   itemIds               String[]
-  updatedAt             DateTime @updatedAt
+  updatedAt             DateTime     @updatedAt
+  links                 PluggyLink[]
 
   @@map("pluggy_settings")
+}
+
+model PluggyLink {
+  id                String         @id @default(cuid())
+  userId            String
+  settings          PluggySettings @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  itemId            String
+  providerAccountId String
+  name              String
+  last4             String?
+  bankAccountId     String?        @unique
+  bankAccount       BankAccount?   @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+  creditCardId      String?        @unique
+  creditCard        CreditCard?    @relation(fields: [creditCardId], references: [id], onDelete: Cascade)
+  autoSync          Boolean        @default(false)
+  importFrom        DateTime       @db.Date
+  lastSyncedAt      DateTime?
+  lastAttemptAt     DateTime?
+  providerUpdatedAt DateTime?
+  lastError         String?
+  lastResult        Json?
+  pendingReview     Json?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@unique([userId, providerAccountId])
+  @@map("pluggy_link")
+}
+
+model PluggyCardTransaction {
+  creditCardId  String
+  creditCard    CreditCard   @relation(fields: [creditCardId], references: [id], onDelete: Cascade)
+  externalId    String
+  cardExpenseId String?      @unique
+  cardExpense   CardExpense? @relation(fields: [cardExpenseId], references: [id], onDelete: SetNull)
+
+  @@id([creditCardId, externalId])
+  @@map("pluggy_card_transaction")
+}
+
+model PluggyBankIgnored {
+  bankAccountId String
+  bankAccount   BankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+  externalId    String
+
+  @@id([bankAccountId, externalId])
+  @@map("pluggy_bank_ignored")
 }
 
 model Merchant {

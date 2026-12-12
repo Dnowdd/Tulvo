@@ -47,9 +47,12 @@ export async function updateBankAccount(id: string, input: BankAccountInput) {
 
 export async function archiveBankAccount(id: string) {
   const user = await requireUser();
-  await prisma.bankAccount.update({
-    where: { id, userId: user.id },
-    data: { archivedAt: new Date() },
-  });
+  await prisma.$transaction(
+    [
+      prisma.bankAccount.update({ where: { id, userId: user.id }, data: { archivedAt: new Date() } }),
+      prisma.pluggyLink.deleteMany({ where: { bankAccountId: id, userId: user.id } }),
+    ],
+    { isolationLevel: "Serializable" },
+  );
   revalidatePath("/", "layout");
 }

@@ -5,7 +5,7 @@
   "header": {
     "title": "Extrato",
     "sub": "Todas as movimentações, em um só lugar.",
-    "import": "Importar CSV",
+    "import": "Importar extrato",
     "newEntry": "Novo lançamento"
   },
   "list": {
@@ -36,7 +36,8 @@
     "account": "Conta",
     "allAccounts": "Todas as contas",
     "card": "Cartão",
-    "includePurchases": "Incluir compras"
+    "includePurchases": "Incluir compras",
+    "more": "Filtros"
   },
   "chips": {
     "search": "Busca: {query}",

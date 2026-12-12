@@ -5,7 +5,7 @@
   "header": {
     "title": "Statement",
     "sub": "All your transactions, in one place.",
-    "import": "Import CSV",
+    "import": "Import statement",
     "newEntry": "New transaction"
   },
   "list": {
@@ -36,7 +36,8 @@
     "account": "Account",
     "allAccounts": "All accounts",
     "card": "Card",
-    "includePurchases": "Include card purchases"
+    "includePurchases": "Include card purchases",
+    "more": "Filters"
   },
   "chips": {
     "search": "Search: {query}",

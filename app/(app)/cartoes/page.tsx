@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CartoesView } from "@/components/views/CartoesView";
+import { listPluggyLinks } from "@/lib/actions/pluggy-links";
+import { getPluggyStatus } from "@/lib/pluggy/status";
 import { getBankAccounts } from "@/lib/bank-accounts";
 import { getCreditCards } from "@/lib/cards";
 import { getCategories } from "@/lib/categories";
@@ -14,18 +16,21 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CartoesPage() {
   const user = await requireUser();
   const locale = await getLocale();
-  const [cards, accounts, categories] = await Promise.all([
+  const [cards, accounts, categories, status] = await Promise.all([
     getCreditCards(user.id, locale),
     getBankAccounts(user.id),
     getCategories(user.id),
+    getPluggyStatus(user),
   ]);
+
+  const links = status.enabled ? await listPluggyLinks() : null;
 
   return (
     <CartoesView
       cards={cards}
       accounts={accounts.map((a) => ({ id: a.id, name: a.name, bank: a.bank }))}
       categories={categories.map((c) => ({ id: c.id, name: c.name, hue: c.hue, kind: c.kind }))}
-      userName={user.name}
+      pluggy={{ enabled: status.enabled, configured: status.configured, links: links?.ok ? links.data : [] }}
     />
   );
 }
