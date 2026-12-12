@@ -207,10 +207,13 @@ PLUGGY_ENABLED="on"   # keep "off" on any public or commercial deployment
 
 1. Create an account at [meu.pluggy.ai](https://meu.pluggy.ai) and connect your banks.
 2. Follow [Pluggy's personal-use guide](https://docs.pluggy.ai/docs/guides/meu-pluggy-personal-use) to get your **Client ID**, **Client Secret** and the **item ID** of each connection. Personal accounts can't list items through the API, so copy them by hand.
-3. Start the app with `PLUGGY_ENABLED=on`, open **Minha conta → Meu Pluggy**, paste the values and click **Salvar e testar**.
-4. In **Extrato → Importar extrato**, choose **Meu Pluggy**, pick the bank account and the period, and click **Buscar lançamentos**.
+3. Start the app with `PLUGGY_ENABLED=on`. Under **My account → Meu Pluggy**, enter your credentials and select **Save and test**.
+4. In **Accounts**, connect a bank account to an existing Tulvo account or create one. In **Cards**, link an existing credit card. You can fetch past transactions while linking or start from today.
+5. Select **Fetch transactions** on a linked account or turn on **Sync automatically** for that account or card. Automatic sync runs while Tulvo is open. If the bank data is older than the last Tulvo check, the connection shows both timestamps when available.
 
-The fetched transactions go through the same review as a CSV. You see matches, duplicates and the final balance before anything is saved. Only settled (`POSTED`) transactions from bank accounts are imported. Pluggy's transaction id is used as the bank id, so fetching an overlapping period again never duplicates anything. Each user stores their own credentials, so other accounts on the same instance can't read your bank data.
+Bank transactions with possible matches or transfers go to review. Confirmed card purchases go to card review, where you can add them to the current invoice, match them to an existing purchase or ignore them. Each user supplies their own credentials. Unlinking a source keeps the entries already saved in Tulvo.
+
+For a one-time import, use **Statement → Import statement → Meu Pluggy**, select a bank account, and review before saving. CSV remains available from the same menu.
 
 ## 🔧 Environment variables
 

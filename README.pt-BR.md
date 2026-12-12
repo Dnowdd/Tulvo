@@ -204,10 +204,13 @@ PLUGGY_ENABLED="on"   # mantenha "off" em qualquer instância pública ou comerc
 
 1. Crie uma conta em [meu.pluggy.ai](https://meu.pluggy.ai) e conecte seus bancos.
 2. Siga o [guia de uso pessoal do Pluggy](https://docs.pluggy.ai/docs/guides/meu-pluggy-personal-use) para pegar o **Client ID**, o **Client Secret** e o **ID (item)** de cada conexão. Contas pessoais não listam conexões pela API, então copie os IDs à mão.
-3. Rode o app com `PLUGGY_ENABLED=on`, abra **Minha conta → Meu Pluggy**, cole os dados e clique em **Salvar e testar**.
-4. Em **Extrato → Importar extrato**, escolha **Meu Pluggy**, selecione a conta do banco e o período e clique em **Buscar lançamentos**.
+3. Rode o app com `PLUGGY_ENABLED=on`. Em **Minha conta → Meu Pluggy**, cole as credenciais e clique em **Salvar e testar**.
+4. Em **Contas**, vincule uma conta bancária a uma conta existente ou crie uma no Tulvo. Em **Cartões**, vincule um cartão de crédito que você já cadastrou. Você pode buscar lançamentos anteriores ao vincular ou começar de hoje.
+5. Clique em **Buscar lançamentos** no vínculo ou ative **Sincronizar automaticamente** para a conta ou o cartão. A busca automática roda enquanto o Tulvo está aberto. Quando disponíveis, o vínculo mostra o horário da última busca e a data dos dados do banco.
 
-Os lançamentos passam pela mesma revisão de um CSV. Você vê o que já existe, o que é novo e o saldo final antes de salvar qualquer coisa. Só entram lançamentos confirmados (`POSTED`) de contas bancárias. O ID da transação no Pluggy vira o ID do banco, então buscar um período sobreposto de novo nunca duplica nada. Cada pessoa guarda as próprias credenciais, então outras contas da mesma instância não leem os seus dados bancários.
+Lançamentos bancários com possíveis correspondências ou transferências vão para revisão. Compras de cartão confirmadas vão para uma revisão onde você pode adicioná-las à fatura atual, vincular a compras existentes ou ignorá-las. Cada pessoa cadastra suas próprias credenciais. Desvincular preserva os lançamentos salvos no Tulvo.
+
+Para importar uma vez, use **Extrato → Importar extrato → Meu Pluggy**, escolha uma conta do banco e revise antes de salvar. O CSV continua disponível no mesmo menu.
 
 ## 🔧 Variáveis de ambiente
 
