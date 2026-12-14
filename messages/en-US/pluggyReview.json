@@ -1,0 +1,56 @@
+{
+  "title": "Review pending items",
+  "total": "{count, plural, one {# decision pending} other {# decisions pending}}",
+  "dashboard": "{count, plural, one {Review # pending item} other {Review # pending items}}",
+  "filterLabel": "Filter by reason",
+  "all": "All reasons",
+  "refresh": "Refresh queue",
+  "refreshing": "Refreshing…",
+  "unknownDate": "Date unavailable",
+  "empty": {
+    "title": "No pending items",
+    "description": "Transactions that need a decision appear here after syncing."
+  },
+  "disabled": {
+    "title": "Integration disabled",
+    "description": "The review queue is available when Meu Pluggy is enabled."
+  },
+  "transfer": {
+    "title": "Transfers between accounts",
+    "from": "From",
+    "to": "To",
+    "confirmHelp": "One confirmation records the money out and the money in as a single transfer.",
+    "confirm": "Confirm transfer",
+    "confirming": "Confirming…",
+    "confirmed": "Transfer confirmed."
+  },
+  "source": {
+    "title": "Pending items by account and card",
+    "bank": "Bank account",
+    "card": "Credit card",
+    "reviewBank": "Review statement",
+    "reviewCard": "Review card",
+    "preview": "Preview transactions",
+    "more": "{count, plural, one {# more transaction in review.} other {# more transactions in review.}}"
+  },
+  "reason": {
+    "pairedTransfer": "Transfers between accounts",
+    "invoicePayment": "Bill payments",
+    "possibleMatch": "Possible duplicates",
+    "ownTransfer": "Transfers to yourself",
+    "possibleTransfer": "Possible transfers",
+    "split": "Grouped transactions",
+    "initialBatch": "First import",
+    "confirmation": "Other confirmations",
+    "cardChange": "Changed purchases",
+    "cardRefund": "Refunds",
+    "cardConflict": "Conflicting purchases",
+    "cardMissing": "Purchases missing from the bank",
+    "cardPurchase": "New purchases"
+  },
+  "errors": {
+    "load": "Couldn't load the review queue. Refresh to try again.",
+    "unavailable": "Couldn't confirm the transfer. Try again.",
+    "stalePair": "This suggestion changed. Refresh the queue to see the latest details."
+  }
+}

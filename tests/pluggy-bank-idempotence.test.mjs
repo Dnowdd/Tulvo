@@ -8,13 +8,22 @@ const { outputFiles } = buildSync({
   stdin: {
     contents: `
       export { previewStatementImport, commitStatementImport } from "./lib/actions/statement-import";
+      export { loadPluggyReviewCenter, confirmPluggyTransfer } from "./lib/actions/pluggy-review-center";
       export { syncBankLedger, parsePluggyBankRows } from "./lib/pluggy/sync-bank";
       export { bankReviewCsv } from "./lib/pluggy/sync-review";
     `,
     resolveDir: fileURLToPath(new URL("..", import.meta.url)),
   },
   platform: "node",
-  external: ["server-only", "next/cache", "next-intl/server", "@/lib/prisma", "@/lib/session", "@/lib/merchants/data"],
+  external: [
+    "server-only",
+    "next/cache",
+    "next-intl/server",
+    "@/lib/prisma",
+    "@/lib/session",
+    "@/lib/merchants/data",
+    "@/lib/pluggy/connection",
+  ],
   bundle: true,
   write: false,
   format: "cjs",
@@ -25,6 +34,7 @@ const decimal = (value) => ({ toNumber: () => value });
 const statement = (lines, header = "Date;Description;Amount;Balance") => [header, ...lines].join("\n");
 
 function fixture() {
+  let beforeTransaction;
   let state = {
     balances: { bank: 1000, other: 1000 },
     ledger: [],
@@ -34,12 +44,14 @@ function fixture() {
 
   function client(current) {
     function hydrate(row) {
+      const statementImportIdentities = current.identities.filter(({ transactionId }) => transactionId === row.id);
       return {
         ...row,
         date: new Date(row.date),
         amount: decimal(row.amount),
         cofrinhoMovement: null,
-        statementImportIdentities: current.identities.filter(({ transactionId }) => transactionId === row.id),
+        statementImportIdentities,
+        _count: { statementImportIdentities: statementImportIdentities.length },
       };
     }
     function ledgerMatches(row, where) {
@@ -128,6 +140,11 @@ function fixture() {
     {
       async $transaction(callback, options) {
         assert.equal(options.isolationLevel, "Serializable");
+        if (beforeTransaction) {
+          const prepare = beforeTransaction;
+          beforeTransaction = undefined;
+          prepare(state);
+        }
         const draft = structuredClone(state);
         const result = await callback(client(draft));
         state = draft;
@@ -155,6 +172,8 @@ function fixture() {
           return { prisma };
         case "@/lib/session":
           return { requireUser: async () => user };
+        case "@/lib/pluggy/connection":
+          return { pluggyAllowedUser: async () => user };
         case "@/lib/merchants/data":
           return { loadMerchantCandidates: async () => [] };
         case "server-only":
@@ -182,7 +201,13 @@ function fixture() {
       );
     },
   };
-  return { actions, state: () => state };
+  return {
+    actions,
+    state: () => state,
+    beforeNextTransaction(callback) {
+      beforeTransaction = callback;
+    },
+  };
 }
 
 function form(accountId, csv, decisions = [], reviewLinkId) {
@@ -512,4 +537,190 @@ test("a transfer recorded from CSV is recognized on both sides by later Pluggy s
   assert.deepEqual(state().balances, { bank: 976, other: 1024 });
   assert.equal(state().ledger.length, 2);
   assert.equal(state().identities.length, 3);
+});
+
+function reviewCenterFixture() {
+  const { actions, state, beforeNextTransaction } = fixture();
+  const out = {
+    externalId: "provider-out",
+    description: "Pix enviado",
+    detail: "Ana da Silva",
+    date: "2026-12-11",
+    amountCents: -2400,
+  };
+  const income = {
+    externalId: "provider-in",
+    description: "Pix recebido",
+    detail: "Ana da Silva",
+    date: "2026-12-11",
+    amountCents: 2400,
+  };
+  state().links.push(
+    {
+      id: "debit-link",
+      name: "Bank provider",
+      bankAccountId: "bank",
+      bankAccount: { id: "bank", name: "Checking", bank: "Source bank" },
+      pendingReview: { kind: "bank", rows: [out] },
+    },
+    {
+      id: "credit-link",
+      name: "Second provider",
+      bankAccountId: "other",
+      bankAccount: { id: "other", name: "Savings", bank: "Destination bank" },
+      pendingReview: { kind: "bank", rows: [income] },
+    },
+  );
+  async function readPair() {
+    const queue = await actions.loadPluggyReviewCenter();
+    assert.equal(queue.total, 1);
+    assert.equal(queue.totalsByReason.pairedTransfer, 1);
+    assert.deepEqual(queue.links, []);
+    const [pair] = queue.transfers;
+    assert.equal(pair.amountCents, 2400);
+    const { sourceLinkId, sourceExternalId, counterpartLinkId, counterpartExternalId, version } = pair;
+    return { sourceLinkId, sourceExternalId, counterpartLinkId, counterpartExternalId, version };
+  }
+  return { actions, state, beforeNextTransaction, readPair };
+}
+
+test("review center confirms the two legs only once and removes both from the queue", async () => {
+  const { actions, state, readPair } = reviewCenterFixture();
+  const pair = await readPair();
+  const confirmation = await actions.confirmPluggyTransfer(pair);
+  assert.equal(confirmation.ok, true, confirmation.error);
+  assert.equal(state().ledger.length, 2);
+  assert.deepEqual(state().balances, { bank: 976, other: 1024 });
+  assert.equal(state().ledger[0].transferGroupId, state().ledger[1].transferGroupId);
+  assert.deepEqual(
+    state().links.map(({ pendingReview }) => pendingReview.rows),
+    [[], []],
+  );
+  assert.equal((await actions.loadPluggyReviewCenter()).total, 0);
+  assert.deepEqual(await actions.confirmPluggyTransfer(pair), { ok: false, error: "stalePair" });
+});
+
+test("review center refuses an existing local entry added after preflight on either leg", async () => {
+  for (const [accountId, amount] of [
+    ["bank", -24],
+    ["other", 24],
+  ]) {
+    const { actions, state, beforeNextTransaction, readPair } = reviewCenterFixture();
+    const pair = await readPair();
+    beforeNextTransaction((current) => {
+      current.ledger.push({
+        id: "manual-local-entry",
+        accountId,
+        userId: user.id,
+        kind: amount > 0 ? "ENTRADA" : "SAIDA",
+        description: "Already recorded",
+        date: new Date("2026-12-10"),
+        amount,
+      });
+      current.balances[accountId] += amount;
+    });
+    assert.deepEqual(await actions.confirmPluggyTransfer(pair), { ok: false, error: "entryUnavailable" });
+    assert.equal(state().ledger.length, 1);
+    assert.equal(state().identities.length, 0);
+    const queue = await actions.loadPluggyReviewCenter();
+    assert.equal(queue.transfers.length, 0);
+    assert.equal(queue.total, 2);
+  }
+});
+
+test("review center refuses a pair newly flagged as a bill payment while confirming", async () => {
+  const { actions, state, beforeNextTransaction, readPair } = reviewCenterFixture();
+  const pair = await readPair();
+  beforeNextTransaction((current) => {
+    current.links[1].pendingReview.rows[0].invoicePayment = true;
+  });
+  assert.deepEqual(await actions.confirmPluggyTransfer(pair), { ok: false, error: "statementChanged" });
+  assert.equal(state().ledger.length, 0);
+  const queue = await actions.loadPluggyReviewCenter();
+  assert.equal(queue.transfers.length, 0);
+  assert.equal(queue.totalsByReason.invoicePayment, 1);
+});
+
+test("review center cannot confirm after a source identity is bound between preflight and confirmation", async () => {
+  const { actions, state, beforeNextTransaction, readPair } = reviewCenterFixture();
+  const pair = await readPair();
+  beforeNextTransaction((current) => {
+    current.ledger.push({
+      id: "other-worker-entry",
+      accountId: "bank",
+      userId: user.id,
+      kind: "SAIDA",
+      description: "Pix enviado",
+      date: new Date("2026-12-11"),
+      amount: -24,
+    });
+    current.balances.bank -= 24;
+    current.identities.push({
+      accountId: "bank",
+      transactionId: "other-worker-entry",
+      externalId: pair.sourceExternalId,
+      fingerprint: crypto
+        .createHash("sha256")
+        .update(JSON.stringify(["bank-id-v1", pair.sourceExternalId]))
+        .digest("hex"),
+    });
+  });
+  assert.deepEqual(await actions.confirmPluggyTransfer(pair), { ok: false, error: "statementChanged" });
+  assert.equal(state().ledger.length, 1);
+  assert.equal(state().links[1].pendingReview.rows.length, 1);
+});
+
+test("review center groups card notices and remaining bank rows without double-counting the transfer", async () => {
+  const { actions, state } = reviewCenterFixture();
+  const bank = state().links[0];
+  bank.pendingReview.initial = true;
+  bank.pendingReview.rows.push(
+    { ...bank.pendingReview.rows[0], externalId: "fee", description: "Tarifa", detail: null, amountCents: -260 },
+    {
+      ...bank.pendingReview.rows[0],
+      externalId: "bill",
+      description: "Pagamento de fatura",
+      detail: null,
+      amountCents: -1000,
+    },
+  );
+  const purchase = { externalId: "purchase", date: "2026-12-11", description: "Padaria", amountCents: 600 };
+  state().links.push({
+    id: "card-link",
+    name: "Card provider",
+    creditCard: { id: "card", name: "Credit card" },
+    pendingReview: {
+      kind: "card",
+      rows: [
+        purchase,
+        { ...purchase, externalId: "refund", issue: "refund" },
+        { ...purchase, externalId: "updated", issue: "change" },
+        { ...purchase, externalId: "conflict", issue: "conflict" },
+        { ...purchase, externalId: "missing", issue: "missing" },
+      ],
+    },
+  });
+  const queue = await actions.loadPluggyReviewCenter();
+  assert.equal(queue.total, 8);
+  assert.deepEqual(queue.totalsByReason, {
+    initialBatch: 1,
+    invoicePayment: 1,
+    cardPurchase: 1,
+    cardRefund: 1,
+    cardChange: 1,
+    cardConflict: 1,
+    cardMissing: 1,
+    pairedTransfer: 1,
+  });
+  assert.deepEqual(
+    queue.links.map(({ id, count }) => [id, count]),
+    [
+      ["debit-link", 2],
+      ["card-link", 5],
+    ],
+  );
+  assert.deepEqual(
+    queue.links[0].rows.map(({ externalId }) => externalId),
+    ["fee", "bill"],
+  );
 });

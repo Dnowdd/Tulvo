@@ -1,0 +1,56 @@
+{
+  "title": "Revisar pendências",
+  "total": "{count, plural, =1 {# decisão pendente} other {# decisões pendentes}}",
+  "dashboard": "{count, plural, =1 {Revisar # pendência} other {Revisar # pendências}}",
+  "filterLabel": "Filtrar por motivo",
+  "all": "Todos os motivos",
+  "refresh": "Atualizar fila",
+  "refreshing": "Atualizando…",
+  "unknownDate": "Data não informada",
+  "empty": {
+    "title": "Nenhuma pendência",
+    "description": "Os lançamentos que precisam de uma decisão aparecem aqui após a sincronização."
+  },
+  "disabled": {
+    "title": "Integração desativada",
+    "description": "A fila de revisão fica disponível quando o Meu Pluggy está habilitado."
+  },
+  "transfer": {
+    "title": "Transferências entre contas",
+    "from": "Saiu de",
+    "to": "Entrou em",
+    "confirmHelp": "Uma confirmação registra a saída e a entrada como uma única movimentação.",
+    "confirm": "Confirmar transferência",
+    "confirming": "Confirmando…",
+    "confirmed": "Transferência confirmada."
+  },
+  "source": {
+    "title": "Pendências por conta e cartão",
+    "bank": "Conta bancária",
+    "card": "Cartão de crédito",
+    "reviewBank": "Revisar extrato",
+    "reviewCard": "Revisar cartão",
+    "preview": "Prévia dos lançamentos",
+    "more": "{count, plural, =1 {Mais # lançamento na revisão.} other {Mais # lançamentos na revisão.}}"
+  },
+  "reason": {
+    "pairedTransfer": "Transferências entre contas",
+    "invoicePayment": "Pagamentos de fatura",
+    "possibleMatch": "Possíveis duplicatas",
+    "ownTransfer": "Transferências próprias",
+    "possibleTransfer": "Possíveis transferências",
+    "split": "Lançamentos agrupados",
+    "initialBatch": "Primeira importação",
+    "confirmation": "Outras confirmações",
+    "cardChange": "Compras alteradas",
+    "cardRefund": "Estornos",
+    "cardConflict": "Compras com conflito",
+    "cardMissing": "Compras ausentes no banco",
+    "cardPurchase": "Novas compras"
+  },
+  "errors": {
+    "load": "Não foi possível carregar a fila de revisão. Atualize para tentar de novo.",
+    "unavailable": "Não foi possível confirmar a transferência. Tente novamente.",
+    "stalePair": "Esta sugestão mudou. Atualize a fila para conferir os dados atuais."
+  }
+}

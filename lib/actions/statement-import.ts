@@ -14,10 +14,10 @@ import { verifyPluggyStatement } from "@/lib/pluggy/source-proof";
 import {
   conflictingBankIdentity,
   isPlausibleBankMatch,
-  isPlausibleTransferMatch,
   strongBankOverlapMatches,
 } from "@/lib/pluggy/bank-reconciliation";
 import { loadPendingBankTransfers, type PendingBankTransferRow } from "@/lib/pluggy/pending-transfers";
+import { bankReviewReason, bankTransferReviewVersion } from "@/lib/pluggy/review-center";
 import { bankReviewMatches, hasInitialBankReview, possibleInvoicePayment, readReview } from "@/lib/pluggy/sync-review";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
@@ -30,9 +30,8 @@ import {
   type ImportDecision,
   type ImportPreview,
   type ImportResult,
-  type PluggyBankReviewReason,
 } from "@/lib/statement-import-types";
-import { matchStatementRows, type MatchResult } from "@/lib/statement-match";
+import { matchStatementRows } from "@/lib/statement-match";
 
 const MATCH_WINDOW_DAYS = 3;
 const DAY_MS = 86_400_000;
@@ -285,19 +284,6 @@ async function importFailure(error: unknown, fallback: "previewFailed" | "saveFa
   return { ok: false as const, error: t(key, values) };
 }
 
-function pluggyBankReviewReason(
-  match: MatchResult,
-  invoicePayment: boolean,
-  initialBatch: boolean,
-): PluggyBankReviewReason {
-  if (invoicePayment) return "invoicePayment";
-  if (match.ownTransfer) return "ownTransfer";
-  if (match.split) return "split";
-  if (match.transferCandidates.some(isPlausibleTransferMatch)) return "possibleTransfer";
-  if (match.candidates.some(isPlausibleBankMatch)) return "possibleMatch";
-  return initialBatch ? "initialBatch" : "confirmation";
-}
-
 export async function previewStatementImport(formData: FormData): Promise<Result<ImportPreview>> {
   const user = await requireUser();
   try {
@@ -432,7 +418,7 @@ export async function previewStatementImport(formData: FormData): Promise<Result
             transferCandidates,
             pluggyReviewReason:
               statement.isPluggy && !row.existingId
-                ? pluggyBankReviewReason(match, invoicePayments.has(row.line), initialBatch)
+                ? bankReviewReason(match, invoicePayments.has(row.line), initialBatch)
                 : undefined,
             ...(pendingTransfer && !hasExistingCounterpart
               ? {
@@ -476,11 +462,33 @@ function transactionErrorCode(error: unknown) {
   return error && typeof error === "object" && "code" in error ? error.code : undefined;
 }
 
+function findExistingTransferLeg(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  accountId: string,
+  row: Pick<IdentifiedStatementRow, "date" | "amountCents">,
+) {
+  const day = parseDay(row.date).getTime();
+  return tx.transaction.findFirst({
+    where: {
+      userId,
+      accountId,
+      amount: row.amountCents / 100,
+      date: {
+        gte: new Date(day - MATCH_WINDOW_DAYS * DAY_MS),
+        lte: new Date(day + MATCH_WINDOW_DAYS * DAY_MS),
+      },
+    },
+    select: { id: true },
+  });
+}
+
 async function saveStatement(
   { id: userId, name: ownerName }: { id: string; name: string },
   statement: Awaited<ReturnType<typeof readStatement>>,
   decisions: Map<number, ImportDecision>,
   nameOptions: ReturnType<typeof readNameOptions>,
+  transferVersion?: string,
 ) {
   const { rows, accountId } = statement;
   const origin = statement.isPluggy ? "pluggy" : "csv";
@@ -566,6 +574,7 @@ async function saveStatement(
           throw new ImportError("linkChanged", { line: row.line });
         }
         if (existing) {
+          if (transferVersion) throw new ImportError("statementChanged");
           if (nameOptions.renameMatched && (recognizedId || decision?.transactionId === existing.transactionId)) {
             queueName(existing.transactionId, row);
           }
@@ -606,6 +615,18 @@ async function saveStatement(
           if (decision.confirmPendingTransfer && pendingCounterpart?.externalId !== decision.confirmPendingTransfer) {
             throw new ImportError("statementChanged");
           }
+          if (transferVersion) {
+            const source = pluggyReview?.pending.find(({ externalId }) => externalId === row.externalId);
+            if (
+              !source ||
+              !pluggyReview ||
+              !pendingCounterpart ||
+              bankTransferReviewVersion({ ...source, accountId, linkId: pluggyReview.link.id }, pendingCounterpart) !==
+                transferVersion
+            ) {
+              throw new ImportError("statementChanged");
+            }
+          }
           const counterpart = decision.counterpartTransactionId
             ? validateLedgerEntry(
                 row,
@@ -626,6 +647,9 @@ async function saveStatement(
           }
           let counterpartIdentity: IdentifiedStatementRow | undefined;
           if (pendingCounterpart) {
+            if (transferVersion && !picked && (await findExistingTransferLeg(tx, userId, accountId, row))) {
+              throw new ImportError("entryUnavailable", { line: row.line });
+            }
             if (
               counterpart &&
               conflictingBankIdentity(
@@ -637,21 +661,8 @@ async function saveStatement(
               throw new ImportError("alreadyLinked", { line: row.line });
             const resolved = resolvedCounterparts.get(pendingCounterpart.linkId);
             if (resolved?.has(pendingCounterpart.externalId)) throw new ImportError("statementChanged");
-            if (!counterpart) {
-              const day = parseDay(pendingCounterpart.date).getTime();
-              const previousCounterpart = await tx.transaction.findFirst({
-                where: {
-                  userId,
-                  accountId: counterAccount.id,
-                  amount: pendingCounterpart.amountCents / 100,
-                  date: {
-                    gte: new Date(day - MATCH_WINDOW_DAYS * DAY_MS),
-                    lte: new Date(day + MATCH_WINDOW_DAYS * DAY_MS),
-                  },
-                },
-                select: { id: true },
-              });
-              if (previousCounterpart) throw new ImportError("entryUnavailable", { line: row.line });
+            if (!counterpart && (await findExistingTransferLeg(tx, userId, counterAccount.id, pendingCounterpart))) {
+              throw new ImportError("entryUnavailable", { line: row.line });
             }
             counterpartIdentity = identifyStatementRows([
               { ...pendingCounterpart, line: row.line, balanceCents: null, category: null },
@@ -887,10 +898,25 @@ export async function commitStatementImport(formData: FormData): Promise<Result<
     const statement = await readStatement(formData, user);
     const nameOptions = readNameOptions(formData);
     const decisions = readDecisions(formData, Boolean(statement.pluggyReviewLinkId) || nameOptions.recognized.size > 0);
+    const transferVersion = formData.get("pluggyTransferVersion");
+    if (transferVersion !== null) {
+      const [decision] = decisions.values();
+      if (
+        typeof transferVersion !== "string" ||
+        !/^[\w-]{43}$/.test(transferVersion) ||
+        !statement.pluggyReviewLinkId ||
+        statement.rows.length !== 1 ||
+        decisions.size !== 1 ||
+        decision.action !== "import" ||
+        !decision.confirmPendingTransfer ||
+        decision.counterpartTransactionId
+      )
+        throw new ImportError("statementChanged");
+    }
     for (let attempt = 0; ; attempt++) {
       let result: ImportResult;
       try {
-        result = await saveStatement(user, statement, decisions, nameOptions);
+        result = await saveStatement(user, statement, decisions, nameOptions, transferVersion ?? undefined);
       } catch (error) {
         const code = transactionErrorCode(error);
         if (code !== "P2034" && code !== "P2002") throw error;

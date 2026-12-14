@@ -13,6 +13,7 @@ import { PluggyCardDetails } from "@/components/pluggy/PluggyCardDetails";
 import { PluggyHistoryLink } from "@/components/pluggy/PluggyHistoryLink";
 import { PluggyLinkDialog } from "@/components/pluggy/PluggyLinkDialog";
 import { PluggyLinkRow, type LinkedSource } from "@/components/pluggy/PluggyLinkRow";
+import { PluggyReviewLink } from "@/components/pluggy/PluggyReviewLink";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { Bar } from "@/components/ui/Bar";
 import { Icon } from "@/components/ui/Icon";
@@ -76,6 +77,7 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
       <div className={page}>
         <PageHeader title={t("title")} sub={sub}>
           {pluggy.enabled && <PluggyHistoryLink fromCards />}
+          {pluggy.enabled && <PluggyReviewLink fromCards />}
           {pluggy.enabled &&
             (pluggy.configured ? (
               destinations.length > 0 && (
