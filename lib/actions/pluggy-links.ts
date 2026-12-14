@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { isoDay, parseDay } from "@/lib/dates";
-import type { PluggyLink } from "@/lib/generated/prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
+import { compareBankBalance, providerBankBalance, type PluggyBalanceComparison } from "@/lib/pluggy/bank-balance";
 import { loadPluggyCardSnapshot, readPluggyCardSnapshot } from "@/lib/pluggy/card-details";
 import { prisma } from "@/lib/prisma";
 import { PLUGGY_MAX_DAYS, UUID_PATTERN } from "@/lib/pluggy/config";
@@ -51,6 +52,7 @@ export interface PluggyLinkDto {
   pendingReview: number;
   initialReview: boolean;
   cardSnapshot: ReturnType<typeof readPluggyCardSnapshot>;
+  balanceComparison: PluggyBalanceComparison | null;
 }
 
 interface CreatePluggyLinkInput {
@@ -81,8 +83,22 @@ const updateInput = z.union([
   z.strictObject({ id: recordId, autoImportCard: z.boolean() }),
 ]);
 
-function linkDto(link: PluggyLink): PluggyLinkDto {
-  const { summary, issue, observedProviderUpdatedAt } = readPluggySyncStatus(link.lastResult);
+function balanceInclude(userId: string, day: string) {
+  return {
+    bankAccount: {
+      select: {
+        balance: true,
+        _count: { select: { transactions: { where: { userId, date: { gt: parseDay(day) } } } } },
+      },
+    },
+  } satisfies Prisma.PluggyLinkInclude;
+}
+
+type LinkWithBalance = Prisma.PluggyLinkGetPayload<{ include: ReturnType<typeof balanceInclude> }>;
+
+function linkDto(link: LinkWithBalance, day: string): PluggyLinkDto {
+  const { summary, issue, observedProviderUpdatedAt, bankBalance } = readPluggySyncStatus(link.lastResult);
+  const bankRows = readReview(link.pendingReview, "bank");
   return {
     id: link.id,
     providerAccountId: link.providerAccountId,
@@ -99,17 +115,24 @@ function linkDto(link: PluggyLink): PluggyLinkDto {
     lastError: link.lastError,
     lastResult: link.lastSyncedAt && summary?.alreadyPresent !== undefined ? summary : null,
     lastSyncIssue: issue,
-    pendingReview: link.bankAccountId
-      ? readReview(link.pendingReview, "bank").length
-      : readReview(link.pendingReview, "card").length,
+    pendingReview: link.bankAccountId ? bankRows.length : readReview(link.pendingReview, "card").length,
     initialReview: hasInitialBankReview(link.pendingReview),
     cardSnapshot: link.creditCardId ? readPluggyCardSnapshot(link.cardSnapshot) : null,
+    balanceComparison: link.bankAccount
+      ? compareBankBalance({
+          snapshot: bankBalance ?? null,
+          local: { cents: link.bankAccount.balance.times(100).toNumber(), day },
+          futureEntries: link.bankAccount._count.transactions > 0,
+          pending: issue || link.lastError ? [] : bankRows,
+        })
+      : null,
   };
 }
 
 export async function listPluggyLinks(): Promise<Result<PluggyLinkDto[]>> {
   const user = await pluggyAllowedUser();
   if (!user) return pluggyOff();
+  const day = pluggyToday();
   const links = await prisma.pluggyLink.findMany({
     where: {
       userId: user.id,
@@ -119,8 +142,9 @@ export async function listPluggyLinks(): Promise<Result<PluggyLinkDto[]>> {
       ],
     },
     orderBy: { createdAt: "asc" },
+    include: balanceInclude(user.id, day),
   });
-  return { ok: true, data: links.map(linkDto) };
+  return { ok: true, data: links.map((link) => linkDto(link, day)) };
 }
 
 export async function listPluggySources(): Promise<Result<PluggySourceOption[]>> {
@@ -158,7 +182,8 @@ export async function createPluggyLink(input: CreatePluggyLinkInput): Promise<Re
     return { ok: false, error: t("invalidDestination") };
   }
 
-  const today = parseDay(pluggyToday());
+  const day = pluggyToday();
+  const today = parseDay(day);
   const start = importFrom ? new Date(`${importFrom}T00:00:00.000Z`) : today;
   if (Number.isNaN(start.getTime()) || (importFrom && isoDay(start) !== importFrom) || start > today) {
     return { ok: false, error: t("checkPeriod") };
@@ -175,6 +200,7 @@ export async function createPluggyLink(input: CreatePluggyLinkInput): Promise<Re
     if ((source.type === "CREDIT") !== Boolean(creditCardId)) return { ok: false, error: t("invalidDestination") };
 
     const last4 = pluggyAccountLast4(source);
+    const bankBalance = providerBankBalance(source);
     const cardSnapshot = creditCardId
       ? await loadPluggyCardSnapshot(connection.apiKey, source, null).catch(() => undefined)
       : undefined;
@@ -215,14 +241,16 @@ export async function createPluggyLink(input: CreatePluggyLinkInput): Promise<Re
             importFrom: start,
             pendingReview: source.type === "BANK" ? { kind: "bank", rows: [], initial: true } : undefined,
             cardSnapshot,
+            lastResult: bankBalance ? { bankBalance } : undefined,
           },
+          include: balanceInclude(user.id, day),
         });
       },
       { isolationLevel: "Serializable" },
     );
     if (!link) return { ok: false, error: t("invalidDestination") };
     revalidatePath("/", "layout");
-    return { ok: true, data: linkDto(link) };
+    return { ok: true, data: linkDto(link, day) };
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "P2002") {
       return { ok: false, error: t("linkExists") };
@@ -242,17 +270,26 @@ export async function updatePluggyLink(input: z.input<typeof updateInput>): Prom
     "autoImportCard" in result.data
       ? { autoImportCard: result.data.autoImportCard }
       : { autoSync: result.data.autoSync };
+  const day = pluggyToday();
   try {
     const link = await prisma.pluggyLink.update({
       where: {
         id,
         userId: user.id,
-        ...("autoImportCard" in data ? { creditCard: { is: { userId: user.id, archivedAt: null } } } : {}),
+        ...("autoImportCard" in data
+          ? { creditCard: { is: { userId: user.id, archivedAt: null } } }
+          : {
+              OR: [
+                { bankAccount: { is: { userId: user.id, archivedAt: null } } },
+                { creditCard: { is: { userId: user.id, archivedAt: null } } },
+              ],
+            }),
       },
       data,
+      include: balanceInclude(user.id, day),
     });
     revalidatePath("/", "layout");
-    return { ok: true, data: linkDto(link) };
+    return { ok: true, data: linkDto(link, day) };
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "P2025") {
       return { ok: false, error: t("linkNotFound") };

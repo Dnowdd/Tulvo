@@ -1,4 +1,5 @@
 import type { PluggySyncSummary } from "./sync-review";
+import { readBankBalanceSnapshot } from "./bank-balance";
 
 export type PluggySyncIssue = "reconnect" | "outdated" | "updating" | "partial" | "unavailable";
 
@@ -34,9 +35,11 @@ export function readPluggySyncStatus(value: unknown): {
   issue: PluggySyncIssue | null;
   observedProviderUpdatedAt: string | null;
   windowAnchorAt?: string | null;
+  bankBalance?: NonNullable<ReturnType<typeof readBankBalanceSnapshot>>;
 } {
-  const { added, review, alreadyPresent, issue, observedProviderUpdatedAt, windowAnchorAt } =
+  const { added, review, alreadyPresent, issue, observedProviderUpdatedAt, windowAnchorAt, bankBalance } =
     value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  const balance = readBankBalanceSnapshot(bankBalance);
   return {
     summary:
       count(added) && count(review) ? { added, review, ...(count(alreadyPresent) ? { alreadyPresent } : {}) } : null,
@@ -50,5 +53,6 @@ export function readPluggySyncStatus(value: unknown): {
         : null,
     observedProviderUpdatedAt: dateStamp(observedProviderUpdatedAt) ? observedProviderUpdatedAt : null,
     ...(windowAnchorAt === null || dateStamp(windowAnchorAt) ? { windowAnchorAt } : {}),
+    ...(balance ? { bankBalance: balance } : {}),
   };
 }

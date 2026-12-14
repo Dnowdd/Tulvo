@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { AccountModal } from "@/components/contas/AccountModal";
 import type { ImportAccount, ImportCategory } from "@/components/extrato/import/ImportReview";
 import { StatementImport } from "@/components/extrato/import/StatementImport";
+import { PluggyBalanceComparison } from "@/components/pluggy/PluggyBalanceComparison";
 import { PluggyLinkDialog } from "@/components/pluggy/PluggyLinkDialog";
 import { PluggyLinkRow, type LinkedSource } from "@/components/pluggy/PluggyLinkRow";
 import { Sparkline } from "@/components/charts/Sparkline";
@@ -156,6 +157,9 @@ export function ContasView({ accounts, delta30d, pluggy }: ContasViewProps) {
                   onConnect={(trigger) => connect(trigger, account.id)}
                   onBankReview={openBankReview}
                 />
+              )}
+              {pluggy.enabled && (
+                <PluggyBalanceComparison item={connected.get(account.id)} configured={pluggy.configured} />
               )}
             </section>
           ))}

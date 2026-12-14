@@ -28,6 +28,37 @@
     "addAnother": "Add another account",
     "addHint": "Checking, digital, savings or joint"
   },
+  "balanceComparison": {
+    "title": "Compare balances",
+    "bank": "Bank",
+    "tulvo": "Tulvo",
+    "available": "Reported balance",
+    "bankDataDate": "Account data updated {date}",
+    "accounting": "Ledger balance (for reference)",
+    "localBalance": "Current balance",
+    "unknownDate": "Date unavailable",
+    "unavailable": "Unavailable",
+    "waitingForSync": "The reported balance is unavailable. Use “{action}” to check again.",
+    "waitingForConnection": "Open “{action}” to reconnect and fetch the reported balance.",
+    "waitingForInitialReview": "Finish the first review to fetch the reported balance again.",
+    "difference": "Balance difference",
+    "differenceBasis": "Reported balance minus the Tulvo balance. The dates match and the times may differ. Some banks include automatic investments in their reported balance.",
+    "status": {
+      "comparable": "The balance difference is unavailable.",
+      "different_dates": "These balances refer to different dates. Use balances from the same date to compare.",
+      "unknown_date": "The account update date is unavailable. A comparison needs the same date for both balances.",
+      "local_future_entries": "The Tulvo balance includes future-dated transactions, so it cannot be compared to this bank balance."
+    },
+    "scenarioTitle": "If pending items are added",
+    "scenarioHelp": "{count, plural, one {Estimate treating # item awaiting review as a new transaction.} other {Estimate treating the # items awaiting review as new transactions.}}",
+    "pendingEffect": "Net effect of pending items",
+    "remainingDifference": "Remaining difference",
+    "scenarioDirection": {
+      "helps": "The estimate brings the two balances closer.",
+      "worsens": "The estimate increases the difference.",
+      "neutral": "The estimated balances are equally far apart."
+    }
+  },
   "modal": {
     "titleEdit": "Edit account",
     "titleNew": "Add account",

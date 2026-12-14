@@ -6,6 +6,7 @@ import { isoDay, parseDay } from "@/lib/dates";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { loadMerchantCandidates } from "@/lib/merchants/data";
 import { guessMerchant } from "@/lib/merchants/match";
+import { latestBankBalance, providerBankBalance } from "@/lib/pluggy/bank-balance";
 import { loadPluggyCardSnapshot } from "@/lib/pluggy/card-details";
 import { PluggyError, pluggyItem, pluggyTransactions } from "@/lib/pluggy/client";
 import { PLUGGY_MAX_DAYS } from "@/lib/pluggy/config";
@@ -186,6 +187,7 @@ async function syncLink(
 
   let issue: PluggySyncIssue | null = null;
   let providerUpdatedAt: Date | undefined;
+  let bankBalance: ReturnType<typeof providerBankBalance> = null;
   try {
     const conn = await connection();
     if (!conn?.itemIds.includes(link.itemId)) throw new SyncError("unavailable");
@@ -209,6 +211,7 @@ async function syncLink(
           : candidate.type === "CREDIT" && candidate.subtype === "CREDIT_CARD"),
     );
     if (!source) throw new SyncError("unavailable");
+    bankBalance = providerBankBalance(source);
     const currentScope = {
       ...scope,
       lastAttemptAt: attemptAt,
@@ -365,6 +368,7 @@ async function syncLink(
             observedProviderUpdatedAt: providerUpdatedAt?.toISOString() ?? lastResult.observedProviderUpdatedAt,
             windowAnchorAt:
               (advanceWindow ? (providerUpdatedAt ?? attemptAt) : syncWindowAnchor(current))?.toISOString() ?? null,
+            ...(current.bankAccountId ? { bankBalance: latestBankBalance(lastResult.bankBalance, bankBalance) } : {}),
           },
           lastError: blocked ? (await getTranslations("pluggySync"))("tooManyRows") : null,
         },
@@ -385,6 +389,7 @@ async function syncLink(
           issue,
           observedProviderUpdatedAt: providerUpdatedAt?.toISOString() ?? lastResult.observedProviderUpdatedAt,
           windowAnchorAt: syncWindowAnchor(link)?.toISOString() ?? null,
+          ...(link.bankAccountId ? { bankBalance: latestBankBalance(lastResult.bankBalance, bankBalance) } : {}),
         },
       },
     });

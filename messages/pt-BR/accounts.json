@@ -28,6 +28,37 @@
     "addAnother": "Adicionar outra conta",
     "addHint": "Corrente, digital, poupança ou conjunta"
   },
+  "balanceComparison": {
+    "title": "Comparar saldos",
+    "bank": "Banco",
+    "tulvo": "Tulvo",
+    "available": "Saldo informado",
+    "bankDataDate": "Dados da conta atualizados em {date}",
+    "accounting": "Saldo contábil (para referência)",
+    "localBalance": "Saldo atual",
+    "unknownDate": "Data não informada",
+    "unavailable": "Indisponível",
+    "waitingForSync": "O saldo informado pelo banco está indisponível. Use “{action}” para consultar de novo.",
+    "waitingForConnection": "Abra “{action}” para reconectar e consultar o saldo informado pelo banco.",
+    "waitingForInitialReview": "Conclua a primeira revisão para voltar a consultar o saldo informado pelo banco.",
+    "difference": "Diferença entre saldos",
+    "differenceBasis": "Saldo informado pelo banco menos o saldo no Tulvo. As datas coincidem e os horários podem diferir. Alguns bancos incluem aplicações automáticas no saldo informado.",
+    "status": {
+      "comparable": "Não foi possível calcular a diferença.",
+      "different_dates": "Os saldos são de datas diferentes. A comparação precisa da mesma data para os dois saldos.",
+      "unknown_date": "A data de atualização da conta está indisponível. A comparação precisa da mesma data para os dois saldos.",
+      "local_future_entries": "O saldo no Tulvo inclui lançamentos futuros. O saldo do banco tem outra referência."
+    },
+    "scenarioTitle": "Se as pendências forem adicionadas",
+    "scenarioHelp": "{count, plural, one {Estimativa considerando # pendência como um lançamento novo.} other {Estimativa considerando as # pendências como lançamentos novos.}}",
+    "pendingEffect": "Efeito líquido das pendências",
+    "remainingDifference": "Diferença restante",
+    "scenarioDirection": {
+      "helps": "A estimativa aproxima os dois saldos.",
+      "worsens": "A estimativa aumenta a diferença.",
+      "neutral": "A diferença em valor absoluto permanece igual."
+    }
+  },
   "modal": {
     "titleEdit": "Editar conta",
     "titleNew": "Adicionar conta",

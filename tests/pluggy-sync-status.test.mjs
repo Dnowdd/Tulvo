@@ -54,3 +54,21 @@ test("retains old fetch summaries without inventing duplicate counts", () => {
   assert.equal(partial.windowAnchorAt, null);
   assert.equal(readPluggySyncStatus({ observedProviderUpdatedAt: stamp }).windowAnchorAt, undefined);
 });
+
+test("the bank balance snapshot remains separate from the transaction sync lifecycle", () => {
+  const bankBalance = {
+    availableCents: 0,
+    accountingCents: 1200,
+    updatedAt: "2025-12-12T01:00:00.000Z",
+  };
+  const result = readPluggySyncStatus({
+    issue: "partial",
+    windowAnchorAt: null,
+    bankBalance,
+    observedProviderUpdatedAt: "2025-12-12T03:00:00.000Z",
+  });
+  assert.deepEqual(result.bankBalance, bankBalance);
+  assert.notEqual(result.bankBalance.updatedAt, result.observedProviderUpdatedAt);
+  assert.equal(result.summary, null);
+  assert.equal(readPluggySyncStatus({ bankBalance: { availableCents: "0" } }).bankBalance, undefined);
+});
