@@ -25,6 +25,9 @@ export interface PluggyAccount {
   number: string;
   balance: number;
   currencyCode: string;
+  updatedAt?: string;
+  creditData?: unknown;
+  bankData?: unknown;
 }
 
 async function call<T>(path: string, init: RequestInit & { apiKey?: string } = {}): Promise<T> {
@@ -52,6 +55,10 @@ async function call<T>(path: string, init: RequestInit & { apiKey?: string } = {
     throw new PluggyError(code, response.status);
   }
   return (await response.json()) as T;
+}
+
+export function pluggyGet<T>(path: string, apiKey: string) {
+  return call<T>(path, { apiKey });
 }
 
 export async function pluggyApiKey(clientId: string, clientSecret: string) {

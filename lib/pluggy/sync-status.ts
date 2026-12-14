@@ -1,0 +1,54 @@
+import type { PluggySyncSummary } from "./sync-review";
+
+export type PluggySyncIssue = "reconnect" | "outdated" | "updating" | "partial" | "unavailable";
+
+export function pluggySyncIssue(
+  item: { status?: string | null; executionStatus?: string | null } | null,
+): PluggySyncIssue | null {
+  switch (item?.status) {
+    case "LOGIN_ERROR":
+    case "WAITING_USER_INPUT":
+    case "WAITING_USER_ACTION":
+      return "reconnect";
+    case "OUTDATED":
+      return "outdated";
+    case "UPDATING":
+      return "updating";
+    case "UPDATED":
+      return item.executionStatus === "PARTIAL_SUCCESS" ? "partial" : null;
+    default:
+      return "unavailable";
+  }
+}
+
+function count(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function dateStamp(value: unknown): value is string {
+  return typeof value === "string" && Number.isFinite(Date.parse(value));
+}
+
+export function readPluggySyncStatus(value: unknown): {
+  summary: PluggySyncSummary | null;
+  issue: PluggySyncIssue | null;
+  observedProviderUpdatedAt: string | null;
+  windowAnchorAt?: string | null;
+} {
+  const { added, review, alreadyPresent, issue, observedProviderUpdatedAt, windowAnchorAt } =
+    value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  return {
+    summary:
+      count(added) && count(review) ? { added, review, ...(count(alreadyPresent) ? { alreadyPresent } : {}) } : null,
+    issue:
+      issue === "reconnect" ||
+      issue === "outdated" ||
+      issue === "updating" ||
+      issue === "partial" ||
+      issue === "unavailable"
+        ? issue
+        : null,
+    observedProviderUpdatedAt: dateStamp(observedProviderUpdatedAt) ? observedProviderUpdatedAt : null,
+    ...(windowAnchorAt === null || dateStamp(windowAnchorAt) ? { windowAnchorAt } : {}),
+  };
+}

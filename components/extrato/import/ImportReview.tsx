@@ -4,6 +4,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { suggestCategories } from "@/lib/actions/ai";
 import { fmt } from "@/lib/format";
+import { isPlausibleBankMatch, isPlausibleTransferMatch } from "@/lib/pluggy/bank-reconciliation";
 import {
   statementDescription,
   type ImportCandidate,
@@ -77,6 +78,10 @@ function candidateLabel(candidate: ImportCandidate, locale: string) {
   return formatDate(candidate.date, locale) + " · " + candidate.description;
 }
 
+function hasConflictingBankIdentity(candidate: ImportCandidate) {
+  return candidate.reasons.some(({ code }) => code === "conflictingBankIdentity");
+}
+
 function formatDate(date: string, locale: string) {
   return new Intl.DateTimeFormat(locale, { dateStyle: "short", timeZone: "UTC" }).format(new Date(date + "T00:00:00Z"));
 }
@@ -101,7 +106,7 @@ export function initialChoices(rows: ImportPreviewRow[]) {
   );
   for (const entry of ranked) {
     const [first] = entry.candidates;
-    const canMatch = first && first.confidence >= 85 && !claimed.has(first.id);
+    const canMatch = first && first.confidence >= 85 && !claimed.has(first.id) && !hasConflictingBankIdentity(first);
     const action = entry.existingId ? "skip" : canMatch ? "match" : first || entry.split ? "skip" : "import";
     const transactionId = action === "match" ? first.id : undefined;
     if (transactionId) claimed.add(transactionId);
@@ -110,7 +115,10 @@ export function initialChoices(rows: ImportPreviewRow[]) {
         ? entry.pendingTransferAccountId
         : undefined;
     const ownTransfer = entry.ownTransfer && action === "import";
-    const ownCounterpart = ownTransfer && !pairedAccount ? entry.transferCandidates[0] : undefined;
+    const ownCounterpart =
+      ownTransfer && !pairedAccount
+        ? entry.transferCandidates.find((item) => !hasConflictingBankIdentity(item))
+        : undefined;
     choices[entry.line] = {
       action,
       transactionId,
@@ -278,7 +286,11 @@ export function ReviewRows({
     <section aria-label={t("ariaLabel")} className="@container min-w-0">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 ref={heading} tabIndex={-1} className="text-xl font-bold tracking-tight text-text outline-none">
+          <h3
+            ref={heading}
+            tabIndex={-1}
+            className="rounded-sm text-xl font-bold tracking-tight text-text outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
             {accountName}
           </h3>
         </div>
@@ -300,7 +312,7 @@ export function ReviewRows({
       {pending > 0 && (
         <div
           role="alert"
-          className="mb-4 flex flex-wrap items-center gap-3 rounded-field border border-warn/40 bg-warn-soft px-4 py-3 text-text"
+          className="mb-4 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 rounded-field border border-warn/40 bg-warn-soft px-4 py-3 text-text @lg:flex @lg:items-center"
         >
           <span aria-hidden="true" className="text-warn">
             <Icon name="help" size={20} />
@@ -311,7 +323,7 @@ export function ReviewRows({
           {filter !== "review" && (
             <button
               type="button"
-              className={`${btn} min-h-11 border-warn/50`}
+              className={`${btn} col-start-2 min-h-11 justify-self-start border-warn/50`}
               onClick={() => {
                 onFilter("review");
                 setPage(1);
@@ -487,11 +499,21 @@ function ReviewRow({
     (choice.action === "import" || (choice.action === "match" && !!choice.transactionId && !candidate?.isTransfer));
   const tint = rowTint(row, choice);
   const decision = decisionLabel(row, choice, t);
+  const pluggyReason = row.pluggyReviewReason;
+  const visibleCandidate =
+    candidate && (!pluggyReason || choice.action === "match" || isPlausibleBankMatch(candidate))
+      ? candidate
+      : undefined;
+  const oppositeCandidate =
+    row.transferCandidates.find(({ id }) => id === choice.counterpartTransactionId) ??
+    (pluggyReason === "ownTransfer" || pluggyReason === "possibleTransfer"
+      ? row.transferCandidates.find((item) => !unavailable(item.id) && isPlausibleTransferMatch(item))
+      : undefined);
   const reset = { transfer: false, transferAccountId: undefined, counterpartTransactionId: undefined };
   const pairedAccount = accounts.find(({ id }) => id === row.pendingTransferAccountId);
   const pairedTransfer = pairedAccount ? { ...reset, transfer: true, transferAccountId: pairedAccount.id } : reset;
   const split = row.split;
-  const options: { value: string; title: string; detail?: string; next: Partial<ReviewChoice> }[] = [
+  const options: { value: string; title: string; detail?: string; blocked?: boolean; next: Partial<ReviewChoice> }[] = [
     ...(split
       ? [
           {
@@ -513,6 +535,7 @@ function ReviewRow({
       value: "match:" + item.id,
       title: t("options.matchTitle", { label: candidateLabel(item, locale) }),
       detail: `${t("confidence", { score: item.confidence })} · ${item.reasons.map((reason) => reasonLabel(reason, t)).join(" · ")}`,
+      blocked: hasConflictingBankIdentity(item),
       next: {
         action: "match" as const,
         transactionId: item.id,
@@ -547,12 +570,12 @@ function ReviewRow({
           <time dateTime={row.date}>{formatDate(row.date, locale)}</time>
         </td>
         <td className="min-w-0 px-3 py-3 @max-2xl:p-0">
-          {choice.action === "match" && candidate && (
+          {!pluggyReason && choice.action === "match" && candidate && (
             <span className="mb-1 block text-sm font-semibold wrap-anywhere text-pos">
               {t("row.inStatementAs", { description: candidate.description })}
             </span>
           )}
-          {choice.action === "import" && choice.transfer && choice.counterpartTransactionId && (
+          {!pluggyReason && choice.action === "import" && choice.transfer && choice.counterpartTransactionId && (
             <span className="mb-1 block text-sm font-semibold wrap-anywhere text-pos">
               {t("row.inOtherAccountAs", {
                 description:
@@ -572,7 +595,7 @@ function ReviewRow({
               {t("row.partOf", { description: row.split.description, amount: fmt(row.split.amountCents / 100) })}
             </span>
           )}
-          {!choice.reviewed && (
+          {!choice.reviewed && !pluggyReason && (
             <span className="mb-1 block text-sm font-semibold text-warn">
               {row.ownTransfer && choice.transfer ? t("row.ownTransfer") : t("row.mayExist")}
             </span>
@@ -582,6 +605,27 @@ function ReviewRow({
           </div>
           {row.detail && !changedDescription && (
             <div className="mt-0.5 text-sm leading-snug wrap-anywhere text-muted">{row.detail}</div>
+          )}
+          {pluggyReason && <p className="mt-1 text-sm leading-snug text-muted">{t(`pluggyReasons.${pluggyReason}`)}</p>}
+          {pluggyReason && visibleCandidate && (
+            <p
+              className={`mt-1 text-sm leading-snug wrap-anywhere ${choice.action === "match" ? "text-pos" : "text-text"}`}
+            >
+              {t(choice.action === "match" ? "row.pluggyMatchedEntry" : "row.pluggyPossibleEntry", {
+                description: visibleCandidate.description,
+                date: formatDate(visibleCandidate.date, locale),
+                amount: fmt(row.amountCents / 100),
+              })}
+            </p>
+          )}
+          {pluggyReason && oppositeCandidate && (
+            <p className="mt-1 text-sm leading-snug wrap-anywhere text-text">
+              {t("row.pluggyOppositeEntry", {
+                description: oppositeCandidate.description,
+                date: formatDate(oppositeCandidate.date, locale),
+                amount: fmt(-row.amountCents / 100),
+              })}
+            </p>
           )}
         </td>
         <td className="px-3 py-3 text-right @max-2xl:p-0">
@@ -600,7 +644,7 @@ function ReviewRow({
             aria-controls={expanded ? panelId : undefined}
             onClick={onToggle}
             aria-label={t("row.toggleAria", { action: toggleLabel, line: row.line, decision: decision.label })}
-            aria-describedby={!row.existingId && candidate ? panelId + "-confidence" : undefined}
+            aria-describedby={!row.existingId && visibleCandidate ? panelId + "-confidence" : undefined}
             className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-field py-1.5 pr-1 text-left text-sm font-semibold outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent"
           >
             <span className="flex min-w-0 items-start gap-1.5">
@@ -611,12 +655,12 @@ function ReviewRow({
                 <span className={row.existingId ? "text-pos" : !choice.reviewed ? "text-warn" : undefined}>
                   {decision.label}
                 </span>
-                {!row.existingId && candidate && (
+                {!row.existingId && visibleCandidate && (
                   <span id={panelId + "-confidence"} className="block text-sm font-normal text-muted">
-                    {t("confidence", { score: candidate.confidence })}
+                    {t("confidence", { score: visibleCandidate.confidence })}
                   </span>
                 )}
-                {!row.existingId && row.possibleTransfer && !choice.transfer && (
+                {!row.existingId && !pluggyReason && row.possibleTransfer && !choice.transfer && (
                   <span className="block text-sm font-normal text-muted">{t("row.possibleTransfer")}</span>
                 )}
               </span>
@@ -659,12 +703,13 @@ function ReviewRow({
                       return (
                         <Fragment key={option.value}>
                           <label
-                            className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-field border px-3 py-2.5 transition-colors ${checked ? (option.value.startsWith("match:") || option.value === "split" ? "border-pos bg-pos-soft" : "border-accent bg-accent-soft") : "border-border bg-surface hover:bg-surface-hover"}`}
+                            className={`flex min-h-12 items-start gap-3 rounded-field border px-3 py-2.5 transition-colors ${option.blocked ? "cursor-not-allowed border-border bg-surface text-muted" : checked ? (option.value.startsWith("match:") || option.value === "split" ? "cursor-pointer border-pos bg-pos-soft" : "cursor-pointer border-accent bg-accent-soft") : "cursor-pointer border-border bg-surface hover:bg-surface-hover"}`}
                           >
                             <input
                               type="radio"
                               name={panelId + "-decision"}
                               checked={checked}
+                              disabled={option.blocked}
                               onChange={() => onChange(option.next)}
                               className="mt-1 size-4 shrink-0 accent-accent"
                             />
@@ -772,8 +817,10 @@ function TransferFields({
   const t = useTranslations("statementImport.review");
   const locale = useLocale();
   const counterpartOptions = row.transferCandidates.filter(
-    ({ id, accountId }) => accountId === choice.transferAccountId && !unavailable(id),
+    (item) => item.accountId === choice.transferAccountId && !unavailable(item.id),
   );
+  const selectableCounterparts = counterpartOptions.filter((item) => !hasConflictingBankIdentity(item));
+  const hasConflictingCounterpart = selectableCounterparts.length < counterpartOptions.length;
   const direction = row.amountCents > 0 ? t("transfer.income") : t("transfer.expense");
   const pairedAccount = accounts.find(({ id }) => id === row.pendingTransferAccountId);
   return (
@@ -810,13 +857,17 @@ function TransferFields({
                   counterpartTransactionId:
                     value === pairedAccount?.id
                       ? undefined
-                      : row.transferCandidates.find((item) => item.accountId === value && !unavailable(item.id))?.id,
+                      : row.transferCandidates.find(
+                          (item) =>
+                            item.accountId === value && !unavailable(item.id) && !hasConflictingBankIdentity(item),
+                        )?.id,
                   reviewed: Boolean(value),
                 })
               }
             />
           </ImportField>
-          {counterpartOptions.length > 0 && (
+          {hasConflictingCounterpart && <p className="text-sm text-muted">{t("reasons.conflictingBankIdentity")}</p>}
+          {selectableCounterparts.length > 0 && (
             <ImportField label={t("transfer.counterpart")}>
               <ImportSelect
                 value={choice.counterpartTransactionId ?? ""}
@@ -829,7 +880,7 @@ function TransferFields({
                         ? t("transfer.usePendingCounterpart")
                         : t("transfer.createCounterpart"),
                   },
-                  ...counterpartOptions.map((item) => ({
+                  ...selectableCounterparts.map((item) => ({
                     value: item.id,
                     label: `${candidateLabel(item, locale)} · ${item.confidence}/100`,
                   })),

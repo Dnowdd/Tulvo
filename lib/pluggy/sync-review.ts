@@ -4,9 +4,23 @@ import { pluggyAmountInBrl, pluggyDay } from "@/lib/pluggy/statement";
 
 export type BankReviewRow = Pick<CsvRow, "date" | "description" | "detail" | "amountCents"> & {
   externalId: string;
+  invoicePayment?: true;
 };
 
-export type CardReviewRow = Omit<BankReviewRow, "detail">;
+export type CardReviewIssue = "change" | "refund" | "conflict" | "missing";
+
+export type CardReviewRow = Omit<BankReviewRow, "detail" | "invoicePayment"> & {
+  issue?: CardReviewIssue;
+  sourceVersion?: string;
+  sourcePluggyId?: string;
+};
+
+export type FetchedCardRow = CardReviewRow & {
+  pluggyId: string;
+  autoEligible: boolean;
+  posted: boolean;
+  installment: boolean;
+};
 
 type ReviewRow = BankReviewRow | CardReviewRow;
 type ReviewKind = "bank" | "card";
@@ -14,6 +28,7 @@ type ReviewKind = "bank" | "card";
 export type PluggySyncSummary = {
   added: number;
   review: number;
+  alreadyPresent?: number;
 };
 
 export type PluggyCardDecision = {
@@ -29,6 +44,7 @@ export type PluggyCardReviewEntry = {
   date: string;
   description: string;
   amount: number;
+  issue?: CardReviewIssue;
   candidates: { id: string; date: string; description: string }[];
 };
 
@@ -40,6 +56,20 @@ export function hasInitialBankReview(value: unknown) {
   return record(value) && value.kind === "bank" && value.initial === true;
 }
 
+function validReviewDay(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+export function cardInitialReviewedThrough(value: unknown) {
+  return record(value) && value.kind === "card" && validReviewDay(value.initialReviewed) ? value.initialReviewed : null;
+}
+
+export function cardPendingReview(rows: CardReviewRow[], initialReviewed: string | null) {
+  return { kind: "card", rows, ...(initialReviewed ? { initialReviewed } : {}) };
+}
+
 function isReviewRow(value: unknown): value is CardReviewRow {
   return (
     record(value) &&
@@ -48,6 +78,17 @@ function isReviewRow(value: unknown): value is CardReviewRow {
     typeof value.date === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(value.date) &&
     typeof value.description === "string" &&
+    (value.issue === undefined ||
+      value.issue === "change" ||
+      value.issue === "refund" ||
+      value.issue === "conflict" ||
+      value.issue === "missing") &&
+    (value.sourceVersion === undefined ||
+      (typeof value.sourceVersion === "string" && value.sourceVersion.length === 43)) &&
+    (value.sourcePluggyId === undefined ||
+      (typeof value.sourcePluggyId === "string" &&
+        value.sourcePluggyId.length > 0 &&
+        value.sourcePluggyId.length <= 248)) &&
     Number.isSafeInteger(value.amountCents) &&
     value.amountCents !== 0
   );
@@ -70,18 +111,6 @@ export function mergeReview<T extends ReviewRow>(previous: T[], next: T[], known
     if (!known.has(row.externalId)) pending.set(row.externalId, row);
   }
   return [...pending.values()].sort((left, right) => left.date.localeCompare(right.date));
-}
-
-export function refreshCardReview(
-  previous: CardReviewRow[],
-  current: CardReviewRow[],
-  known: ReadonlySet<string>,
-  completeWindow: { firstDay: string; lastDay: string } | null,
-) {
-  const retain = completeWindow
-    ? previous.filter(({ date }) => date < completeWindow.firstDay || date > completeWindow.lastDay)
-    : previous;
-  return mergeReview(retain, current, known);
 }
 
 function csvCell(value: string | null) {
@@ -122,19 +151,59 @@ export function possibleInvoicePayment(description: string, operationType?: stri
   );
 }
 
+export function normalizeCardDescription(description: string) {
+  return description
+    .normalize("NFD")
+    .replace(/\p{Mark}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{Letter}\p{Number}]+/gu, " ")
+    .trim();
+}
+
+function simpleCardPurchase(transaction: PluggyTransaction, description: string) {
+  const data = transaction.creditCardMetadata;
+  const operation = transaction.operationType;
+  const payment = data?.paymentType;
+  return (
+    transaction.status === "POSTED" &&
+    (operation == null || operation === "PAGAMENTO" || operation === "COMPRA") &&
+    !data?.feeType &&
+    !data?.otherCreditsType &&
+    (data?.installmentNumber == null || data.installmentNumber === 1) &&
+    (data?.totalInstallments == null || data.totalInstallments === 1) &&
+    (payment === "SINGLE" || payment === "A_VISTA" || (payment == null && data?.totalInstallments === 1)) &&
+    !/\b(?:parc\w*|parcel\w*|tarifa|anuidade|saque|encargo\w*|juros|cashback|ajuste\w*|estorno|reembolso|credito|devolucao|refund)\b/.test(
+      normalizeCardDescription(description),
+    )
+  );
+}
+
+function cardInstallment(transaction: PluggyTransaction, description: string) {
+  const data = transaction.creditCardMetadata;
+  return (
+    data?.paymentType === "INSTALLMENT" ||
+    data?.paymentType === "A_PRAZO" ||
+    (data?.installmentNumber ?? 0) > 1 ||
+    (data?.totalInstallments ?? 0) > 1 ||
+    /\b\d{1,3}\s*(?:\/|\bde\b)\s*\d{1,3}\b/i.test(description)
+  );
+}
+
 export function cardReviewRows(transactions: PluggyTransaction[], firstDay: string, lastDay: string) {
-  const rows: CardReviewRow[] = [];
+  const rows: FetchedCardRow[] = [];
   for (const transaction of transactions) {
     const date = pluggyDay(transaction.date);
     const description = transaction.description.trim().slice(0, 80);
+    const refund =
+      transaction.operationType === "ESTORNO" ||
+      (transaction.type === "CREDIT" &&
+        /\b(?:estorno|reembolso|devolucao|refund)\b/.test(normalizeCardDescription(description)));
     const amountBrl = pluggyAmountInBrl(transaction);
     const amountCents = amountBrl === null ? 0 : Math.round(Math.abs(amountBrl) * 100);
     if (
-      transaction.type !== "DEBIT" ||
-      transaction.status === "PENDING" ||
+      (transaction.type !== "DEBIT" && !refund) ||
       possibleInvoicePayment(description, transaction.operationType) ||
-      transaction.operationType === "ESTORNO" ||
-      !date ||
+      !validReviewDay(date) ||
       date < firstDay ||
       date > lastDay ||
       !description ||
@@ -145,9 +214,25 @@ export function cardReviewRows(transactions: PluggyTransaction[], firstDay: stri
       continue;
     }
     const providerId = transaction.providerId?.trim();
-    const externalId = providerId ? `provider:${providerId}` : `pluggy:${transaction.id}`;
-    if (externalId.length > 255 || (!providerId && !transaction.id)) continue;
-    rows.push({ externalId, date, description, amountCents });
+    const pluggyId = transaction.id.trim();
+    const externalId = providerId ? `provider:${providerId}` : `pluggy:${pluggyId}`;
+    if (!pluggyId || pluggyId.length > 248 || externalId.length > 255) continue;
+    const installment = cardInstallment(transaction, description);
+    rows.push({
+      externalId,
+      pluggyId,
+      date,
+      description,
+      amountCents,
+      posted: transaction.status == null || transaction.status === "POSTED",
+      installment,
+      autoEligible:
+        !refund &&
+        !installment &&
+        normalizeCardDescription(description).length >= 4 &&
+        simpleCardPurchase(transaction, description),
+      ...(refund ? { issue: "refund" } : {}),
+    });
   }
   return rows;
 }

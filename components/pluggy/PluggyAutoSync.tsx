@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { refreshPluggySavings } from "@/lib/actions/pluggy-savings";
 import { syncDuePluggyLinks } from "@/lib/actions/pluggy-sync";
 
 const CHECK_INTERVAL = 15 * 60_000;
@@ -15,7 +16,7 @@ export function PluggyAutoSync() {
       lastCheck = Date.now();
       fetching = true;
       try {
-        await syncDuePluggyLinks();
+        await Promise.allSettled([syncDuePluggyLinks(), refreshPluggySavings({ automatic: true })]);
       } finally {
         fetching = false;
       }

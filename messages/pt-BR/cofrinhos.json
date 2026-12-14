@@ -268,5 +268,58 @@
       "orange": "Laranja"
     },
     "note": "A descrição é um lembrete pessoal. Os depósitos e rendimentos são registrados por você."
+  },
+  "pluggy": {
+    "title": "Caixinhas e reservas do banco",
+    "description": "Valores informados pelo banco, para consulta. Os totais do Tulvo usam seus registros locais.",
+    "setupDescription": "Configure o Meu Pluggy para consultar Caixinhas e saldos reservados compartilhados pelo banco.",
+    "setup": "Configurar Meu Pluggy",
+    "refresh": "Buscar dados do banco",
+    "refreshing": "Buscando dados…",
+    "refreshed": "Consulta concluída.",
+    "checkedAt": "Última consulta em {date}",
+    "notFetched": "Busque os dados para ver o que o banco compartilhou.",
+    "sourceStatus": {
+      "reserves": {
+        "empty": "Nenhum saldo reservado foi compartilhado nesta consulta.",
+        "failed": "A consulta de saldos reservados falhou. Valores já salvos continuam visíveis.",
+        "partiallyFailed": "A consulta de saldos reservados falhou em algumas conexões. Valores já salvos continuam visíveis."
+      },
+      "investments": {
+        "empty": "Nenhuma Caixinha, CDB ou RDB foi compartilhado como investimento nesta consulta.",
+        "failed": "A consulta de investimentos falhou. Valores já salvos continuam visíveis.",
+        "partiallyFailed": "A consulta de investimentos falhou em algumas conexões. Valores já salvos continuam visíveis."
+      }
+    },
+    "reserves": "Saldos reservados em conta",
+    "investments": "Caixinhas em investimentos",
+    "otherInvestments": "Outros CDBs e RDBs ({count})",
+    "otherInvestmentsHint": "A instituição enviou estes investimentos sem indicação de Caixinha.",
+    "reserve": "Saldo reservado",
+    "goal": "Caixinha",
+    "setupError": "Confira as conexões do Meu Pluggy em Minha conta.",
+    "busyError": "Aguarde alguns segundos antes de consultar novamente.",
+    "refreshError": "Não foi possível consultar os dados do banco agora.",
+    "links": {
+      "add": "Vincular a um cofrinho",
+      "edit": "Editar vínculo",
+      "linked": "Vinculado a {name}",
+      "cofrinho": "Cofrinho",
+      "link": "Vincular",
+      "save": "Salvar vínculo",
+      "saving": "Salvando…",
+      "cancel": "Cancelar",
+      "unlink": "Desvincular",
+      "create": "Criar cofrinho",
+      "saved": "Investimento vinculado.",
+      "unlinked": "Vínculo removido.",
+      "reportedBalance": "Saldo informado pelo banco",
+      "unavailable": "Saldo indisponível",
+      "unavailableInvestments": "Investimentos vinculados indisponíveis",
+      "investment": "Investimento do Meu Pluggy",
+      "investmentError": "O investimento está indisponível. Consulte os dados do banco novamente.",
+      "cofrinhoError": "Escolha um cofrinho ativo.",
+      "saveError": "Não foi possível alterar o vínculo. Tente novamente."
+    }
   }
 }

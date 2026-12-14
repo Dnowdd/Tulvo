@@ -10,7 +10,7 @@ import { identifyStatementRows } from "@/lib/statement-identity";
 import { MAX_STATEMENT_BYTES, MAX_STATEMENT_ROWS, statementDescription } from "@/lib/statement-import-types";
 import { matchStatementRows } from "@/lib/statement-match";
 import { pluggyAmountInBrl, pluggyStatementCsv, type PluggyTransaction } from "./statement";
-import { bankCandidateUses, needsBankReview, safeBankMatch, shiftedBankDayMatches } from "./bank-reconciliation";
+import { needsBankReview, strongBankOverlapMatches } from "./bank-reconciliation";
 import { bankReviewCsv, mergeReview, possibleInvoicePayment, readReview, type BankReviewRow } from "./sync-review";
 
 const DAY = 86_400_000;
@@ -36,8 +36,11 @@ export function parsePluggyBankRows(transactions: PluggyTransaction[], firstDay:
   });
 }
 
-function reviewRow({ externalId, date, description, detail, amountCents }: BankReviewRow): BankReviewRow {
-  return { externalId, date, description, detail, amountCents };
+function reviewRow(
+  { externalId, date, description, detail, amountCents }: BankReviewRow,
+  invoicePayment: boolean,
+): BankReviewRow {
+  return { externalId, date, description, detail, amountCents, ...(invoicePayment ? { invoicePayment: true } : {}) };
 }
 
 function reviewBatch(rows: BankReviewRow[], previous: BankReviewRow[]) {
@@ -60,6 +63,12 @@ export async function syncBankLedger(
 ) {
   const { accountId, user, rows: fetched, previousReview, transactions, merchants, stageOnly } = input;
   const previous = readReview(previousReview, "bank");
+  const paymentIds = new Set(
+    previous.filter(({ invoicePayment }) => invoicePayment).map(({ externalId }) => externalId),
+  );
+  for (const transaction of transactions) {
+    if (possibleInvoicePayment(transaction.description, transaction.operationType)) paymentIds.add(transaction.id);
+  }
   const allIds = [...new Set([...previous.map((row) => row.externalId), ...fetched.map((row) => row.externalId)])];
   const [account, ignored, identities] = await Promise.all([
     tx.bankAccount.findFirst({
@@ -82,10 +91,13 @@ export async function syncBankLedger(
   );
   const alreadyHandled = new Set([...saved.keys(), ...ignored.map(({ externalId }) => externalId)]);
   const fresh = new Map(fetched.map((row) => [row.externalId, row]));
+  let alreadyPresent = [...fresh.keys()].filter((id) => saved.has(id)).length;
   const combined = mergeReview(previous, fetched, new Set());
   if (stageOnly) {
-    const pending = combined.filter(({ externalId }) => !alreadyHandled.has(externalId)).map(reviewRow);
-    return reviewBatch(pending, previous);
+    const pending = combined
+      .filter(({ externalId }) => !alreadyHandled.has(externalId))
+      .map((row) => reviewRow(row, paymentIds.has(row.externalId)));
+    return { ...reviewBatch(pending, previous), alreadyPresent };
   }
   const rows = identifyStatementRows(
     combined
@@ -97,7 +109,7 @@ export async function syncBankLedger(
         balanceCents: fresh.get(row.externalId)?.balanceCents ?? null,
       })),
   ).rows;
-  if (!rows.length) return { added: 0, rows: [], blocked: false };
+  if (!rows.length) return { added: 0, rows: [], blocked: false, alreadyPresent };
 
   const dates = rows.map(({ date }) => parseDay(date).getTime());
   const [ledger, categories] = await Promise.all([
@@ -117,7 +129,7 @@ export async function syncBankLedger(
         amount: true,
         kind: true,
         cofrinhoMovement: { select: { id: true } },
-        statementImportIdentities: { select: { externalId: true } },
+        statementImportIdentities: { select: { externalId: true, origin: true, sourceBalanceCents: true } },
       },
     }),
     tx.category.findMany({ where: { userId: user.id }, select: { id: true, name: true, kind: true } }),
@@ -136,15 +148,26 @@ export async function syncBankLedger(
     amountCents: Math.round(entry.amount.toNumber() * 100),
     isTransfer: entry.kind === "MOVIMENTACAO" || Boolean(entry.cofrinhoMovement),
     hasStatementIdentity: Boolean(entry.statementImportIdentities.length),
+    identities: entry.statementImportIdentities,
   }));
   const matches = matchStatementRows(matchingRows, matchingLedger, categories, accountId, user.name);
-  const byExternalId = new Map(transactions.map((transaction) => [transaction.id, transaction]));
-  const candidateUses = bankCandidateUses(matches);
-  const shifted = shiftedBankDayMatches(matchingRows, matches, matchingLedger, accountId, candidateUses);
-  const alreadyHasProviderIdentity = new Set(
-    ledger
-      .filter((entry) => entry.statementImportIdentities.some(({ externalId }) => externalId !== null))
-      .map(({ id }) => id),
+  const invoicePayments = new Set(
+    rows
+      .filter(
+        (row) =>
+          (row.externalId !== null && paymentIds.has(row.externalId)) ||
+          possibleInvoicePayment(row.description) ||
+          possibleInvoicePayment(row.detail ?? ""),
+      )
+      .map(({ line }) => line),
+  );
+  const overlaps = strongBankOverlapMatches(
+    matchingRows,
+    matches,
+    matchingLedger,
+    accountId,
+    "pluggy",
+    invoicePayments,
   );
   const review: BankReviewRow[] = [];
   const entries: Prisma.TransactionCreateManyInput[] = [];
@@ -154,21 +177,22 @@ export async function syncBankLedger(
   rows.forEach((row, index) => {
     if (!row.externalId || alreadyHandled.has(row.externalId)) return;
     const match = matches[index];
-    const candidateId = safeBankMatch(row, match, candidateUses)?.id ?? shifted.get(row.line);
-    if (candidateId && !alreadyHasProviderIdentity.has(candidateId)) {
+    const candidateId = overlaps.get(row.line)?.id;
+    if (candidateId) {
+      if (fresh.has(row.externalId)) alreadyPresent++;
       newIdentities.push({
         accountId,
         transactionId: candidateId,
         fingerprint: row.fingerprint,
         externalId: row.externalId,
+        origin: "pluggy",
+        sourceBalanceCents: row.balanceCents === null ? null : BigInt(row.balanceCents),
       });
       return;
     }
-    const operation = byExternalId.get(row.externalId)?.operationType;
-    const invoicePayment =
-      possibleInvoicePayment(row.description, operation) || possibleInvoicePayment(row.detail ?? "");
+    const invoicePayment = invoicePayments.has(row.line);
     if (needsBankReview(match, invoicePayment)) {
-      review.push(reviewRow({ ...row, externalId: row.externalId }));
+      review.push(reviewRow({ ...row, externalId: row.externalId }, invoicePayment));
       return;
     }
 
@@ -185,12 +209,19 @@ export async function syncBankLedger(
       categoryId: match.suggestedCategoryId,
       merchantId: guessMerchant(description, merchants)?.id ?? null,
     });
-    newIdentities.push({ accountId, transactionId: id, fingerprint: row.fingerprint, externalId: row.externalId });
+    newIdentities.push({
+      accountId,
+      transactionId: id,
+      fingerprint: row.fingerprint,
+      externalId: row.externalId,
+      origin: "pluggy",
+      sourceBalanceCents: row.balanceCents === null ? null : BigInt(row.balanceCents),
+    });
     balanceDelta += row.amountCents;
   });
 
   const pending = reviewBatch(review, previous);
-  if (pending.blocked) return pending;
+  if (pending.blocked) return { ...pending, alreadyPresent };
   const projected = Math.round(account.balance.toNumber() * 100) + balanceDelta;
   if (Math.abs(projected) > MAX_BALANCE_CENTS) throw new Error("Account balance overflow");
   if (entries.length) {
@@ -198,5 +229,5 @@ export async function syncBankLedger(
     await incrementAccountBalances(tx, new Map([[accountId, balanceDelta / 100]]));
   }
   if (newIdentities.length) await tx.statementImportIdentity.createMany({ data: newIdentities });
-  return { ...pending, added: entries.length };
+  return { ...pending, added: entries.length, alreadyPresent };
 }

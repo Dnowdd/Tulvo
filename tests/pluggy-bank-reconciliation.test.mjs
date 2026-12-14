@@ -58,7 +58,7 @@ function existing(id, description, amount, day, externalId = null) {
     kind: "SAIDA",
     categoryId: null,
     cofrinhoMovement: null,
-    statementImportIdentities: [{ externalId }],
+    statementImportIdentities: [{ externalId, origin: "csv", sourceBalanceCents: null }],
   };
 }
 
@@ -129,6 +129,7 @@ test("rechecks queued rows, links unique CSV matches across close dates and leav
     { kind: "bank", rows: result.rows },
   );
   assert.equal(again.added, 0);
+  assert.equal(again.alreadyPresent, 2);
   assert.equal(again.rows.length, 1);
   assert.equal(fixture.entries.length, 1);
   assert.equal(fixture.balanceChanges(), -40);
@@ -214,7 +215,7 @@ test("automatic sync links a complete shifted batch without inserting new entrie
   const staged = await sync(fixture.tx, transactions, null, true);
   assert.equal(staged.rows.length, 3);
   const result = await sync(fixture.tx, transactions);
-  assert.deepEqual(result, { added: 0, rows: [], blocked: false });
+  assert.deepEqual(result, { added: 0, rows: [], blocked: false, alreadyPresent: 3 });
   assert.deepEqual(
     new Map(fixture.identities.map(({ externalId, transactionId }) => [externalId, transactionId])),
     new Map([
@@ -225,6 +226,23 @@ test("automatic sync links a complete shifted batch without inserting new entrie
   );
   await sync(fixture.tx, transactions);
   assert.equal(fixture.identities.length, 3);
+  assert.equal(fixture.entries.length, 0);
+  assert.equal(fixture.balanceChanges(), 0);
+});
+
+test("keeps provider-identified bill payments pending after they leave the query window", async () => {
+  const fixture = bankFixture();
+  const item = {
+    ...pix("payment-from-bank", -75, "Financeira"),
+    operationType: "PAGAMENTO_FATURA",
+    description: "Débito",
+  };
+  const first = await sync(fixture.tx, [item]);
+  assert.equal(first.rows.length, 1);
+  assert.equal(first.rows[0].invoicePayment, true);
+  const later = await sync(fixture.tx, [], { kind: "bank", rows: first.rows });
+  assert.equal(later.added, 0);
+  assert.equal(later.rows.length, 1);
   assert.equal(fixture.entries.length, 0);
   assert.equal(fixture.balanceChanges(), 0);
 });

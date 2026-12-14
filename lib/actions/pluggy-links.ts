@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { isoDay, parseDay } from "@/lib/dates";
 import type { PluggyLink } from "@/lib/generated/prisma/client";
+import { loadPluggyCardSnapshot, readPluggyCardSnapshot } from "@/lib/pluggy/card-details";
 import { prisma } from "@/lib/prisma";
 import { PLUGGY_MAX_DAYS, UUID_PATTERN } from "@/lib/pluggy/config";
 import {
@@ -18,6 +19,7 @@ import {
 } from "@/lib/pluggy/connection";
 import { pluggyToday } from "@/lib/pluggy/statement";
 import { hasInitialBankReview, readReview } from "@/lib/pluggy/sync-review";
+import { readPluggySyncStatus } from "@/lib/pluggy/sync-status";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -38,13 +40,17 @@ export interface PluggyLinkDto {
   bankAccountId: string | null;
   creditCardId: string | null;
   autoSync: boolean;
+  autoImportCard: boolean;
   importFrom: string;
   lastSyncedAt: string | null;
   lastAttemptAt: string | null;
   providerUpdatedAt: string | null;
   lastError: string | null;
+  lastResult: ReturnType<typeof readPluggySyncStatus>["summary"];
+  lastSyncIssue: ReturnType<typeof readPluggySyncStatus>["issue"];
   pendingReview: number;
   initialReview: boolean;
+  cardSnapshot: ReturnType<typeof readPluggyCardSnapshot>;
 }
 
 interface CreatePluggyLinkInput {
@@ -70,9 +76,13 @@ const createInput = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
 });
-const updateInput = z.object({ id: recordId, autoSync: z.boolean() });
+const updateInput = z.union([
+  z.strictObject({ id: recordId, autoSync: z.boolean() }),
+  z.strictObject({ id: recordId, autoImportCard: z.boolean() }),
+]);
 
 function linkDto(link: PluggyLink): PluggyLinkDto {
+  const { summary, issue, observedProviderUpdatedAt } = readPluggySyncStatus(link.lastResult);
   return {
     id: link.id,
     providerAccountId: link.providerAccountId,
@@ -81,15 +91,19 @@ function linkDto(link: PluggyLink): PluggyLinkDto {
     bankAccountId: link.bankAccountId,
     creditCardId: link.creditCardId,
     autoSync: link.autoSync,
+    autoImportCard: link.autoImportCard,
     importFrom: isoDay(link.importFrom),
     lastSyncedAt: link.lastSyncedAt?.toISOString() ?? null,
     lastAttemptAt: link.lastAttemptAt?.toISOString() ?? null,
-    providerUpdatedAt: link.providerUpdatedAt?.toISOString() ?? null,
+    providerUpdatedAt: observedProviderUpdatedAt ?? link.providerUpdatedAt?.toISOString() ?? null,
     lastError: link.lastError,
+    lastResult: link.lastSyncedAt && summary?.alreadyPresent !== undefined ? summary : null,
+    lastSyncIssue: issue,
     pendingReview: link.bankAccountId
       ? readReview(link.pendingReview, "bank").length
       : readReview(link.pendingReview, "card").length,
     initialReview: hasInitialBankReview(link.pendingReview),
+    cardSnapshot: link.creditCardId ? readPluggyCardSnapshot(link.cardSnapshot) : null,
   };
 }
 
@@ -161,10 +175,14 @@ export async function createPluggyLink(input: CreatePluggyLinkInput): Promise<Re
     if ((source.type === "CREDIT") !== Boolean(creditCardId)) return { ok: false, error: t("invalidDestination") };
 
     const last4 = pluggyAccountLast4(source);
+    const cardSnapshot = creditCardId
+      ? await loadPluggyCardSnapshot(connection.apiKey, source, null).catch(() => undefined)
+      : undefined;
     const link = await prisma.$transaction(
       async (tx) => {
         const settings = await tx.pluggySettings.findUnique({
           where: { userId: user.id, clientId: connection.clientId, itemIds: { has: source.itemId } },
+          select: { userId: true },
         });
         if (!settings) return null;
         const destination = bankAccountId
@@ -196,6 +214,7 @@ export async function createPluggyLink(input: CreatePluggyLinkInput): Promise<Re
             autoSync,
             importFrom: start,
             pendingReview: source.type === "BANK" ? { kind: "bank", rows: [], initial: true } : undefined,
+            cardSnapshot,
           },
         });
       },
@@ -212,15 +231,26 @@ export async function createPluggyLink(input: CreatePluggyLinkInput): Promise<Re
   }
 }
 
-export async function updatePluggyLink(input: { id: string; autoSync: boolean }): Promise<Result<PluggyLinkDto>> {
+export async function updatePluggyLink(input: z.input<typeof updateInput>): Promise<Result<PluggyLinkDto>> {
   const user = await pluggyAllowedUser();
   if (!user) return pluggyOff();
   const t = await getTranslations("pluggy.errors");
   const result = updateInput.safeParse(input);
   if (!result.success) return { ok: false, error: t("linkNotFound") };
-  const { id, autoSync } = result.data;
+  const { id } = result.data;
+  const data =
+    "autoImportCard" in result.data
+      ? { autoImportCard: result.data.autoImportCard }
+      : { autoSync: result.data.autoSync };
   try {
-    const link = await prisma.pluggyLink.update({ where: { id, userId: user.id }, data: { autoSync } });
+    const link = await prisma.pluggyLink.update({
+      where: {
+        id,
+        userId: user.id,
+        ...("autoImportCard" in data ? { creditCard: { is: { userId: user.id, archivedAt: null } } } : {}),
+      },
+      data,
+    });
     revalidatePath("/", "layout");
     return { ok: true, data: linkDto(link) };
   } catch (error) {

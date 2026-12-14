@@ -268,5 +268,58 @@
       "orange": "Orange"
     },
     "note": "The description is a personal reminder. Deposits and yields are recorded by you."
+  },
+  "pluggy": {
+    "title": "Bank savings boxes and reserves",
+    "description": "Amounts reported by your bank for reference. Tulvo’s totals use your local records.",
+    "setupDescription": "Set up Meu Pluggy to view savings boxes and reserved balances shared by your bank.",
+    "setup": "Set up Meu Pluggy",
+    "refresh": "Fetch bank data",
+    "refreshing": "Fetching bank data…",
+    "refreshed": "Bank data checked.",
+    "checkedAt": "Last checked {date}",
+    "notFetched": "Fetch bank data to see what your bank shared.",
+    "sourceStatus": {
+      "reserves": {
+        "empty": "No reserved balances were shared in this check.",
+        "failed": "Couldn’t check reserved balances. Any saved amounts are still shown.",
+        "partiallyFailed": "Some connections couldn’t provide reserved balances. Any saved amounts are still shown."
+      },
+      "investments": {
+        "empty": "No savings boxes, CDBs or RDBs were shared as investments in this check.",
+        "failed": "Couldn’t check investments. Any saved amounts are still shown.",
+        "partiallyFailed": "Some connections couldn’t provide investments. Any saved amounts are still shown."
+      }
+    },
+    "reserves": "Reserved account balances",
+    "investments": "Savings boxes held as investments",
+    "otherInvestments": "Other CDBs and RDBs ({count})",
+    "otherInvestmentsHint": "The institution shared these investments without a savings box label.",
+    "reserve": "Reserved balance",
+    "goal": "Savings box",
+    "setupError": "Check your Meu Pluggy connections in My account.",
+    "busyError": "Wait a few seconds before fetching bank data again.",
+    "refreshError": "Couldn’t fetch bank data right now.",
+    "links": {
+      "add": "Link to a savings box",
+      "edit": "Edit link",
+      "linked": "Linked to {name}",
+      "cofrinho": "Savings box",
+      "link": "Link",
+      "save": "Save link",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "unlink": "Unlink",
+      "create": "Create savings box",
+      "saved": "Investment linked.",
+      "unlinked": "Link removed.",
+      "reportedBalance": "Balance reported by the bank",
+      "unavailable": "Balance unavailable",
+      "unavailableInvestments": "Unavailable linked investments",
+      "investment": "Meu Pluggy investment",
+      "investmentError": "This investment is unavailable. Fetch bank data again.",
+      "cofrinhoError": "Choose an active savings box.",
+      "saveError": "Couldn’t update the link. Try again."
+    }
   }
 }

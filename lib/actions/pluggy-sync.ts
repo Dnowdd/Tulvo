@@ -6,6 +6,7 @@ import { isoDay, parseDay } from "@/lib/dates";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { loadMerchantCandidates } from "@/lib/merchants/data";
 import { guessMerchant } from "@/lib/merchants/match";
+import { loadPluggyCardSnapshot } from "@/lib/pluggy/card-details";
 import { PluggyError, pluggyItem, pluggyTransactions } from "@/lib/pluggy/client";
 import { PLUGGY_MAX_DAYS } from "@/lib/pluggy/config";
 import {
@@ -17,17 +18,30 @@ import {
 } from "@/lib/pluggy/connection";
 import { pluggyToday } from "@/lib/pluggy/statement";
 import { parsePluggyBankRows, syncBankLedger } from "@/lib/pluggy/sync-bank";
-import { cardReviewEntry, cardReviewVersion, getCardReviewCandidates, isCardReviewMatch } from "@/lib/pluggy/sync-card";
+import {
+  cardIdentityFilter,
+  cardNoticeVersion,
+  cardReviewEntry,
+  cardReviewVersion,
+  cardSourceVersion,
+  getCardReviewCandidates,
+  isCardNoticeVersion,
+  isCardReviewMatch,
+  planCardSync,
+} from "@/lib/pluggy/sync-card";
 import {
   bankReviewCsv,
+  cardInitialReviewedThrough,
+  cardPendingReview,
   cardReviewRows,
   hasInitialBankReview,
   readReview,
-  refreshCardReview,
+  type CardReviewRow,
   type PluggyCardDecision,
   type PluggyCardReviewEntry,
   type PluggySyncSummary,
 } from "@/lib/pluggy/sync-review";
+import { pluggySyncIssue, readPluggySyncStatus, type PluggySyncIssue } from "@/lib/pluggy/sync-status";
 import { prisma } from "@/lib/prisma";
 import { MAX_STATEMENT_ROWS } from "@/lib/statement-import-types";
 
@@ -91,15 +105,42 @@ async function serializable<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>)
   }
 }
 
+async function importCardPurchase(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  cardId: string,
+  row: CardReviewRow,
+  merchants: Awaited<ReturnType<typeof loadMerchantCandidates>>,
+) {
+  const expense = await tx.cardExpense.create({
+    data: {
+      userId,
+      cardId,
+      description: row.description,
+      date: parseDay(row.date),
+      amount: row.amountCents / 100,
+      merchantId: guessMerchant(row.description, merchants)?.id ?? null,
+    },
+    select: { id: true },
+  });
+  return expense.id;
+}
+
 function dateWindow(link: SyncLink, now: Date) {
   const lastDay = pluggyToday(now);
   const today = parseDay(lastDay).getTime();
   const overlapDays = link.creditCardId ? CARD_OVERLAP_DAYS : BANK_OVERLAP_DAYS;
-  const anchor = link.providerUpdatedAt ?? link.lastSyncedAt;
+  const anchor = hasInitialBankReview(link.pendingReview) ? null : syncWindowAnchor(link);
   const lastSyncDay = anchor && pluggyToday(anchor);
   const previous = lastSyncDay ? parseDay(lastSyncDay).getTime() - overlapDays * DAY : 0;
   const firstDay = isoDay(new Date(Math.max(link.importFrom.getTime(), today - PLUGGY_MAX_DAYS * DAY, previous)));
   return { firstDay, lastDay };
+}
+
+function syncWindowAnchor(link: SyncLink) {
+  const { windowAnchorAt } = readPluggySyncStatus(link.lastResult);
+  if (windowAnchorAt === undefined) return link.providerUpdatedAt ?? link.lastSyncedAt;
+  return windowAnchorAt === null ? null : new Date(windowAnchorAt);
 }
 
 async function bankDataState(apiKey: string, itemId: string) {
@@ -107,14 +148,15 @@ async function bankDataState(apiKey: string, itemId: string) {
     if (error instanceof PluggyError && (error.status === 403 || error.status === 404)) return null;
     throw error;
   });
-  if (item?.status === "LOGIN_ERROR" || item?.status === "WAITING_USER_INPUT") throw new SyncError("reconnect");
+  const issue = pluggySyncIssue(item);
   const lastUpdatedAt = item?.lastUpdatedAt ? new Date(item.lastUpdatedAt) : null;
   return {
     providerUpdatedAt:
       lastUpdatedAt && !Number.isNaN(lastUpdatedAt.getTime()) && lastUpdatedAt.getTime() <= Date.now()
         ? lastUpdatedAt
         : undefined,
-    complete: item?.status === "UPDATED" && item.executionStatus !== "PARTIAL_SUCCESS",
+    issue,
+    complete: issue === null,
   };
 }
 
@@ -126,9 +168,8 @@ async function syncLink(
 ): Promise<(PluggySyncSummary & { blocked: boolean }) | null> {
   const initialReview = hasInitialBankReview(link.pendingReview);
   if (initialReview) {
-    if (auto) return null;
     const pending = readReview(link.pendingReview, "bank");
-    if (pending.length) return { added: 0, review: pending.length, blocked: false };
+    if (pending.length) return auto ? null : { added: 0, review: pending.length, blocked: false };
   }
 
   const attemptAt = new Date();
@@ -143,42 +184,71 @@ async function syncLink(
     return null;
   }
 
+  let issue: PluggySyncIssue | null = null;
+  let providerUpdatedAt: Date | undefined;
   try {
     const conn = await connection();
     if (!conn?.itemIds.includes(link.itemId)) throw new SyncError("unavailable");
     const { firstDay, lastDay } = dateWindow(link, attemptAt);
-    const [bank, sources] = await Promise.all([
+    const [bank, sources] = await Promise.allSettled([
       bankDataState(conn.apiKey, link.itemId),
       getPluggySources({ apiKey: conn.apiKey, itemIds: [link.itemId] }),
     ]);
-    if (
-      !sources.some(
-        (source) =>
-          source.id === link.providerAccountId &&
-          source.itemId === link.itemId &&
-          source.currencyCode === "BRL" &&
-          (link.bankAccountId ? source.type === "BANK" : source.type === "CREDIT" && source.subtype === "CREDIT_CARD"),
-      )
-    ) {
-      throw new SyncError("unavailable");
+    if (bank.status === "rejected") throw bank.reason;
+    issue = bank.value.issue;
+    providerUpdatedAt = bank.value.providerUpdatedAt;
+    if (issue === "reconnect") throw new SyncError("reconnect");
+    if (sources.status === "rejected") throw sources.reason;
+    const source = sources.value.find(
+      (candidate) =>
+        candidate.id === link.providerAccountId &&
+        candidate.itemId === link.itemId &&
+        candidate.currencyCode === "BRL" &&
+        (link.bankAccountId
+          ? candidate.type === "BANK"
+          : candidate.type === "CREDIT" && candidate.subtype === "CREDIT_CARD"),
+    );
+    if (!source) throw new SyncError("unavailable");
+    const currentScope = {
+      ...scope,
+      lastAttemptAt: attemptAt,
+      settings: { clientId: conn.clientId, itemIds: { has: link.itemId } },
+    };
+    const [transactionResult, cardSnapshot] = await Promise.all([
+      firstDay <= lastDay
+        ? pluggyTransactions(conn.apiKey, link.providerAccountId, firstDay, lastDay).then(
+            (rows) => ({ ok: true as const, rows }),
+            (error: unknown) => ({ ok: false as const, error }),
+          )
+        : Promise.resolve({ ok: true as const, rows: [] }),
+      link.creditCardId
+        ? loadPluggyCardSnapshot(conn.apiKey, source, link.cardSnapshot).catch(() => undefined)
+        : undefined,
+    ]);
+    if (!transactionResult.ok) {
+      if (cardSnapshot) {
+        await prisma.pluggyLink.updateMany({
+          where: { ...currentScope, ...(auto ? { autoSync: true } : {}) },
+          data: { cardSnapshot },
+        });
+      }
+      throw transactionResult.error;
     }
-    const transactions =
-      firstDay <= lastDay ? await pluggyTransactions(conn.apiKey, link.providerAccountId, firstDay, lastDay) : [];
+    const transactions = transactionResult.rows;
     const bankRows = link.bankAccountId ? parsePluggyBankRows(transactions, firstDay, lastDay) : [];
     const cardRows = link.creditCardId ? cardReviewRows(transactions, firstDay, lastDay) : [];
-    const merchants = bankRows.length ? await loadMerchantCandidates(user.id) : [];
+    const merchants =
+      bankRows.length || (link.autoImportCard && cardRows.some(({ autoEligible }) => autoEligible))
+        ? await loadMerchantCandidates(user.id)
+        : [];
 
     return await serializable(async (tx) => {
       const current = await tx.pluggyLink.findFirst({
-        where: {
-          ...scope,
-          lastAttemptAt: attemptAt,
-          settings: { clientId: conn.clientId, itemIds: { has: link.itemId } },
-        },
+        where: currentScope,
       });
       if (!current) throw new SyncError("unavailable");
       const stageOnly = hasInitialBankReview(current.pendingReview);
-      if (auto && (!current.autoSync || stageOnly)) return null;
+      if (auto && !current.autoSync) return null;
       if (initialReview !== stageOnly) throw new SyncError("reviewChanged");
 
       let summary: PluggySyncSummary;
@@ -194,42 +264,108 @@ async function syncLink(
           merchants,
           stageOnly,
         });
-        summary = { added: result.added, review: result.rows.length };
+        summary = { added: result.added, review: result.rows.length, alreadyPresent: result.alreadyPresent };
         pendingReview = {
           kind: "bank",
           rows: result.rows.map((row) => ({ ...row })),
-          ...(stageOnly && (result.rows.length || result.blocked) ? { initial: true } : {}),
+          ...(stageOnly ? { initial: true } : {}),
         };
         blocked = result.blocked;
       } else if (current.creditCardId) {
+        const cardId = current.creditCardId;
         const previous = readReview(current.pendingReview, "card");
-        const ids = [...new Set([...previous, ...cardRows].map(({ externalId }) => externalId))];
-        const identity = await tx.pluggyCardTransaction.findMany({
-          where: { creditCardId: current.creditCardId, externalId: { in: ids } },
-          select: { externalId: true },
-        });
-        const rows = refreshCardReview(
+        const initialReviewed = cardInitialReviewedThrough(current.pendingReview);
+        const autoAfter = bank.value.complete && current.autoImportCard ? initialReviewed : null;
+        const [identities, candidates, latestPaid] = await Promise.all([
+          tx.pluggyCardTransaction.findMany({
+            where: {
+              creditCardId: cardId,
+              ...cardIdentityFilter(
+                cardRows.map(({ externalId, pluggyId }) => ({ externalId, sourcePluggyId: pluggyId })),
+              ),
+            },
+            select: {
+              externalId: true,
+              cardExpenseId: true,
+              sourceVersion: true,
+              sourcePluggyId: true,
+              cardExpense: { select: { amount: true } },
+            },
+          }),
+          autoAfter
+            ? getCardReviewCandidates(
+                tx,
+                user.id,
+                cardId,
+                cardRows.filter(({ autoEligible, date }) => autoEligible && date > autoAfter),
+              )
+            : [],
+          autoAfter
+            ? tx.cardExpense.findFirst({
+                where: { userId: user.id, cardId, paidAt: { not: null } },
+                select: { paidAt: true },
+                orderBy: { paidAt: "desc" },
+              })
+            : null,
+        ]);
+        const plan = planCardSync({
           previous,
-          cardRows,
-          new Set(identity.map(({ externalId }) => externalId)),
-          bank.complete ? { firstDay, lastDay } : null,
-        );
-        blocked = rows.length > MAX_STATEMENT_ROWS;
+          current: cardRows,
+          identities,
+          candidates,
+          autoAfter,
+          paidThrough: latestPaid?.paidAt ? pluggyToday(latestPaid.paidAt) : null,
+          completeWindow: bank.value.complete ? { firstDay, lastDay } : null,
+        });
+        blocked = plan.rows.length > MAX_STATEMENT_ROWS;
         if (blocked && !previous.length) throw new SyncError("tooManyRows");
-        const pending = blocked ? previous : rows;
-        summary = { added: 0, review: pending.length };
-        pendingReview = { kind: "card", rows: pending.map((row) => ({ ...row })) };
+        const pending = blocked ? previous : plan.rows;
+        let added = 0;
+        let alreadyPresent = plan.alreadyPresent;
+        if (!blocked) {
+          for (const { row, externalId } of plan.baseline) {
+            await tx.pluggyCardTransaction.update({
+              where: { creditCardId_externalId: { creditCardId: cardId, externalId } },
+              data: { sourceVersion: cardSourceVersion(row), sourcePluggyId: row.sourcePluggyId },
+            });
+          }
+          for (const { row, expenseId } of plan.automatic) {
+            const cardExpenseId = expenseId ?? (await importCardPurchase(tx, user.id, cardId, row, merchants));
+            await tx.pluggyCardTransaction.create({
+              data: {
+                creditCardId: cardId,
+                externalId: row.externalId,
+                cardExpenseId,
+                sourceVersion: cardSourceVersion(row),
+                sourcePluggyId: row.sourcePluggyId,
+              },
+            });
+            if (expenseId) alreadyPresent++;
+            else added++;
+          }
+        }
+        summary = { added, review: pending.length, alreadyPresent };
+        pendingReview = cardPendingReview(pending, initialReviewed);
       } else {
         throw new SyncError("unavailable");
       }
 
+      const lastResult = readPluggySyncStatus(current.lastResult);
+      const advanceWindow = !blocked && bank.value.complete;
       await tx.pluggyLink.update({
         where: { id: current.id, lastAttemptAt: attemptAt },
         data: {
           lastSyncedAt: blocked ? undefined : attemptAt,
-          providerUpdatedAt: blocked ? undefined : bank.providerUpdatedAt,
+          providerUpdatedAt: advanceWindow ? providerUpdatedAt : undefined,
           pendingReview,
-          lastResult: { ...summary },
+          cardSnapshot,
+          lastResult: {
+            ...(blocked ? lastResult.summary : summary),
+            issue,
+            observedProviderUpdatedAt: providerUpdatedAt?.toISOString() ?? lastResult.observedProviderUpdatedAt,
+            windowAnchorAt:
+              (advanceWindow ? (providerUpdatedAt ?? attemptAt) : syncWindowAnchor(current))?.toISOString() ?? null,
+          },
           lastError: blocked ? (await getTranslations("pluggySync"))("tooManyRows") : null,
         },
       });
@@ -237,9 +373,20 @@ async function syncLink(
     });
   } catch (error) {
     const failure = await syncFailure(error);
+    if (error instanceof SyncError && error.key === "unavailable") issue = "unavailable";
+    if (error instanceof PluggyError && error.code === "credentials") issue = "reconnect";
+    const lastResult = readPluggySyncStatus(link.lastResult);
     await prisma.pluggyLink.updateMany({
       where: { userId: user.id, id: link.id, lastAttemptAt: attemptAt },
-      data: { lastError: failure.error },
+      data: {
+        lastError: failure.error,
+        lastResult: {
+          ...lastResult.summary,
+          issue,
+          observedProviderUpdatedAt: providerUpdatedAt?.toISOString() ?? lastResult.observedProviderUpdatedAt,
+          windowAnchorAt: syncWindowAnchor(link)?.toISOString() ?? null,
+        },
+      },
     });
     throw error;
   }
@@ -258,7 +405,8 @@ async function syncManual(id: string, initialOnly: boolean): Promise<Result<Plug
     const result = await syncLink(user, link, false, () => getPluggyConnection(user.id));
     if (!result) throw new SyncError("busy");
     if (result.blocked) throw new SyncError("tooManyRows");
-    return { ok: true, data: { added: result.added, review: result.review } };
+    const { added, review, alreadyPresent } = result;
+    return { ok: true, data: { added, review, alreadyPresent } };
   } catch (error) {
     return syncFailure(error);
   } finally {
@@ -283,10 +431,12 @@ export async function syncDuePluggyLinks(): Promise<Result<PluggySyncSummary>> {
       where: { autoSync: true, AND: [linkFilter(user.id), dueFilter(cutoff)] },
       orderBy: [{ lastAttemptAt: { sort: "asc", nulls: "first" } }, { id: "asc" }],
     });
-    const links = candidates.filter(({ pendingReview }) => !hasInitialBankReview(pendingReview));
+    const links = candidates.filter(
+      ({ pendingReview }) => !hasInitialBankReview(pendingReview) || readReview(pendingReview, "bank").length === 0,
+    );
     let connection: Promise<Connection> | undefined;
     const getConnection = () => (connection ??= getPluggyConnection(user.id));
-    const summary = { added: 0, review: 0 };
+    const summary = { added: 0, review: 0, alreadyPresent: 0 };
     let failure: { error: unknown } | null = null;
 
     for (let start = 0; start < links.length; start += AUTO_CONCURRENCY) {
@@ -298,6 +448,7 @@ export async function syncDuePluggyLinks(): Promise<Result<PluggySyncSummary>> {
         else if (result.value) {
           summary.added += result.value.added;
           summary.review += result.value.review;
+          summary.alreadyPresent += result.value.alreadyPresent ?? 0;
         }
       }
     }
@@ -378,6 +529,11 @@ export async function savePluggyCardReview(
 
       const rows = readReview(link.pendingReview, "card");
       const byId = new Map(rows.map((row) => [row.externalId, row]));
+      const selectedRows = rows.filter(({ externalId }) => allIds.has(externalId));
+      const known = await tx.pluggyCardTransaction.findMany({
+        where: { creditCardId: cardId, ...cardIdentityFilter(selectedRows) },
+        select: { externalId: true, sourcePluggyId: true, sourceVersion: true, cardExpenseId: true },
+      });
       const existing = await tx.cardExpense.findMany({
         where: { id: { in: [...expenseIds] }, userId: user.id, cardId },
         select: {
@@ -390,40 +546,66 @@ export async function savePluggyCardReview(
       });
       const expenses = new Map(existing.map((entry) => [entry.id, entry]));
       let added = 0;
+      let alreadyPresent = 0;
       for (const decision of decisions) {
         const row = byId.get(decision.externalId);
         if (!row || cardReviewVersion(row) !== decision.version) throw new SyncError("reviewChanged");
+        if (row.issue && decision.action !== "skip") throw new SyncError("invalidDecision");
+
+        const identity =
+          known.find((entry) => entry.externalId === row.externalId) ??
+          known.find(
+            (entry) =>
+              row.sourcePluggyId &&
+              (entry.sourcePluggyId === row.sourcePluggyId || entry.externalId === `pluggy:${row.sourcePluggyId}`),
+          );
+        if (identity && (identity.cardExpenseId || !isCardNoticeVersion(identity.sourceVersion))) {
+          if (!row.issue || decision.action !== "skip") throw new SyncError("reviewChanged");
+          if (row.issue !== "missing") {
+            await tx.pluggyCardTransaction.update({
+              where: { creditCardId_externalId: { creditCardId: cardId, externalId: identity.externalId } },
+              data: { sourceVersion: cardSourceVersion(row), sourcePluggyId: row.sourcePluggyId },
+            });
+          }
+          continue;
+        }
 
         let cardExpenseId: string | null = null;
         if (decision.action === "match") {
           const expense = decision.expenseId && expenses.get(decision.expenseId);
-          if (!expense || !isCardReviewMatch(row, expense)) throw new SyncError("reviewChanged");
-          cardExpenseId = expense.pluggyTransaction ? null : expense.id;
-        } else if (decision.action === "import") {
-          const expense = await tx.cardExpense.create({
-            data: {
-              userId: user.id,
-              cardId,
-              description: row.description,
-              date: parseDay(row.date),
-              amount: row.amountCents / 100,
-              merchantId: guessMerchant(row.description, merchants)?.id ?? null,
-            },
-            select: { id: true },
-          });
+          if (!expense || expense.pluggyTransaction || !isCardReviewMatch(row, expense))
+            throw new SyncError("reviewChanged");
           cardExpenseId = expense.id;
+          alreadyPresent++;
+        } else if (decision.action === "import") {
+          cardExpenseId = await importCardPurchase(tx, user.id, cardId, row, merchants);
           added++;
         }
-        await tx.pluggyCardTransaction.create({
-          data: { creditCardId: cardId, externalId: row.externalId, cardExpenseId },
-        });
+
+        const data = {
+          cardExpenseId,
+          sourceVersion: row.issue ? cardNoticeVersion(row) : cardSourceVersion(row),
+          sourcePluggyId: row.sourcePluggyId,
+        };
+        if (identity) {
+          await tx.pluggyCardTransaction.update({
+            where: { creditCardId_externalId: { creditCardId: cardId, externalId: identity.externalId } },
+            data,
+          });
+        } else {
+          await tx.pluggyCardTransaction.create({
+            data: { creditCardId: cardId, externalId: row.externalId, ...data },
+          });
+        }
       }
 
       const remaining = rows.filter(({ externalId }) => !allIds.has(externalId));
-      const result = { added, review: remaining.length };
+      const initialReviewed =
+        cardInitialReviewedThrough(link.pendingReview) ?? (remaining.length ? null : pluggyToday());
+      const result = { added, review: remaining.length, alreadyPresent };
       await tx.pluggyLink.update({
         where: { id: link.id },
-        data: { pendingReview: { kind: "card", rows: remaining.map((row) => ({ ...row })) }, lastResult: result },
+        data: { pendingReview: cardPendingReview(remaining, initialReviewed) },
       });
       return result;
     });

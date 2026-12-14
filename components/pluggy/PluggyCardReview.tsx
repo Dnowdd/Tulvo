@@ -7,6 +7,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Money } from "@/components/ui/Money";
 import { useToast } from "@/components/ui/ToastProvider";
 import { loadPluggyCardReview, savePluggyCardReview } from "@/lib/actions/pluggy-sync";
+import { fmt } from "@/lib/format";
 import type { PluggyCardDecision } from "@/lib/pluggy/sync-review";
 import { btn, btnAccent, inputWrap } from "@/lib/ui";
 
@@ -98,31 +99,55 @@ export function PluggyCardReview({ id, onClose }: { id: string; onClose: () => v
           </button>
         )}
         {rows?.length === 0 && <p className="text-sm text-muted">{t("nothingToReview")}</p>}
-        {rows?.map((row) => (
-          <label className="grid gap-2 rounded-field border border-border p-3" key={row.externalId}>
-            <span className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0 text-sm font-semibold break-words">{row.description}</span>
-              <Money value={row.amount} weight={650} />
-            </span>
-            <span className="text-xs text-muted">{dateLabel(row.date)}</span>
-            <select
-              className={`${inputWrap} w-full text-sm text-text`}
-              value={choices[row.externalId] ?? ""}
-              aria-label={t("reviewDecision", { description: row.description })}
-              disabled={busy}
-              onChange={(event) => setChoices({ ...choices, [row.externalId]: event.target.value })}
-            >
-              <option value="">{t("defer")}</option>
-              <option value="import">{t("addToInvoice")}</option>
-              {row.candidates.map((candidate) => (
-                <option key={candidate.id} value={candidate.id}>
-                  {t("matchPurchase", { description: candidate.description, date: dateLabel(candidate.date) })}
-                </option>
-              ))}
-              <option value="skip">{t("ignorePurchase")}</option>
-            </select>
-          </label>
-        ))}
+        {rows?.map((row) => {
+          const choice = choices[row.externalId] ?? "";
+          const candidate = row.issue
+            ? undefined
+            : (row.candidates.find(({ id }) => id === choice) ?? row.candidates[0]);
+          return (
+            <label className="grid gap-2 rounded-field border border-border p-3" key={row.externalId}>
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 text-sm font-semibold break-words">{row.description}</span>
+                <Money value={row.amount} weight={650} />
+              </span>
+              <span className="text-xs text-muted">{dateLabel(row.date)}</span>
+              <span className={`text-xs leading-relaxed ${row.issue ? "font-semibold text-warn" : "text-muted"}`}>
+                {row.issue ? t(`cardNotice.${row.issue}`) : t(candidate ? "reviewMatchReason" : "reviewPurchaseReason")}
+              </span>
+              {candidate && (
+                <span className="text-sm wrap-anywhere text-text">
+                  {t(choice === candidate.id ? "reviewMatchedEntry" : "reviewPossibleEntry", {
+                    description: candidate.description,
+                    date: dateLabel(candidate.date),
+                    amount: fmt(row.amount),
+                  })}
+                </span>
+              )}
+              <select
+                className={`${inputWrap} w-full text-sm text-text`}
+                value={choice}
+                aria-label={t("reviewDecision", { description: row.description })}
+                disabled={busy}
+                onChange={(event) => setChoices({ ...choices, [row.externalId]: event.target.value })}
+              >
+                <option value="">{t("defer")}</option>
+                {row.issue ? (
+                  <option value="skip">{t("acknowledgeCardNotice")}</option>
+                ) : (
+                  <>
+                    <option value="import">{t("addToInvoice")}</option>
+                    {row.candidates.map((candidate) => (
+                      <option key={candidate.id} value={candidate.id}>
+                        {t("matchPurchase", { description: candidate.description, date: dateLabel(candidate.date) })}
+                      </option>
+                    ))}
+                    <option value="skip">{t("ignorePurchase")}</option>
+                  </>
+                )}
+              </select>
+            </label>
+          );
+        })}
         <div className="flex justify-end gap-2 border-t border-border pt-4">
           <button type="button" className={btn} onClick={onClose} disabled={busy}>
             {tc("cancel")}

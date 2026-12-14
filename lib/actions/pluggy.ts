@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { decryptSecret, encryptSecret } from "@/lib/ai/crypto";
 import { isoDay } from "@/lib/dates";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { pluggyApiKey, pluggyTransactions } from "@/lib/pluggy/client";
 import { PLUGGY_MAX_DAYS, PLUGGY_MAX_ITEMS, UUID_PATTERN } from "@/lib/pluggy/config";
 import {
@@ -30,6 +31,8 @@ export interface PluggyAccountOption {
 }
 
 const DAY_MS = 86_400_000;
+const pluggySettingsSelect = { clientId: true, clientSecretEncrypted: true, itemIds: true } as const;
+
 export async function savePluggySettings(input: {
   clientId: string;
   clientSecret?: string;
@@ -45,7 +48,7 @@ export async function savePluggySettings(input: {
   if (itemIds.length > PLUGGY_MAX_ITEMS) return { ok: false, error: t("tooManyItems") };
   if (itemIds.some((id) => !UUID_PATTERN.test(id))) return { ok: false, error: t("invalidItemId") };
 
-  const current = await prisma.pluggySettings.findUnique({ where: { userId: user.id } });
+  const current = await prisma.pluggySettings.findUnique({ where: { userId: user.id }, select: pluggySettingsSelect });
   const typed = input.clientSecret?.trim();
   if (typed && typed.length > 500) return { ok: false, error: t("secretTooLong") };
   const secret =
@@ -59,18 +62,44 @@ export async function savePluggySettings(input: {
     return pluggyFailure(error, t("validateFailed"));
   }
 
-  const data = { clientId, clientSecretEncrypted: encryptSecret(secret), itemIds };
+  const clientSecretEncrypted =
+    current && current.clientId === clientId && !typed ? current.clientSecretEncrypted : encryptSecret(secret);
+  const data = { clientId, clientSecretEncrypted, itemIds };
   try {
     await prisma.$transaction(
       async (tx) => {
-        const existing = await tx.pluggySettings.findUnique({ where: { userId: user.id } });
-        if (existing?.updatedAt.getTime() !== current?.updatedAt.getTime()) throw new Error();
+        const existing = await tx.pluggySettings.findUnique({
+          where: { userId: user.id },
+          select: pluggySettingsSelect,
+        });
+        if (
+          existing?.clientSecretEncrypted !== current?.clientSecretEncrypted ||
+          existing?.clientId !== current?.clientId ||
+          (existing &&
+            current &&
+            (existing.itemIds.length !== current.itemIds.length ||
+              existing.itemIds.some((id, index) => id !== current.itemIds[index])))
+        )
+          throw new Error();
+        const resetSavings =
+          !existing ||
+          existing.clientId !== clientId ||
+          Boolean(typed) ||
+          existing.itemIds.length !== itemIds.length ||
+          itemIds.some((id, index) => id !== existing.itemIds[index]);
         await tx.pluggySettings.upsert({
           where: { userId: user.id },
           create: { userId: user.id, ...data },
-          update: data,
+          update: {
+            ...data,
+            ...(resetSavings ? { savingsSnapshot: Prisma.DbNull, savingsCheckedAt: null } : {}),
+          },
         });
         await tx.pluggyLink.deleteMany({
+          where:
+            existing?.clientId === clientId ? { userId: user.id, itemId: { notIn: itemIds } } : { userId: user.id },
+        });
+        await tx.pluggySavingsLink.deleteMany({
           where:
             existing?.clientId === clientId ? { userId: user.id, itemId: { notIn: itemIds } } : { userId: user.id },
         });

@@ -14,6 +14,13 @@ export interface PluggyTransaction {
   type: "DEBIT" | "CREDIT";
   status?: string | null;
   operationType?: string | null;
+  creditCardMetadata?: {
+    paymentType?: string | null;
+    installmentNumber?: number | null;
+    totalInstallments?: number | null;
+    feeType?: string | null;
+    otherCreditsType?: string | null;
+  } | null;
   paymentData?: { payer?: PluggyParty | null; receiver?: PluggyParty | null } | null;
 }
 

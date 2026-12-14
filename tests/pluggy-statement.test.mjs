@@ -14,16 +14,27 @@ function moduleUrl(path, rewrite = (code) => code) {
 const statementUrl = moduleUrl("../lib/pluggy/statement.ts");
 const { pluggyAmountInBrl, pluggyDay, pluggyStatementCsv, pluggyToday } = await import(statementUrl);
 const { parseStatementCsv } = await import(moduleUrl("../lib/statement-csv.ts"));
-const { bankReviewCsv, bankReviewMatches, cardReviewRows, hasInitialBankReview, mergeReview, refreshCardReview } =
-  await import(
-    moduleUrl("../lib/pluggy/sync-review.ts", (code) => code.replace("@/lib/pluggy/statement", statementUrl))
-  );
+const reviewUrl = moduleUrl("../lib/pluggy/sync-review.ts", (code) =>
+  code.replace("@/lib/pluggy/statement", statementUrl),
+);
+const {
+  bankReviewCsv,
+  bankReviewMatches,
+  cardReviewRows,
+  cardInitialReviewedThrough,
+  cardPendingReview,
+  hasInitialBankReview,
+  mergeReview,
+} = await import(reviewUrl);
 const { signPluggyStatement, verifyPluggyStatement } = await import(
   moduleUrl("../lib/pluggy/source-proof.ts", (code) => code.replace('import "server-only";', ""))
 );
-const { cardReviewVersion } = await import(
+const { cardNoticeVersion, cardReviewVersion, planCardSync } = await import(
   moduleUrl("../lib/pluggy/sync-card.ts", (code) =>
-    code.replace('import "server-only";', "").replace("@/lib/dates", moduleUrl("../lib/dates.ts")),
+    code
+      .replace('import "server-only";', "")
+      .replace("@/lib/dates", moduleUrl("../lib/dates.ts"))
+      .replace("./sync-review", reviewUrl),
   )
 );
 
@@ -125,47 +136,194 @@ test("review refresh replaces revised pending entries and filters handled identi
   assert.deepEqual(mergeReview([pending, known], [known, revised], new Set(["handled"])), [revised]);
 });
 
-test("card review removes an entry dropped from a complete refresh and retains older or partially refreshed entries", () => {
-  const earlier = { externalId: "earlier", date: "2026-10-30", description: "Earlier", amountCents: 10 };
-  const removed = { externalId: "removed", date: "2026-11-03", description: "Old memo", amountCents: 200 };
-  const latest = { ...removed, externalId: "replacement", description: "Updated memo" };
-  const window = { firstDay: "2026-11-01", lastDay: "2026-11-30" };
+const cardPurchase = {
+  id: "original",
+  providerId: null,
+  type: "DEBIT",
+  status: "POSTED",
+  date: "2026-11-14",
+  amount: 55,
+  description: "Café Cinema",
+  creditCardMetadata: { paymentType: "SINGLE" },
+};
+const cardWindow = { firstDay: "2026-11-01", lastDay: "2026-11-30" };
 
-  assert.deepEqual(refreshCardReview([earlier, removed], [latest], new Set(), window), [earlier, latest]);
-  assert.deepEqual(refreshCardReview([earlier, removed], [latest], new Set(), null), [earlier, removed, latest]);
+function cardPlan(transactions, options = {}) {
+  return planCardSync({
+    previous: [],
+    identities: [],
+    candidates: [],
+    autoAfter: "2026-11-10",
+    paidThrough: null,
+    completeWindow: cardWindow,
+    current: cardReviewRows(transactions, cardWindow.firstDay, cardWindow.lastDay),
+    ...options,
+  });
+}
+
+test("only purchases after the first resolved review date can become automatic", () => {
+  assert.equal(cardInitialReviewedThrough({ kind: "card", rows: [] }), null);
+  const staged = cardPlan([cardPurchase], { autoAfter: null });
+  assert.equal(staged.automatic.length, 0);
+  assert.equal(staged.rows.length, 1);
+  const reviewedThrough = cardInitialReviewedThrough(cardPendingReview([], "2026-11-14"));
+  const history = cardPlan([cardPurchase], { autoAfter: reviewedThrough });
+  assert.equal(history.automatic.length, 0);
+  assert.equal(history.rows[0].externalId, "pluggy:original");
+  assert.equal(cardPlan([{ ...cardPurchase, date: "2026-11-15" }], { autoAfter: reviewedThrough }).automatic.length, 1);
 });
 
-test("card review stages settled debits, using the bank id and omitting payments and pending charges", () => {
-  const purchase = {
-    id: "original",
-    providerId: "stable",
-    type: "DEBIT",
-    status: "POSTED",
-    date: "2026-11-14",
-    amount: 55,
-    description: "Cinema",
+test("matches a unique strong local purchase, avoiding duplicates, ambiguity and historical new charges", () => {
+  const local = {
+    id: "local-1",
+    description: "CAFE-CINEMA",
+    date: new Date(cardPurchase.date),
+    amount: { toNumber: () => 55 },
+    pluggyTransaction: null,
   };
-  const rows = cardReviewRows(
-    [
-      purchase,
-      { ...purchase, id: "replacement" },
-      { ...purchase, id: "pending", providerId: null, status: "PENDING" },
-      { ...purchase, id: "future", providerId: null, date: "2026-12-14" },
-      { ...purchase, id: "payment", providerId: null, description: "Pgto de fatura" },
-      { ...purchase, id: "statement-payment", providerId: null, operationType: "PAGAMENTO_FATURA" },
-      { ...purchase, id: "classified-refund", providerId: null, operationType: "ESTORNO" },
-      { ...purchase, id: "refund", providerId: null, type: "CREDIT" },
-      { ...purchase, id: "foreign", providerId: null, currencyCode: "USD" },
-      { ...purchase, id: "converted", providerId: null, currencyCode: "USD", amountInAccountCurrency: 244.65 },
-    ],
-    "2026-11-01",
-    "2026-11-30",
+  const exact = cardPlan([cardPurchase], { candidates: [local], paidThrough: "2026-11-15" });
+  assert.equal(exact.automatic[0].expenseId, local.id);
+  assert.equal(cardPlan([cardPurchase], { paidThrough: "2026-11-15" }).rows.length, 1);
+
+  const cases = [
+    [local, { ...local, id: "local-2" }],
+    [{ ...local, date: new Date("2026-11-15") }],
+    [{ ...local, description: "Unknown merchant" }],
+    [{ ...local, pluggyTransaction: { externalId: "pluggy:already-assigned" } }],
+    [{ ...local, amount: { toNumber: () => 56 } }],
+  ];
+  for (const candidates of cases) {
+    assert.equal(cardPlan([cardPurchase], { candidates }).automatic.length, 0);
+  }
+});
+
+test("only confirmed simple purchases are eligible and nearby lookalikes stay in review", () => {
+  const cases = [
+    { creditCardMetadata: { paymentType: "INSTALLMENT" } },
+    { creditCardMetadata: { paymentType: "A_VISTA", totalInstallments: 5 } },
+    { creditCardMetadata: { otherCreditsType: "REVOLVING_CREDIT", paymentType: "SINGLE" } },
+    { operationType: "TARIFA" },
+    { description: "Cinema 1/4" },
+    { creditCardMetadata: null },
+    { status: null },
+  ];
+  for (const fields of cases) {
+    const plan = cardPlan([{ ...cardPurchase, ...fields }]);
+    assert.equal(plan.automatic.length, 0);
+    assert.equal(plan.rows.length, 1);
+  }
+  assert.equal(cardPlan([{ ...cardPurchase, status: "PENDING" }]).rows.length, 0);
+  assert.equal(cardPlan([{ ...cardPurchase, status: "PENDING" }]).automatic.length, 0);
+  const twins = cardPlan([cardPurchase, { ...cardPurchase, id: "second" }]);
+  assert.equal(twins.automatic.length, 0);
+  assert.equal(twins.rows.length, 2);
+  const staged = cardPlan([cardPurchase], { autoAfter: null }).rows;
+  assert.equal(cardPlan([cardPurchase], { previous: staged }).automatic.length, 0);
+  assert.equal(cardPlan([], { previous: staged }).rows[0].issue, "missing");
+  assert.equal(cardPlan([], { previous: staged, completeWindow: null }).rows[0].issue, undefined);
+  assert.equal(cardPlan([cardPurchase], { completeWindow: null }).automatic.length, 0);
+});
+
+test("idempotently keeps a linked purchase and stages provider corrections and refunds without charging again", () => {
+  const original = cardPlan([cardPurchase]).automatic[0].row;
+  const identity = {
+    externalId: original.externalId,
+    cardExpenseId: "local-1",
+    sourceVersion: original.sourceVersion,
+    sourcePluggyId: original.sourcePluggyId,
+  };
+  const same = cardPlan([{ ...cardPurchase, providerId: "bank-id" }], { identities: [identity] });
+  assert.equal(same.rows.length, 0);
+  assert.equal(same.automatic.length, 0);
+  assert.equal(same.alreadyPresent, 1);
+
+  const changed = [{ ...cardPurchase, providerId: "bank-id", amount: 56 }];
+  const correction = cardPlan(changed, { identities: [identity] });
+  assert.equal(correction.automatic.length, 0);
+  assert.equal(correction.rows[0].issue, "change");
+  assert.equal(cardReviewVersion(correction.rows[0]) === cardReviewVersion(original), false);
+  assert.equal(
+    cardPlan(changed, { identities: [{ ...identity, sourceVersion: correction.rows[0].sourceVersion }] }).rows.length,
+    0,
   );
 
-  assert.deepEqual(mergeReview([], rows, new Set()), [
-    { externalId: "provider:stable", date: "2026-11-14", amountCents: 5500, description: "Cinema" },
-    { externalId: "pluggy:converted", date: "2026-11-14", amountCents: 24465, description: "Cinema" },
+  const restatedAsInstallment = cardPlan([{ ...cardPurchase, creditCardMetadata: { paymentType: "INSTALLMENT" } }], {
+    identities: [identity],
+  });
+  assert.equal(restatedAsInstallment.rows[0].issue, "change");
+
+  const refund = { ...cardPurchase, id: "refund", type: "CREDIT", operationType: "ESTORNO" };
+  const plan = cardPlan([refund, cardPurchase]);
+  assert.equal(plan.automatic.length, 0);
+  assert.equal(plan.rows.find(({ externalId }) => externalId === "pluggy:refund").issue, "refund");
+});
+
+test("bank bill payments are omitted and inconsistent purchases sharing an identity require acknowledgment", () => {
+  const omitted = cardPlan([
+    { ...cardPurchase, description: "Pgto de fatura" },
+    { ...cardPurchase, operationType: "PAGAMENTO_FATURA", type: "CREDIT" },
+    { ...cardPurchase, currencyCode: "USD" },
+    { ...cardPurchase, date: "2026-12-14" },
   ]);
+  assert.deepEqual(omitted.rows, []);
+  assert.deepEqual(omitted.automatic, []);
+
+  const first = { ...cardPurchase, providerId: "stable" };
+  const conflicting = { ...first, id: "replacement", amount: 56 };
+  const conflict = cardPlan([first, conflicting]);
+  assert.equal(conflict.automatic.length, 0);
+  assert.equal(conflict.rows.length, 1);
+  assert.equal(conflict.rows[0].issue, "conflict");
+
+  const converted = cardPlan([{ ...cardPurchase, currencyCode: "USD", amountInAccountCurrency: 244.65 }]);
+  assert.equal(converted.automatic[0].row.amountCents, 24465);
+});
+
+test("legacy identities compare the known local amount before recording the provider baseline", () => {
+  const identity = {
+    externalId: "pluggy:original",
+    cardExpenseId: "local-1",
+    sourceVersion: null,
+    sourcePluggyId: null,
+    cardExpense: { amount: { toNumber: () => 55 } },
+  };
+  const legacy = cardPlan([cardPurchase], { identities: [identity] });
+  assert.equal(legacy.baseline.length, 1);
+  assert.deepEqual(legacy.rows, []);
+  const corrected = cardPlan([{ ...cardPurchase, amount: 550 }], { identities: [identity] });
+  assert.equal(corrected.baseline.length, 0);
+  assert.equal(corrected.automatic.length, 0);
+  assert.equal(corrected.rows[0].issue, "change");
+});
+
+test("conflicting legacy aliases get one stable notice without changing either linked expense", () => {
+  const persisted = [
+    { externalId: "provider:stable", cardExpenseId: "local-1", sourceVersion: null, sourcePluggyId: null },
+    { externalId: "provider:previous", cardExpenseId: "local-2", sourceVersion: null, sourcePluggyId: "original" },
+  ];
+  const report = [{ ...cardPurchase, providerId: "stable" }];
+  const conflict = cardPlan(report, { identities: persisted });
+  assert.deepEqual(conflict.automatic, []);
+  assert.deepEqual(conflict.baseline, []);
+  assert.equal(conflict.rows.length, 1);
+  assert.equal(conflict.rows[0].issue, "conflict");
+  assert.deepEqual(cardPlan(report, { identities: [...persisted].reverse() }).rows, conflict.rows);
+});
+
+test("acknowledging an ambiguous report does not discard the later resolved purchase", () => {
+  const reports = [cardPurchase, { ...cardPurchase, providerId: "alternate", amount: 99 }];
+  const conflict = cardPlan(reports).rows[0];
+  const acknowledged = {
+    externalId: conflict.externalId,
+    cardExpenseId: null,
+    sourceVersion: cardNoticeVersion(conflict),
+    sourcePluggyId: conflict.sourcePluggyId,
+  };
+  assert.deepEqual(cardPlan(reports, { identities: [acknowledged] }).rows, []);
+  const resolved = cardPlan([cardPurchase], { identities: [acknowledged] });
+  assert.equal(resolved.automatic.length, 0);
+  assert.equal(resolved.rows.length, 1);
+  assert.equal(resolved.rows[0].issue, undefined);
 });
 
 test("transaction amounts never apply an unconverted foreign currency to a BRL account", () => {

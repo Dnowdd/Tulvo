@@ -9,6 +9,7 @@ import { MerchantLogo } from "@/components/merchants/MerchantLogo";
 import { CardModal } from "@/components/cartoes/CardModal";
 import { InvoiceHistoryModal } from "@/components/cartoes/InvoiceHistoryModal";
 import { PayInvoiceModal } from "@/components/cartoes/PayInvoiceModal";
+import { PluggyCardDetails } from "@/components/pluggy/PluggyCardDetails";
 import { PluggyLinkDialog } from "@/components/pluggy/PluggyLinkDialog";
 import { PluggyLinkRow, type LinkedSource } from "@/components/pluggy/PluggyLinkRow";
 import { AddBtn } from "@/components/ui/AddBtn";
@@ -107,6 +108,7 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
         )}
 
         {cards.map((card) => {
+          const connection = connected.get(card.id);
           const pct = card.creditLimit > 0 ? (card.openAmount / card.creditLimit) * 100 : 0;
           return (
             <section className={`${cardCls} col-span-12`} key={card.id}>
@@ -227,9 +229,10 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
                   </div>
                 </div>
               </div>
+              {pluggy.enabled && connection && <PluggyCardDetails snapshot={connection.cardSnapshot} />}
               {pluggy.enabled && (
                 <PluggyLinkRow
-                  item={connected.get(card.id)}
+                  item={connection}
                   configured={pluggy.configured}
                   onConnect={() => setConnectTarget({ id: card.id })}
                 />

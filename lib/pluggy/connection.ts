@@ -14,7 +14,10 @@ export async function pluggyAllowedUser() {
 }
 
 export async function getPluggyConnection(userId: string) {
-  const settings = await prisma.pluggySettings.findUnique({ where: { userId } });
+  const settings = await prisma.pluggySettings.findUnique({
+    where: { userId },
+    select: { clientId: true, clientSecretEncrypted: true, itemIds: true },
+  });
   if (!settings) return null;
   const apiKey = await pluggyApiKey(settings.clientId, decryptSecret(settings.clientSecretEncrypted));
   return { apiKey, itemIds: settings.itemIds, clientId: settings.clientId };

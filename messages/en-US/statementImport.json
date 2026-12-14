@@ -82,7 +82,7 @@
     "linkChanged": "The link for line {line} changed. Open the preview again.",
     "conflictingNames": "Two lines suggest different names for the same transaction. Check line {line}.",
     "splitSameChoice": "Lines that add up to the same transaction need the same choice. Check line {line}.",
-    "alreadyLinked": "The transaction selected on line {line} is already linked to another statement line.",
+    "alreadyLinked": "Line {line} has a different bank ID or running balance from the selected transaction. Review your choice.",
     "checkTransferAccounts": "Check the transfer accounts on line {line}.",
     "counterpartInTransfer": "The counterpart chosen on line {line} is already part of a transfer.",
     "invalidCategory": "Choose a valid category on line {line}.",
@@ -238,12 +238,22 @@
       "sameAmountDaysApart": "Same amount, {days, plural, one {# day} other {# days}} apart",
       "similarDescription": "Similar description",
       "linkedElsewhere": "Already linked to another statement",
+      "conflictingBankIdentity": "A different bank ID or running balance prevents this match.",
       "consecutive": "{count} consecutive amounts",
       "oppositeSameDate": "Same amount with opposite sign on the same date",
       "oppositeDaysApart": "Same amount with opposite sign, {days, plural, one {# day} other {# days}} apart",
       "onlyEntryForDateAmount": "Only transaction with this amount on this date",
       "shiftedDayBatch": "The full batch matches the amounts on an adjacent day.",
       "anotherPossibleMatch": "There is another possible match"
+    },
+    "pluggyReasons": {
+      "invoicePayment": "This transaction appears to be a credit card bill payment.",
+      "possibleMatch": "A Tulvo transaction has the same amount and a nearby date.",
+      "ownTransfer": "The bank description indicates a transfer between your accounts.",
+      "possibleTransfer": "An opposite movement in another account may be part of this transfer.",
+      "split": "Several bank transactions may add up to one Tulvo transaction.",
+      "initialBatch": "This transaction is part of the first batch from Pluggy.",
+      "confirmation": "This bank transaction is awaiting confirmation."
     },
     "ai": {
       "noneSure": "AI wasn't sure about any row. Choose the categories manually.",
@@ -317,6 +327,9 @@
     },
     "row": {
       "inStatementAs": "In your statement as “{description}”",
+      "pluggyMatchedEntry": "Will link to “{description}” in Tulvo ({date}, {amount}).",
+      "pluggyPossibleEntry": "Possible match in Tulvo · “{description}” ({date}, {amount})",
+      "pluggyOppositeEntry": "Possible transfer entry in Tulvo · “{description}” ({date}, {amount})",
       "inOtherAccountAs": "In the other account as “{description}”",
       "partOf": "Part of “{description}” ({amount})",
       "ownTransfer": "Pix to yourself · choose the other account",

@@ -6,6 +6,7 @@ import { CofrinhoActionsModal } from "@/components/cofrinhos/CofrinhoActionsModa
 import { CofrinhoBalanceModal } from "@/components/cofrinhos/CofrinhoBalanceModal";
 import { CofrinhoLedgerModal } from "@/components/cofrinhos/CofrinhoLedgerModal";
 import { CofrinhoModal } from "@/components/cofrinhos/CofrinhoModal";
+import { PluggySavings, PluggySavingsReference } from "@/components/cofrinhos/PluggySavings";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { Bar } from "@/components/ui/Bar";
 import { BoxIcon } from "@/components/ui/BoxIcon";
@@ -17,6 +18,7 @@ import { Stat } from "@/components/ui/Stat";
 import { hueColor, hueSoft } from "@/lib/colors";
 import type { CofrinhoDTO, CofrinhosData } from "@/lib/cofrinho-types";
 import { fmt0 } from "@/lib/format";
+import type { PluggySavingsLinkView, PluggySavingsPageData } from "@/lib/pluggy/savings";
 import type { AccountOption } from "@/lib/transactions";
 import { card, emptyIc, page, statGrid } from "@/lib/ui";
 
@@ -31,15 +33,22 @@ type ModalState =
 interface CofrinhosViewProps {
   data: CofrinhosData;
   accounts: AccountOption[];
+  pluggySavings: PluggySavingsPageData | null;
 }
 
 const secondaryAction =
   "inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted transition hover:bg-surface-hover hover:text-text focus-visible:outline-2 focus-visible:outline-accent";
 
-export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
+export function CofrinhosView({ data, accounts, pluggySavings }: CofrinhosViewProps) {
   const t = useTranslations("cofrinhos.view");
   const [modal, setModal] = useState<ModalState>(null);
   const { cofrinhos, total, grossTotal, recordedYield } = data;
+  const pluggyLinksByCofrinho = new Map<string, PluggySavingsLinkView[]>();
+  for (const link of pluggySavings?.links ?? []) {
+    const links = pluggyLinksByCofrinho.get(link.cofrinhoId) ?? [];
+    links.push(link);
+    pluggyLinksByCofrinho.set(link.cofrinhoId, links);
+  }
 
   return (
     <>
@@ -150,6 +159,7 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
                     <span className="text-muted">{t("card.recordedYield")}</span>
                     <Money value={cofrinho.recordedYield} size={12} weight={600} color="var(--pos)" />
                   </div>
+                  <PluggySavingsReference links={pluggyLinksByCofrinho.get(cofrinho.id)} />
                   <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border pt-3">
                     <button
                       type="button"
@@ -226,6 +236,13 @@ export function CofrinhosView({ data, accounts }: CofrinhosViewProps) {
               ))}
             </div>
           </>
+        )}
+        {pluggySavings && (
+          <PluggySavings
+            savings={pluggySavings}
+            cofrinhos={cofrinhos.map(({ id, name, hue }) => ({ value: id, label: name, hue }))}
+            onCreateCofrinho={() => setModal({ type: "new" })}
+          />
         )}
       </div>
       {modal?.type === "new" && <CofrinhoModal cofrinho={null} onClose={() => setModal(null)} />}

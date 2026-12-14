@@ -13,6 +13,7 @@ export type ImportReason =
   | { code: "oppositeDaysApart"; days: number }
   | { code: "onlyEntryForDateAmount" }
   | { code: "anotherPossibleMatch" }
+  | { code: "conflictingBankIdentity" }
   | { code: "shiftedDayBatch" };
 
 export interface ImportCandidate {
@@ -34,6 +35,9 @@ export interface ImportSplit {
   lines: number[];
 }
 
+export type PluggyBankReviewReason =
+  "invoicePayment" | "possibleMatch" | "ownTransfer" | "possibleTransfer" | "split" | "initialBatch" | "confirmation";
+
 export interface ImportPreviewRow extends CsvRow {
   existingId: string | null;
   existingDescription: string | null;
@@ -46,6 +50,7 @@ export interface ImportPreviewRow extends CsvRow {
   ownTransfer: boolean;
   pendingTransferAccountId?: string;
   pendingTransferExternalId?: string;
+  pluggyReviewReason?: PluggyBankReviewReason;
 }
 
 export interface ImportPreview {

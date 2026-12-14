@@ -300,23 +300,25 @@ enum CofrinhoMovementKind {
 }
 
 model Cofrinho {
-  id          String             @id @default(cuid())
-  userId      String
-  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String
-  target      Decimal?           @db.Decimal(14, 2)
-  rule        String?
-  icon        String             @default("coin")
-  hue         Int                @default(256)
-  balance     Decimal            @default(0) @db.Decimal(14, 2)
-  grossOffset Decimal            @default(0) @db.Decimal(14, 2)
-  archivedAt  DateTime?
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
-  movements   CofrinhoMovement[]
-  goalId      String?
-  goal        Goal?              @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  id                 String              @id @default(cuid())
+  userId             String
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name               String
+  target             Decimal?            @db.Decimal(14, 2)
+  rule               String?
+  icon               String              @default("coin")
+  hue                Int                 @default(256)
+  balance            Decimal             @default(0) @db.Decimal(14, 2)
+  grossOffset        Decimal             @default(0) @db.Decimal(14, 2)
+  archivedAt         DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  movements          CofrinhoMovement[]
+  goalId             String?
+  goal               Goal?               @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  pluggySavingsLinks PluggySavingsLink[]
 
+  @@unique([id, userId])
   @@index([userId])
   @@index([goalId])
   @@map("cofrinho")
@@ -373,12 +375,14 @@ model Transaction {
 }
 
 model StatementImportIdentity {
-  accountId     String
-  account       BankAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  fingerprint   String      @db.VarChar(64)
-  externalId    String?     @db.VarChar(255)
-  transactionId String
-  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  accountId          String
+  account            BankAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  fingerprint        String      @db.VarChar(64)
+  externalId         String?     @db.VarChar(255)
+  origin             String?
+  sourceBalanceCents BigInt?
+  transactionId      String
+  transaction        Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
 
   @@id([accountId, fingerprint])
   @@unique([accountId, externalId])
@@ -491,13 +495,16 @@ model AiSettings {
 }
 
 model PluggySettings {
-  userId                String       @id
-  user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                String              @id
+  user                  User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   clientId              String
   clientSecretEncrypted String
   itemIds               String[]
-  updatedAt             DateTime     @updatedAt
+  savingsSnapshot       Json?
+  savingsCheckedAt      DateTime?
+  updatedAt             DateTime            @updatedAt
   links                 PluggyLink[]
+  savingsLinks          PluggySavingsLink[]
 
   @@map("pluggy_settings")
 }
@@ -515,6 +522,7 @@ model PluggyLink {
   creditCardId      String?        @unique
   creditCard        CreditCard?    @relation(fields: [creditCardId], references: [id], onDelete: Cascade)
   autoSync          Boolean        @default(false)
+  autoImportCard    Boolean        @default(false)
   importFrom        DateTime       @db.Date
   lastSyncedAt      DateTime?
   lastAttemptAt     DateTime?
@@ -522,6 +530,7 @@ model PluggyLink {
   lastError         String?
   lastResult        Json?
   pendingReview     Json?
+  cardSnapshot      Json?
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
@@ -530,14 +539,31 @@ model PluggyLink {
 }
 
 model PluggyCardTransaction {
-  creditCardId  String
-  creditCard    CreditCard   @relation(fields: [creditCardId], references: [id], onDelete: Cascade)
-  externalId    String
-  cardExpenseId String?      @unique
-  cardExpense   CardExpense? @relation(fields: [cardExpenseId], references: [id], onDelete: SetNull)
+  creditCardId   String
+  creditCard     CreditCard   @relation(fields: [creditCardId], references: [id], onDelete: Cascade)
+  externalId     String
+  cardExpenseId  String?      @unique
+  cardExpense    CardExpense? @relation(fields: [cardExpenseId], references: [id], onDelete: SetNull)
+  sourceVersion  String?
+  sourcePluggyId String?
 
   @@id([creditCardId, externalId])
+  @@unique([creditCardId, sourcePluggyId])
   @@map("pluggy_card_transaction")
+}
+
+model PluggySavingsLink {
+  userId         String
+  settings       PluggySettings @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  itemId         String
+  investmentId   String
+  investmentName String?
+  cofrinhoId     String
+  cofrinho       Cofrinho       @relation(fields: [cofrinhoId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@id([userId, itemId, investmentId])
+  @@index([cofrinhoId, userId])
+  @@map("pluggy_savings_link")
 }
 
 model PluggyBankIgnored {

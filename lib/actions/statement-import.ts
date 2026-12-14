@@ -11,13 +11,18 @@ import { loadMerchantCandidates } from "@/lib/merchants/data";
 import { guessMerchant } from "@/lib/merchants/match";
 import { pluggyEnabled } from "@/lib/pluggy/config";
 import { verifyPluggyStatement } from "@/lib/pluggy/source-proof";
-import { bankCandidateUses, safeBankMatch, shiftedBankDayMatches } from "@/lib/pluggy/bank-reconciliation";
+import {
+  conflictingBankIdentity,
+  isPlausibleBankMatch,
+  isPlausibleTransferMatch,
+  strongBankOverlapMatches,
+} from "@/lib/pluggy/bank-reconciliation";
 import { loadPendingBankTransfers, type PendingBankTransferRow } from "@/lib/pluggy/pending-transfers";
-import { bankReviewMatches, hasInitialBankReview, readReview } from "@/lib/pluggy/sync-review";
+import { bankReviewMatches, hasInitialBankReview, possibleInvoicePayment, readReview } from "@/lib/pluggy/sync-review";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { CsvError, parseStatementCsv, type CsvErrorCode, type CsvOptions } from "@/lib/statement-csv";
-import { canLinkPriorImport, identifyStatementRows, type IdentifiedStatementRow } from "@/lib/statement-identity";
+import { identifyStatementRows, type IdentifiedStatementRow } from "@/lib/statement-identity";
 import {
   MAX_STATEMENT_BYTES,
   MAX_STATEMENT_ROWS,
@@ -25,8 +30,9 @@ import {
   type ImportDecision,
   type ImportPreview,
   type ImportResult,
+  type PluggyBankReviewReason,
 } from "@/lib/statement-import-types";
-import { matchStatementRows } from "@/lib/statement-match";
+import { matchStatementRows, type MatchResult } from "@/lib/statement-match";
 
 const MATCH_WINDOW_DAYS = 3;
 const DAY_MS = 86_400_000;
@@ -42,7 +48,7 @@ const ledgerSelection = {
   kind: true,
   transferGroupId: true,
   cofrinhoMovement: { select: { id: true } },
-  statementImportIdentities: { select: { fingerprint: true }, take: 1 },
+  statementImportIdentities: { select: { externalId: true, origin: true, sourceBalanceCents: true } },
 } satisfies Prisma.TransactionSelect;
 
 type LedgerEntry = Prisma.TransactionGetPayload<{ select: typeof ledgerSelection }>;
@@ -279,6 +285,19 @@ async function importFailure(error: unknown, fallback: "previewFailed" | "saveFa
   return { ok: false as const, error: t(key, values) };
 }
 
+function pluggyBankReviewReason(
+  match: MatchResult,
+  invoicePayment: boolean,
+  initialBatch: boolean,
+): PluggyBankReviewReason {
+  if (invoicePayment) return "invoicePayment";
+  if (match.ownTransfer) return "ownTransfer";
+  if (match.split) return "split";
+  if (match.transferCandidates.some(isPlausibleTransferMatch)) return "possibleTransfer";
+  if (match.candidates.some(isPlausibleBankMatch)) return "possibleMatch";
+  return initialBatch ? "initialBatch" : "confirmation";
+}
+
 export async function previewStatementImport(formData: FormData): Promise<Result<ImportPreview>> {
   const user = await requireUser();
   try {
@@ -323,7 +342,7 @@ export async function previewStatementImport(formData: FormData): Promise<Result
     });
     const matchingRows = prepared.map((row) => ({
       ...row,
-      canLinkPriorImport: statement.isPluggy || canLinkPriorImport(row),
+      canLinkPriorImport: true,
     }));
     const matchingLedger = ledger.map((entry) => ({
       id: entry.id,
@@ -334,17 +353,40 @@ export async function previewStatementImport(formData: FormData): Promise<Result
       categoryId: entry.categoryId,
       isTransfer: entry.kind === "MOVIMENTACAO" || Boolean(entry.cofrinhoMovement),
       hasStatementIdentity: entry.statementImportIdentities.length > 0,
+      identities: entry.statementImportIdentities,
     }));
     const matches = matchStatementRows(matchingRows, matchingLedger, categories, accountId, user.name);
-    const candidateUses = bankCandidateUses(matches);
-    const shifted = shiftedBankDayMatches(matchingRows, matches, matchingLedger, accountId, candidateUses);
+    const pendingInvoicePayments = new Set(
+      pluggyReview?.pending.filter(({ invoicePayment }) => invoicePayment).map(({ externalId }) => externalId),
+    );
+    const invoicePayments = new Set(
+      rows
+        .filter(
+          (row) =>
+            (row.externalId !== null && pendingInvoicePayments.has(row.externalId)) ||
+            possibleInvoicePayment(row.description) ||
+            possibleInvoicePayment(row.detail ?? ""),
+        )
+        .map(({ line }) => line),
+    );
+    const origin = statement.isPluggy ? "pluggy" : "csv";
+    const overlaps = strongBankOverlapMatches(
+      matchingRows,
+      matches,
+      matchingLedger,
+      accountId,
+      origin,
+      invoicePayments,
+    );
+    const identitiesByEntry = new Map(matchingLedger.map(({ id, identities }) => [id, identities]));
+    const initialBatch = hasInitialBankReview(pluggyReview?.link.pendingReview);
     return {
       ok: true,
       data: {
         rows: prepared.map((row, index) => {
           const match = matches[index];
-          const safeMatch = statement.isPluggy ? safeBankMatch(row, match, candidateUses) : null;
           const pendingTransfer = row.externalId ? pendingTransfers.get(row.externalId) : undefined;
+          const overlap = overlaps.get(row.line);
           const hasExistingCounterpart =
             pendingTransfer &&
             ledger.some(
@@ -353,24 +395,45 @@ export async function previewStatementImport(formData: FormData): Promise<Result
                 amountCents(entry.amount) === pendingTransfer.amountCents &&
                 Math.abs(entry.date.getTime() - parseDay(pendingTransfer.date).getTime()) <= MATCH_WINDOW_DAYS * DAY_MS,
             );
-          const candidates = match.candidates.map((candidate) => {
-            if (candidate.id === safeMatch?.id) return { ...candidate, confidence: Math.max(candidate.confidence, 85) };
-            if (!pendingTransfer && candidate.id === shifted.get(row.line)) {
+          const candidates = match.candidates
+            .filter((candidate) => candidate.id === overlap?.id || isPlausibleBankMatch(candidate))
+            .map((candidate) => {
+              if (candidate.id === overlap?.id && (!pendingTransfer || !overlap.shiftedDay)) {
+                return {
+                  ...candidate,
+                  confidence: Math.max(candidate.confidence, 85),
+                  reasons: overlap.shiftedDay
+                    ? [...candidate.reasons, { code: "shiftedDayBatch" as const }]
+                    : candidate.reasons,
+                };
+              }
               return {
                 ...candidate,
-                confidence: Math.max(candidate.confidence, 85),
-                reasons: [...candidate.reasons, { code: "shiftedDayBatch" as const }],
+                confidence: Math.min(candidate.confidence, 84),
+                reasons: conflictingBankIdentity(row, origin, identitiesByEntry.get(candidate.id) ?? [])
+                  ? [...candidate.reasons, { code: "conflictingBankIdentity" as const }]
+                  : candidate.reasons,
               };
-            }
-            if (statement.isPluggy && candidate.reasons.some(({ code }) => code === "linkedElsewhere")) {
-              return { ...candidate, confidence: Math.min(candidate.confidence, 84) };
-            }
-            return candidate;
-          });
+            });
+          const transferCandidates = match.transferCandidates.map((candidate) =>
+            pendingTransfer?.accountId === candidate.accountId &&
+            conflictingBankIdentity(
+              { externalId: pendingTransfer.externalId, balanceCents: null },
+              "pluggy",
+              identitiesByEntry.get(candidate.id) ?? [],
+            )
+              ? { ...candidate, reasons: [...candidate.reasons, { code: "conflictingBankIdentity" as const }] }
+              : candidate,
+          );
           return {
             ...row,
             ...match,
             candidates,
+            transferCandidates,
+            pluggyReviewReason:
+              statement.isPluggy && !row.existingId
+                ? pluggyBankReviewReason(match, invoicePayments.has(row.line), initialBatch)
+                : undefined,
             ...(pendingTransfer && !hasExistingCounterpart
               ? {
                   pendingTransferAccountId: pendingTransfer.accountId,
@@ -420,6 +483,7 @@ async function saveStatement(
   nameOptions: ReturnType<typeof readNameOptions>,
 ) {
   const { rows, accountId } = statement;
+  const origin = statement.isPluggy ? "pluggy" : "csv";
   const previousNameLabel = (await getTranslations("statementImport.notes"))("previousName");
   const lineNumbers = new Set(rows.map((row) => row.line));
   if ([...decisions.keys(), ...nameOptions.recognized.keys()].some((line) => !lineNumbers.has(line))) {
@@ -520,10 +584,9 @@ async function saveStatement(
         const picked = decision.transactionId
           ? validateLedgerEntry(row, ledgerById.get(decision.transactionId), accountId, row.amountCents, used)
           : null;
-        if (picked?.statementImportIdentities.length && !statement.isPluggy && !canLinkPriorImport(row)) {
+        if (picked && conflictingBankIdentity(row, origin, picked.statementImportIdentities)) {
           throw new ImportError("alreadyLinked", { line: row.line });
         }
-
         const description = decision.description || statementDescription(row);
         const date = parseDay(row.date);
         let transactionId = picked?.id;
@@ -563,6 +626,15 @@ async function saveStatement(
           }
           let counterpartIdentity: IdentifiedStatementRow | undefined;
           if (pendingCounterpart) {
+            if (
+              counterpart &&
+              conflictingBankIdentity(
+                { externalId: pendingCounterpart.externalId, balanceCents: null },
+                "pluggy",
+                counterpart.statementImportIdentities,
+              )
+            )
+              throw new ImportError("alreadyLinked", { line: row.line });
             const resolved = resolvedCounterparts.get(pendingCounterpart.linkId);
             if (resolved?.has(pendingCounterpart.externalId)) throw new ImportError("statementChanged");
             if (!counterpart) {
@@ -609,6 +681,7 @@ async function saveStatement(
               transactionId: counterpartId,
               fingerprint: counterpartIdentity.fingerprint,
               externalId: counterpartIdentity.externalId,
+              origin: "pluggy",
             });
           }
         } else if (!picked) {
@@ -624,7 +697,14 @@ async function saveStatement(
         }
 
         if (!transactionId) throw new ImportError("invalidAction", { line: row.line });
-        identities.push({ accountId, transactionId, fingerprint: row.fingerprint, externalId: row.externalId });
+        identities.push({
+          accountId,
+          transactionId,
+          fingerprint: row.fingerprint,
+          externalId: row.externalId,
+          origin,
+          sourceBalanceCents: row.balanceCents === null ? null : BigInt(row.balanceCents),
+        });
         if (picked) {
           matched++;
           if (nameOptions.renameMatched) queueName(picked.id, row);
@@ -659,13 +739,22 @@ async function saveStatement(
               transactionId: id,
               fingerprint: part.fingerprint,
               externalId: part.externalId,
+              origin,
+              sourceBalanceCents: part.balanceCents === null ? null : BigInt(part.balanceCents),
             });
           }
           continue;
         }
         divided++;
         amountUpdates.set(id, first.amountCents / 100);
-        identities.push({ accountId, transactionId: id, fingerprint: first.fingerprint, externalId: first.externalId });
+        identities.push({
+          accountId,
+          transactionId: id,
+          fingerprint: first.fingerprint,
+          externalId: first.externalId,
+          origin,
+          sourceBalanceCents: first.balanceCents === null ? null : BigInt(first.balanceCents),
+        });
         for (const part of others) {
           const partId = randomUUID();
           newEntries.push({
@@ -683,6 +772,8 @@ async function saveStatement(
             transactionId: partId,
             fingerprint: part.fingerprint,
             externalId: part.externalId,
+            origin,
+            sourceBalanceCents: part.balanceCents === null ? null : BigInt(part.balanceCents),
           });
         }
       }
@@ -754,7 +845,6 @@ async function saveStatement(
               rows: remaining.map((row) => ({ ...row })),
               ...(remaining.length && hasInitialBankReview(counterpartLink.pendingReview) ? { initial: true } : {}),
             },
-            lastResult: { added: 0, review: remaining.length },
           },
         });
       }
@@ -775,7 +865,6 @@ async function saveStatement(
               rows: remaining.map((row) => ({ ...row })),
               ...(remaining.length && hasInitialBankReview(pluggyReview.link.pendingReview) ? { initial: true } : {}),
             },
-            lastResult: { added: imported, review: remaining.length },
           },
         });
       }

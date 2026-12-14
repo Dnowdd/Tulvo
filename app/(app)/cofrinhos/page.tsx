@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { CofrinhosView } from "@/components/views/CofrinhosView";
 import { getBankAccounts } from "@/lib/bank-accounts";
 import { getCofrinhos } from "@/lib/cofrinhos";
+import { getPluggySavings } from "@/lib/pluggy/savings-data";
 import { requireUser } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,6 +13,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CofrinhosPage() {
   const user = await requireUser();
-  const [data, accounts] = await Promise.all([getCofrinhos(user.id), getBankAccounts(user.id)]);
-  return <CofrinhosView data={data} accounts={accounts.map((a) => ({ id: a.id, name: a.name, bank: a.bank }))} />;
+  const [data, accounts, pluggySavings] = await Promise.all([
+    getCofrinhos(user.id),
+    getBankAccounts(user.id),
+    getPluggySavings(user),
+  ]);
+  return (
+    <CofrinhosView
+      data={data}
+      accounts={accounts.map((a) => ({ id: a.id, name: a.name, bank: a.bank }))}
+      pluggySavings={pluggySavings}
+    />
+  );
 }
