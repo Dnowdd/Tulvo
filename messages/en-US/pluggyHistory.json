@@ -57,5 +57,55 @@
     "listFailed": "Couldn't load the sync history. Try again.",
     "detailFailed": "Couldn't load this sync run. Try again.",
     "notFound": "This sync run is unavailable."
+  },
+  "undo": {
+    "title": "Undo sync",
+    "description": "Review the effect of each transaction and select the items to undo.",
+    "loading": "Loading effects…",
+    "kind": {
+      "bank": "Bank account",
+      "card": "Credit card"
+    },
+    "selectedCount": "{count, plural, one {# item selected} other {# items selected}}",
+    "selectAll": "Select all available",
+    "clearSelection": "Clear selection",
+    "moreRows": "Show more transactions",
+    "effect": {
+      "created": "Remove this imported transaction",
+      "matched": "Remove this link to an existing transaction"
+    },
+    "block": {
+      "changed": "This transaction was edited after syncing.",
+      "missing": "This transaction is no longer available.",
+      "paid": "This purchase belongs to a paid bill.",
+      "dependent": "Another transaction or payment depends on this item.",
+      "identity_changed": "This transaction’s reconciliation changed after syncing.",
+      "already_undone": "Already undone.",
+      "unverified": "Tulvo could not verify the original transaction."
+    },
+    "runBlock": {
+      "unavailable": "This sync run is unavailable for undo.",
+      "truncated": "This run contains more transactions than the history can verify for undo.",
+      "nothing_to_undo": "This sync run has no changes available to undo.",
+      "already_undone": "The available changes in this sync run have already been undone."
+    },
+    "continue": "Check selection",
+    "confirmationTitle": "Confirm the selected changes",
+    "confirmationDescription": "Check the totals before undoing the selected items.",
+    "willRemove": "{count, plural, one {# imported transaction will be removed.} other {# imported transactions will be removed.}}",
+    "willDetach": "{count, plural, one {# link will be removed from an existing transaction.} other {# links will be removed from existing transactions.}}",
+    "balanceEffect": "Estimated change in Tulvo balance",
+    "invoiceReduction": "Estimated reduction in open bill",
+    "futureSyncs": "Tulvo will ignore the undone items in future syncs.",
+    "confirm": "Undo selected items",
+    "confirming": "Undoing…",
+    "reload": "Reload preview",
+    "success": "Undo complete. {removed, plural, one {# transaction removed.} other {# transactions removed.}} {detached, plural, one {# link removed.} other {# links removed.}}",
+    "errors": {
+      "stale": "The transactions changed since you opened the preview. Reload it to check the latest effects.",
+      "invalid": "Choose at least one transaction that can be undone.",
+      "failed": "Couldn’t undo this sync. Try again.",
+      "notFound": "This sync run is unavailable."
+    }
   }
 }

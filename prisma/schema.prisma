@@ -562,6 +562,8 @@ model PluggySyncRun {
   error          String?
   issue          String?
   entries        Json?
+  undoneAt       DateTime?
+  undoResult     Json?
 
   @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
   @@index([linkId, startedAt(sort: Desc)])

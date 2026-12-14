@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PluggySyncEntries } from "@/components/pluggy/PluggySyncEntries";
 import { PluggySyncRunInfo } from "@/components/pluggy/PluggySyncRunInfo";
+import { PluggySyncUndo } from "@/components/pluggy/PluggySyncUndo";
 import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { loadPluggySyncRun } from "@/lib/actions/pluggy-history";
@@ -43,6 +44,9 @@ export default async function PluggySyncRunPage({
           </span>
           {t("backToHistory")}
         </Link>
+        {run && (run.status === "success" || run.status === "partial") && (
+          <PluggySyncUndo key={run.id} runId={run.id} />
+        )}
       </PageHeader>
       {!result.ok ? (
         <p className={`${card} text-sm text-neg`} role="alert">

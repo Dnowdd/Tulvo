@@ -57,5 +57,55 @@
     "listFailed": "Não foi possível carregar o histórico de sincronizações. Tente novamente.",
     "detailFailed": "Não foi possível carregar esta sincronização. Tente novamente.",
     "notFound": "Esta sincronização não está disponível."
+  },
+  "undo": {
+    "title": "Desfazer sincronização",
+    "description": "Confira o efeito de cada lançamento e selecione os itens que quer desfazer.",
+    "loading": "Carregando efeitos…",
+    "kind": {
+      "bank": "Conta bancária",
+      "card": "Cartão de crédito"
+    },
+    "selectedCount": "{count, plural, =1 {# item selecionado} other {# itens selecionados}}",
+    "selectAll": "Selecionar todos os disponíveis",
+    "clearSelection": "Limpar seleção",
+    "moreRows": "Mostrar mais lançamentos",
+    "effect": {
+      "created": "Remover este lançamento importado",
+      "matched": "Remover o vínculo com um lançamento existente"
+    },
+    "block": {
+      "changed": "Este lançamento foi editado após a sincronização.",
+      "missing": "Este lançamento já saiu do Tulvo.",
+      "paid": "Esta compra pertence a uma fatura paga.",
+      "dependent": "Outro lançamento ou pagamento depende deste item.",
+      "identity_changed": "A conciliação deste lançamento mudou após a sincronização.",
+      "already_undone": "Item já desfeito.",
+      "unverified": "O Tulvo não conseguiu verificar o lançamento original."
+    },
+    "runBlock": {
+      "unavailable": "Esta sincronização está indisponível para reversão.",
+      "truncated": "Esta busca tem mais lançamentos do que o histórico consegue verificar para reversão.",
+      "nothing_to_undo": "Esta sincronização não tem mudanças disponíveis para desfazer.",
+      "already_undone": "As mudanças disponíveis desta sincronização já foram desfeitas."
+    },
+    "continue": "Conferir seleção",
+    "confirmationTitle": "Confirmar alterações selecionadas",
+    "confirmationDescription": "Confira os totais antes de desfazer os itens selecionados.",
+    "willRemove": "{count, plural, =1 {# lançamento importado será removido.} other {# lançamentos importados serão removidos.}}",
+    "willDetach": "{count, plural, =1 {# vínculo será removido de um lançamento existente.} other {# vínculos serão removidos de lançamentos existentes.}}",
+    "balanceEffect": "Variação prevista no saldo do Tulvo",
+    "invoiceReduction": "Redução prevista da fatura aberta",
+    "futureSyncs": "O Tulvo vai ignorar os itens desfeitos nas próximas buscas.",
+    "confirm": "Desfazer itens selecionados",
+    "confirming": "Desfazendo…",
+    "reload": "Recarregar prévia",
+    "success": "Reversão concluída. {removed, plural, =1 {# lançamento removido.} other {# lançamentos removidos.}} {detached, plural, =1 {# vínculo removido.} other {# vínculos removidos.}}",
+    "errors": {
+      "stale": "Os lançamentos mudaram desde que você abriu a prévia. Recarregue para conferir os efeitos atuais.",
+      "invalid": "Selecione pelo menos um lançamento disponível para desfazer.",
+      "failed": "Não foi possível desfazer esta sincronização. Tente novamente.",
+      "notFound": "Esta sincronização não está disponível."
+    }
   }
 }
