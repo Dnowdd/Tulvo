@@ -17,8 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PluggyHistoryPage({ searchParams }: { searchParams: Promise<HistoryParams> }) {
   await requireUser();
   const query = historyQuery(await searchParams);
-  const [t, result] = await Promise.all([
+  const [t, coverageText, result] = await Promise.all([
     getTranslations("pluggyHistory"),
+    getTranslations("pluggyCoverage"),
     listPluggySyncRuns({ cursor: query.cursor, linkId: query.linkId }),
   ]);
   const data = result.ok ? result.data : null;
@@ -32,6 +33,10 @@ export default async function PluggyHistoryPage({ searchParams }: { searchParams
             <Icon name="chevron" size={15} />
           </span>
           {t(fromCards ? "backToCards" : "backToAccounts")}
+        </Link>
+        <Link className={btn} href={{ pathname: "/open-finance/coverage", query: { origin: "history" } }}>
+          <Icon name="calendar" size={15} />
+          {coverageText("title")}
         </Link>
       </PageHeader>
 

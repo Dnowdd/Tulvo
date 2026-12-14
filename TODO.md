@@ -67,7 +67,7 @@ Lista viva do relançamento. Cada item vira um commit quando fica pronto.
 - [x] **Histórico de sincronizações.** Registrar período, origem, lançamentos adicionados ou reconhecidos, pendências e falhas, com acesso aos lançamentos de cada lote.
 - [x] **Fila unificada de revisão.** Reunir contas e cartões por motivo e permitir confirmar juntas as duas pontas de uma transferência.
 - [x] **Desfazer um lote.** Mostrar o impacto, permitir escolher os itens seguros e explicar quais precisam ser preservados por edição, dependência ou pagamento.
-- [ ] **Cobertura do extrato.** Mostrar períodos consultados com sucesso e permitir reconsultar um intervalo ou preencher lacunas por CSV.
+- [x] **Cobertura do extrato.** Mostrar períodos consultados com sucesso e permitir reconsultar um intervalo ou preencher lacunas por CSV.
 - [ ] **Origem dos lançamentos.** Mostrar se vieram de CSV, Pluggy ou cadastro manual, quando entraram e como foram vinculados a um lançamento existente.
 
 ### P1 · Conexões e automação

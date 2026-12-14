@@ -10,6 +10,7 @@ const { outputFiles } = buildSync({
       export { matchStatementRows } from "./lib/statement-match";
       export { bankCandidateUses, shiftedBankDayMatches } from "./lib/pluggy/bank-reconciliation";
       export { MAX_STATEMENT_ROWS } from "./lib/statement-import-types";
+      export { requestedPluggySyncRange } from "./lib/pluggy/sync-range";
     `,
     resolveDir: fileURLToPath(new URL("..", import.meta.url)),
   },
@@ -26,6 +27,7 @@ const {
   bankCandidateUses,
   shiftedBankDayMatches,
   MAX_STATEMENT_ROWS,
+  requestedPluggySyncRange,
 } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].text.replace('import "server-only";', "")).toString("base64")}`
 );
@@ -82,7 +84,7 @@ function pix(id, amount, name) {
   };
 }
 
-function sync(tx, transactions, previousReview = null, stageOnly = false) {
+function sync(tx, transactions, previousReview = null, stageOnly = false, holdFetchedForReview = false) {
   return syncBankLedger(tx, {
     accountId: "bank",
     user: { id: "user", name: "Ana da Silva" },
@@ -91,8 +93,63 @@ function sync(tx, transactions, previousReview = null, stageOnly = false) {
     transactions,
     merchants: [],
     stageOnly,
+    holdFetchedForReview,
   });
 }
+
+test("targeted coverage requires an actual inclusive interval within the provider's São Paulo date limits", () => {
+  const now = new Date("2026-12-15T01:00:00Z");
+  assert.deepEqual(requestedPluggySyncRange("2025-12-14", "2026-12-14", now), {
+    firstDay: "2025-12-14",
+    lastDay: "2026-12-14",
+  });
+  assert.deepEqual(requestedPluggySyncRange("2026-12-14", "2026-12-14", now), {
+    firstDay: "2026-12-14",
+    lastDay: "2026-12-14",
+  });
+  assert.equal(requestedPluggySyncRange("2025-12-13", "2026-12-14", now), null);
+  assert.equal(requestedPluggySyncRange("2026-12-14", "2026-12-15", now), null);
+  assert.equal(requestedPluggySyncRange("2026-02-30", "2026-12-14", now), null);
+  assert.equal(requestedPluggySyncRange("2026-12-14", "2026-12-13", now), null);
+  assert.equal(requestedPluggySyncRange(["2026-12-14"], "2026-12-14", now), null);
+});
+
+test("targeted coverage preserves other pending rows and keeps its own rows for explicit review across normal sync", async () => {
+  const fixture = bankFixture();
+  const older = { ...pix("older", -40, "Café da Vila"), date: "2026-12-07" };
+  const ordinary = await sync(fixture.tx, [older], null, true);
+  const target = pix("coverage", -22, "Farmácia Vila Nova");
+  const staged = await sync(fixture.tx, [target], { kind: "bank", rows: ordinary.rows }, true, true);
+  assert.deepEqual(
+    staged.rows.map(({ externalId, manualReview }) => [externalId, manualReview]),
+    [
+      ["older", undefined],
+      ["coverage", true],
+    ],
+  );
+  assert.equal(staged.added, 0);
+  assert.equal(staged.entries.filter(({ status }) => status === "created" || status === "matched").length, 0);
+  assert.equal(fixture.balanceChanges(), 0);
+
+  const refreshed = { ...target, amount: -24 };
+  const scheduled = await sync(fixture.tx, [refreshed], { kind: "bank", rows: staged.rows });
+  assert.equal(scheduled.added, 1);
+  assert.equal(fixture.balanceChanges(), -40);
+  assert.deepEqual(
+    scheduled.rows.map(({ externalId, manualReview, amountCents }) => ({
+      externalId,
+      manualReview,
+      amountCents,
+    })),
+    [{ externalId: "coverage", manualReview: true, amountCents: -2400 }],
+  );
+
+  fixture.identities.push({ externalId: "coverage", transactionId: "reviewed-locally" });
+  const reviewed = await sync(fixture.tx, [refreshed], { kind: "bank", rows: scheduled.rows });
+  assert.equal(reviewed.added, 0);
+  assert.equal(reviewed.alreadyPresent, 1);
+  assert.deepEqual(reviewed.rows, []);
+});
 
 test("stages the whole first batch without writing balances, entries or identities", async () => {
   const fixture = bankFixture([existing("csv-entry", "Padaria Bom Pão", -25, "2026-12-09")]);

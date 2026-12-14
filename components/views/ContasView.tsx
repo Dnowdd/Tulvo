@@ -34,6 +34,7 @@ export function ContasView({ accounts, delta30d, pluggy }: ContasViewProps) {
   const tp = useTranslations("pluggy.links");
   const t = useTranslations("accounts.view");
   const tt = useTranslations("accounts.types");
+  const coverageText = useTranslations("pluggyCoverage");
   const [modal, setModal] = useState<ModalState>({ open: false });
   const [connectTarget, setConnectTarget] = useState<{ id?: string } | null>(null);
   const [review, setReview] = useState<{ id: string; newAccount?: ImportAccount } | null>(null);
@@ -148,10 +149,18 @@ export function ContasView({ accounts, delta30d, pluggy }: ContasViewProps) {
                 <span className={`${num} text-[13px] tracking-[0.08em] text-faint`}>
                   {account.last4 ? `•••• ${account.last4}` : t("noNumber")}
                 </span>
-                <span className="flex gap-2">
+                <span className="flex flex-wrap justify-end gap-2">
                   <Link className={link} href={{ pathname: "/extrato", query: { conta: account.id } }}>
                     {t("statement")}
                   </Link>
+                  {pluggy.enabled && connected.has(account.id) && (
+                    <Link
+                      className={link}
+                      href={{ pathname: "/open-finance/coverage", query: { linkId: connected.get(account.id)?.id } }}
+                    >
+                      {coverageText("view")}
+                    </Link>
+                  )}
                 </span>
               </div>
               {pluggy.enabled && (

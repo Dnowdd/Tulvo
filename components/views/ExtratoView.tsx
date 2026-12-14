@@ -91,15 +91,18 @@ export function ExtratoView({
   const [importOpen, setImportOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const searchParams = useSearchParams();
-  const reviewLinkId = searchParams.has("pluggyReview") ? pluggyReviewLinkId : undefined;
+  const source = searchParams.get("source");
+  const linkedCsv = source === "csv" && searchParams.get("importar") === "1";
+  const reviewLinkId = !linkedCsv && searchParams.has("pluggyReview") ? pluggyReviewLinkId : undefined;
   const linkedImport = searchParams.get("importar") === "1" || Boolean(reviewLinkId);
-  const linkedPluggy = Boolean(reviewLinkId) || (linkedImport && searchParams.get("source") === "pluggy");
+  const linkedPluggy = Boolean(reviewLinkId) || (linkedImport && source === "pluggy");
+  const initialSource = linkedCsv ? "csv" : linkedPluggy ? "pluggy" : undefined;
   function closeImport() {
     setImportOpen(false);
     if (linkedImport) {
       const url = new URL(window.location.href);
       url.searchParams.delete("importar");
-      if (linkedPluggy) {
+      if (initialSource) {
         url.searchParams.delete("source");
         url.searchParams.delete("pluggyAccount");
         url.searchParams.delete("pluggyReview");
@@ -121,11 +124,11 @@ export function ExtratoView({
       />
       {(importOpen || linkedImport) && (
         <StatementImport
-          key={reviewLinkId ?? initialPluggyAccountId ?? "standalone"}
+          key={reviewLinkId ?? `${initialSource ?? "standalone"}:${linkedPluggy ? (initialPluggyAccountId ?? "") : ""}`}
           accounts={props.accounts}
           categories={props.categories}
           initialAccountId={props.filters.accountId}
-          initialSource={linkedPluggy ? "pluggy" : undefined}
+          initialSource={initialSource}
           initialPluggyAccountId={linkedPluggy ? initialPluggyAccountId : undefined}
           initialPluggyFrom={linkedPluggy ? initialPluggyFrom : undefined}
           pluggyReviewLinkId={reviewLinkId}

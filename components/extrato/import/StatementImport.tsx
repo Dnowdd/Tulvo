@@ -38,7 +38,7 @@ interface Props {
   accounts: ImportAccount[];
   categories: ImportCategory[];
   initialAccountId?: string;
-  initialSource?: "pluggy";
+  initialSource?: "csv" | "pluggy";
   initialPluggyAccountId?: string;
   initialPluggyFrom?: string;
   pluggyReviewLinkId?: string;
@@ -96,7 +96,10 @@ export function StatementImport({
   );
   const [selected, setSelected] = useState<SelectedFile | null>(null);
   const [source, setSource] = useState<"file" | "pluggy">(
-    pluggyReviewLinkId || (pluggy !== "off" && (initialSource === "pluggy" || pluggy === "ready")) ? "pluggy" : "file",
+    initialSource !== "csv" &&
+      (pluggyReviewLinkId || (pluggy !== "off" && (initialSource === "pluggy" || pluggy === "ready")))
+      ? "pluggy"
+      : "file",
   );
   const [pluggyAccountId, setPluggyAccountId] = useState("");
   const [options, setOptions] = useState<CsvOptions>({});

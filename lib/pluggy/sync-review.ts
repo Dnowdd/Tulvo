@@ -5,11 +5,12 @@ import { pluggyAmountInBrl, pluggyDay } from "@/lib/pluggy/statement";
 export type BankReviewRow = Pick<CsvRow, "date" | "description" | "detail" | "amountCents"> & {
   externalId: string;
   invoicePayment?: true;
+  manualReview?: true;
 };
 
 export type CardReviewIssue = "change" | "refund" | "conflict" | "missing";
 
-export type CardReviewRow = Omit<BankReviewRow, "detail" | "invoicePayment"> & {
+export type CardReviewRow = Omit<BankReviewRow, "detail" | "invoicePayment" | "manualReview"> & {
   issue?: CardReviewIssue;
   sourceVersion?: string;
   sourcePluggyId?: string;

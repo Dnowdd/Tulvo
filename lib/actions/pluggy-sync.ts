@@ -37,6 +37,7 @@ import {
   type PluggySyncStoredEntry,
   type PluggySyncTrigger,
 } from "@/lib/pluggy/sync-history";
+import { requestedPluggySyncRange, type PluggySyncRange } from "@/lib/pluggy/sync-range";
 import {
   bankReviewCsv,
   cardInitialReviewedThrough,
@@ -173,18 +174,19 @@ async function syncLink(
   link: SyncLink,
   trigger: PluggySyncTrigger,
   connection: () => Promise<Connection>,
-): Promise<(PluggySyncSummary & { blocked: boolean }) | null> {
+  coverageRange?: PluggySyncRange,
+): Promise<(PluggySyncSummary & { blocked: boolean; complete: boolean }) | null> {
   const auto = trigger === "automatic";
   const initialReview = hasInitialBankReview(link.pendingReview);
-  if (initialReview) {
+  if (initialReview && !coverageRange) {
     const pending = readReview(link.pendingReview, "bank");
-    if (pending.length) return auto ? null : { added: 0, review: pending.length, blocked: false };
+    if (pending.length) return auto ? null : { added: 0, review: pending.length, blocked: false, complete: false };
   }
 
   const attemptAt = new Date();
   const window = auto ? AUTO_INTERVAL : MANUAL_INTERVAL;
   const scope = linkFilter(user.id, link.id);
-  const { firstDay, lastDay } = dateWindow(link, attemptAt);
+  const { firstDay, lastDay } = coverageRange ?? dateWindow(link, attemptAt);
   const run = await prisma.$transaction(async (tx) => {
     const claim = await tx.pluggyLink.updateMany({
       where: { AND: [scope, dueFilter(new Date(attemptAt.getTime() - window))], ...(auto ? { autoSync: true } : {}) },
@@ -268,7 +270,7 @@ async function syncLink(
     const bankRows = link.bankAccountId ? parsePluggyBankRows(transactions, firstDay, lastDay) : [];
     const cardRows = link.creditCardId ? cardReviewRows(transactions, firstDay, lastDay) : [];
     const merchants =
-      bankRows.length || (link.autoImportCard && cardRows.some(({ autoEligible }) => autoEligible))
+      (!coverageRange && bankRows.length) || (link.autoImportCard && cardRows.some(({ autoEligible }) => autoEligible))
         ? await loadMerchantCandidates(user.id)
         : [];
 
@@ -299,7 +301,8 @@ async function syncLink(
           previousReview: current.pendingReview,
           transactions,
           merchants,
-          stageOnly,
+          stageOnly: stageOnly || Boolean(coverageRange),
+          holdFetchedForReview: Boolean(coverageRange),
         });
         summary = { added: result.added, review: result.rows.length, alreadyPresent: result.alreadyPresent };
         pendingReview = {
@@ -431,7 +434,8 @@ async function syncLink(
       }
 
       const lastResult = readPluggySyncStatus(current.lastResult);
-      const advanceWindow = !blocked && bank.value.complete;
+      const complete = !blocked && bank.value.complete;
+      const advanceWindow = complete && !coverageRange;
       const blockedMessage = blocked ? (await getTranslations("pluggySync"))("tooManyRows") : null;
       await tx.pluggyLink.update({
         where: { id: current.id, lastAttemptAt: attemptAt },
@@ -464,7 +468,7 @@ async function syncLink(
           entries: storedHistoryEntries(entries),
         },
       });
-      return { ...summary, blocked };
+      return { ...summary, blocked, complete };
     });
   } catch (error) {
     const failure = await syncFailure(error);
@@ -531,6 +535,44 @@ export async function syncPluggyLink(id: string): Promise<Result<PluggySyncSumma
 
 export async function stagePluggyLinkHistory(id: string): Promise<Result<PluggySyncSummary>> {
   return syncManual(id, true);
+}
+
+export async function stagePluggyCoverageRange(input: {
+  id: string;
+  fromDay: string;
+  toDay: string;
+}): Promise<Result<PluggySyncSummary & { coverageConfirmed: boolean }>> {
+  const user = await pluggyAllowedUser();
+  if (!user) return pluggyOff();
+  const range = requestedPluggySyncRange(input?.fromDay, input?.toDay);
+  if (!range) {
+    const t = await getTranslations("pluggy.errors");
+    return { ok: false, error: t("checkPeriod") };
+  }
+
+  try {
+    if (!validId(input?.id)) throw new SyncError("unavailable");
+    const link = await prisma.pluggyLink.findFirst({
+      where: { id: input.id, userId: user.id, bankAccount: { is: { userId: user.id, archivedAt: null } } },
+    });
+    if (!link?.bankAccountId) throw new SyncError("unavailable");
+    const result = await syncLink(user, link, "manual", () => getPluggyConnection(user.id), range);
+    if (!result) throw new SyncError("busy");
+    if (result.blocked) throw new SyncError("tooManyRows");
+    return {
+      ok: true,
+      data: {
+        added: result.added,
+        review: result.review,
+        alreadyPresent: result.alreadyPresent,
+        coverageConfirmed: result.complete,
+      },
+    };
+  } catch (error) {
+    return syncFailure(error);
+  } finally {
+    revalidatePath("/", "layout");
+  }
 }
 
 export async function syncDuePluggyLinks(): Promise<Result<PluggySyncSummary>> {

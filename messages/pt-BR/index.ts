@@ -7,6 +7,7 @@ import pluggy from "./pluggy.json";
 import pluggySync from "./pluggySync.json";
 import pluggyHistory from "./pluggyHistory.json";
 import pluggyReview from "./pluggyReview.json";
+import pluggyCoverage from "./pluggyCoverage.json";
 import merchants from "./merchants.json";
 import extrato from "./extrato.json";
 import statementImport from "./statementImport.json";
@@ -32,6 +33,7 @@ const messages = {
   pluggySync,
   pluggyHistory,
   pluggyReview,
+  pluggyCoverage,
   merchants,
   extrato,
   statementImport,

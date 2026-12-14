@@ -42,8 +42,17 @@ export function parsePluggyBankRows(transactions: PluggyTransaction[], firstDay:
 function reviewRow(
   { externalId, date, description, detail, amountCents }: BankReviewRow,
   invoicePayment: boolean,
+  manualReview = false,
 ): BankReviewRow {
-  return { externalId, date, description, detail, amountCents, ...(invoicePayment ? { invoicePayment: true } : {}) };
+  return {
+    externalId,
+    date,
+    description,
+    detail,
+    amountCents,
+    ...(invoicePayment ? { invoicePayment: true } : {}),
+    ...(manualReview ? { manualReview: true } : {}),
+  };
 }
 
 function reviewBatch(rows: BankReviewRow[], previous: BankReviewRow[]) {
@@ -74,10 +83,26 @@ export async function syncBankLedger(
     transactions: PluggyTransaction[];
     merchants: MerchantCandidate[];
     stageOnly?: boolean;
+    holdFetchedForReview?: boolean;
   },
 ) {
-  const { accountId, user, rows: fetched, previousReview, transactions, merchants, stageOnly } = input;
+  const {
+    accountId,
+    user,
+    rows: fetched,
+    previousReview,
+    transactions,
+    merchants,
+    stageOnly,
+    holdFetchedForReview,
+  } = input;
   const previous = readReview(previousReview, "bank");
+  const heldIds = new Set(
+    previous.filter(({ manualReview }) => manualReview === true).map(({ externalId }) => externalId),
+  );
+  if (holdFetchedForReview) {
+    for (const { externalId } of fetched) heldIds.add(externalId);
+  }
   const paymentIds = new Set(
     previous.filter(({ invoicePayment }) => invoicePayment).map(({ externalId }) => externalId),
   );
@@ -116,10 +141,13 @@ export async function syncBankLedger(
   if (stageOnly) {
     const pending = combined
       .filter(({ externalId }) => !alreadyHandled.has(externalId))
-      .map((row) => reviewRow(row, paymentIds.has(row.externalId)));
+      .map((row) => reviewRow(row, paymentIds.has(row.externalId), heldIds.has(row.externalId)));
     const batch = reviewBatch(pending, previous);
     return { ...batch, alreadyPresent, entries: [...known, ...reviewHistory(batch.rows)] };
   }
+  const held = combined
+    .filter(({ externalId }) => heldIds.has(externalId) && !alreadyHandled.has(externalId))
+    .map((row) => reviewRow(row, paymentIds.has(row.externalId), true));
   const rows = identifyStatementRows(
     combined
       .filter(({ externalId }) => saved.has(externalId) || !alreadyHandled.has(externalId))
@@ -130,7 +158,10 @@ export async function syncBankLedger(
         balanceCents: fresh.get(row.externalId)?.balanceCents ?? null,
       })),
   ).rows;
-  if (!rows.length) return { added: 0, rows: [], blocked: false, alreadyPresent, entries: known };
+  if (!rows.length) {
+    const pending = reviewBatch(held, previous);
+    return { ...pending, alreadyPresent, entries: [...known, ...reviewHistory(pending.rows)] };
+  }
 
   const dates = rows.map(({ date }) => parseDay(date).getTime());
   const [ledger, categories] = await Promise.all([
@@ -190,13 +221,13 @@ export async function syncBankLedger(
     "pluggy",
     invoicePayments,
   );
-  const review: BankReviewRow[] = [];
+  const review = [...held];
   const entries: Prisma.TransactionCreateManyInput[] = [];
   const newIdentities: Prisma.StatementImportIdentityCreateManyInput[] = [];
   let balanceDelta = 0;
 
   rows.forEach((row, index) => {
-    if (!row.externalId || alreadyHandled.has(row.externalId)) return;
+    if (!row.externalId || alreadyHandled.has(row.externalId) || heldIds.has(row.externalId)) return;
     const match = matches[index];
     const candidateId = overlaps.get(row.line)?.id;
     if (candidateId) {
@@ -247,7 +278,10 @@ export async function syncBankLedger(
     balanceDelta += row.amountCents;
   });
 
-  const pending = reviewBatch(review, previous);
+  const pending = reviewBatch(
+    review.sort((left, right) => left.date.localeCompare(right.date)),
+    previous,
+  );
   const outstanding = reviewHistory(pending.rows);
   if (pending.blocked) return { ...pending, alreadyPresent: known.length, entries: [...known, ...outstanding] };
   const projected = Math.round(account.balance.toNumber() * 100) + balanceDelta;
