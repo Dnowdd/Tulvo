@@ -58,8 +58,9 @@ export function readUndoEntries(
     return { entries: [], reason: "unavailable" };
   }
 
+  if (stored.count > stored.entries.length) return { entries: [], reason: "truncated" };
   const history = readHistoryEntries(stored);
-  if (history.entriesTruncated) return { entries: [], reason: "truncated" };
+  if (history.entriesTruncated) return { entries: [], reason: "unavailable" };
 
   const entries: PluggyUndoEntry[] = [];
   const localIds = new Set<string>();

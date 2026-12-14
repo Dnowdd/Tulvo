@@ -83,11 +83,10 @@ async function inspectRun(
 ): Promise<{ preview: PluggyUndoPreview; entries: PluggyUndoEntry[]; undone: Set<string> }> {
   const none = new Set<string>();
   const noInspections = new Map<string, PluggyUndoInspection>();
-  const verifiedWindow = run.finishedAt && run.finishedAt >= run.startedAt;
   if (
     (run.status !== "success" && run.status !== "partial") ||
-    !verifiedWindow ||
     !run.finishedAt ||
+    run.finishedAt < run.startedAt ||
     Boolean(run.bankAccountId) === Boolean(run.creditCardId)
   ) {
     return { preview: undoPreview(run.id, [], none, noInspections, "unavailable"), entries: [], undone: none };

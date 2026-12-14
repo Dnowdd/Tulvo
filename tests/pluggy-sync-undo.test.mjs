@@ -141,16 +141,16 @@ test("card undo protects paid, edited and dependent expenses and keeps local mat
         async updateMany({ where, data }) {
           assert.equal(where.creditCard.is.userId, "owner");
           assert.equal(data.cardExpenseId, null);
-          operations.push(`detach:${where.cardExpenseId}`);
-          return { count: 1 };
+          operations.push(...where.OR.map(({ cardExpenseId }) => `detach:${cardExpenseId}`));
+          return { count: where.OR.length };
         },
       },
       cardExpense: {
         async deleteMany({ where }) {
           assert.equal(where.paidAt, null);
           assert.deepEqual(where.subscriptionCharge, { is: null });
-          operations.push(`remove:${where.id}`);
-          return { count: 1 };
+          operations.push(...where.id.in.map((id) => `remove:${id}`));
+          return { count: where.id.in.length };
         },
       },
     },
@@ -158,5 +158,5 @@ test("card undo protects paid, edited and dependent expenses and keeps local mat
     "card",
     [entries[0], entries[5]],
   );
-  assert.deepEqual(operations, ["detach:eligible", "remove:eligible", "detach:paid-match"]);
+  assert.deepEqual(operations, ["detach:eligible", "detach:paid-match", "remove:eligible"]);
 });

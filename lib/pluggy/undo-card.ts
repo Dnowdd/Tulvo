@@ -86,22 +86,25 @@ export async function applyCardUndo(
   cardId: string,
   entries: PluggyUndoEntry[],
 ) {
-  for (const entry of entries) {
-    const detached = await tx.pluggyCardTransaction.updateMany({
-      where: {
-        creditCardId: cardId,
+  if (!entries.length) return;
+  const detached = await tx.pluggyCardTransaction.updateMany({
+    where: {
+      creditCardId: cardId,
+      creditCard: { is: { userId, archivedAt: null } },
+      OR: entries.map((entry) => ({
         externalId: entry.externalId,
         sourceVersion: cardSourceVersion(entry),
         cardExpenseId: entry.id,
-        creditCard: { is: { userId, archivedAt: null } },
-      },
-      data: { cardExpenseId: null },
-    });
-    if (detached.count !== 1) throw new Error("Card identity changed");
-    if (entry.status === "matched") continue;
-    const removed = await tx.cardExpense.deleteMany({
-      where: { id: entry.id, userId, cardId, paidAt: null, subscriptionCharge: { is: null } },
-    });
-    if (removed.count !== 1) throw new Error("Card purchase changed");
-  }
+      })),
+    },
+    data: { cardExpenseId: null },
+  });
+  if (detached.count !== entries.length) throw new Error("Card identity changed");
+
+  const removeIds = entries.filter(({ status }) => status === "created").map(({ id }) => id);
+  if (!removeIds.length) return;
+  const removed = await tx.cardExpense.deleteMany({
+    where: { id: { in: removeIds }, userId, cardId, paidAt: null, subscriptionCharge: { is: null } },
+  });
+  if (removed.count !== removeIds.length) throw new Error("Card purchase changed");
 }
