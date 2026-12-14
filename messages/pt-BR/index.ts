@@ -5,6 +5,7 @@ import account from "./account.json";
 import ai from "./ai.json";
 import pluggy from "./pluggy.json";
 import pluggySync from "./pluggySync.json";
+import pluggyHistory from "./pluggyHistory.json";
 import merchants from "./merchants.json";
 import extrato from "./extrato.json";
 import statementImport from "./statementImport.json";
@@ -28,6 +29,7 @@ const messages = {
   ai,
   pluggy,
   pluggySync,
+  pluggyHistory,
   merchants,
   extrato,
   statementImport,

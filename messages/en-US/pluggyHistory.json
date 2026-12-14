@@ -1,0 +1,61 @@
+{
+  "title": "Sync history",
+  "description": "See the result of each Meu Pluggy fetch.",
+  "detailTitle": "Sync details",
+  "backToAccounts": "Back to accounts",
+  "backToCards": "Back to cards",
+  "backToHistory": "Back to history",
+  "viewDetails": "View details",
+  "sameConnection": "More runs for this connection",
+  "filtered": "Showing runs for one connection.",
+  "showAll": "View all connections",
+  "pagination": "Sync history pagination",
+  "mostRecent": "Back to latest",
+  "older": "Older runs",
+  "noOlderRuns": "No older runs",
+  "empty": {
+    "title": "No sync runs yet",
+    "description": "Meu Pluggy fetches appear here after the first sync."
+  },
+  "started": "Started",
+  "finished": "Finished",
+  "triggerLabel": "How it started",
+  "period": "Date range",
+  "periodRange": "{from} to {to}",
+  "unavailable": "Unavailable",
+  "trigger": {
+    "manual": "Manual",
+    "automatic": "Automatic",
+    "initial": "First import"
+  },
+  "status": {
+    "running": "In progress",
+    "success": "Complete",
+    "partial": "Partial",
+    "failed": "Failed",
+    "blocked": "Stopped"
+  },
+  "count": {
+    "added": "{count, plural, =0 {None added} one {# added} other {# added}}",
+    "alreadyPresent": "{count, plural, =0 {None already recorded} one {# already recorded} other {# already recorded}}",
+    "review": "{count, plural, =0 {None for review} one {# for review} other {# for review}}"
+  },
+  "entriesTitle": "Transactions from this fetch",
+  "entriesShown": "Showing {shown} of {total}",
+  "entriesTruncated": "{count, plural, one {History keeps up to # transaction per run.} other {History keeps up to # transactions per run.}}",
+  "noEntries": "No transactions recorded for this run.",
+  "moreEntries": "Show more transactions",
+  "openAccountStatement": "Open account statement",
+  "openCard": "Open card",
+  "entryStatus": {
+    "created": "Added",
+    "matched": "Linked to an existing entry",
+    "known": "Already recorded",
+    "review": "For review"
+  },
+  "error": {
+    "listFailed": "Couldn't load the sync history. Try again.",
+    "detailFailed": "Couldn't load this sync run. Try again.",
+    "notFound": "This sync run is unavailable."
+  }
+}

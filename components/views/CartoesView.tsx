@@ -10,6 +10,7 @@ import { CardModal } from "@/components/cartoes/CardModal";
 import { InvoiceHistoryModal } from "@/components/cartoes/InvoiceHistoryModal";
 import { PayInvoiceModal } from "@/components/cartoes/PayInvoiceModal";
 import { PluggyCardDetails } from "@/components/pluggy/PluggyCardDetails";
+import { PluggyHistoryLink } from "@/components/pluggy/PluggyHistoryLink";
 import { PluggyLinkDialog } from "@/components/pluggy/PluggyLinkDialog";
 import { PluggyLinkRow, type LinkedSource } from "@/components/pluggy/PluggyLinkRow";
 import { AddBtn } from "@/components/ui/AddBtn";
@@ -74,6 +75,7 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
     <>
       <div className={page}>
         <PageHeader title={t("title")} sub={sub}>
+          {pluggy.enabled && <PluggyHistoryLink fromCards />}
           {pluggy.enabled &&
             (pluggy.configured ? (
               destinations.length > 0 && (
@@ -111,7 +113,7 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
           const connection = connected.get(card.id);
           const pct = card.creditLimit > 0 ? (card.openAmount / card.creditLimit) * 100 : 0;
           return (
-            <section className={`${cardCls} col-span-12`} key={card.id}>
+            <section className={`${cardCls} col-span-12 scroll-mt-24`} id={`cartao-${card.id}`} key={card.id}>
               <div className="grid gap-4">
                 <div className="flex min-w-0 items-center gap-3 rounded-field border border-border bg-surface-2 px-3.5 py-3">
                   <span

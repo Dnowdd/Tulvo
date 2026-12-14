@@ -7,6 +7,7 @@ import { AccountModal } from "@/components/contas/AccountModal";
 import type { ImportAccount, ImportCategory } from "@/components/extrato/import/ImportReview";
 import { StatementImport } from "@/components/extrato/import/StatementImport";
 import { PluggyBalanceComparison } from "@/components/pluggy/PluggyBalanceComparison";
+import { PluggyHistoryLink } from "@/components/pluggy/PluggyHistoryLink";
 import { PluggyLinkDialog } from "@/components/pluggy/PluggyLinkDialog";
 import { PluggyLinkRow, type LinkedSource } from "@/components/pluggy/PluggyLinkRow";
 import { Sparkline } from "@/components/charts/Sparkline";
@@ -72,6 +73,7 @@ export function ContasView({ accounts, delta30d, pluggy }: ContasViewProps) {
     <>
       <div className={page}>
         <PageHeader title={t("title")} sub={sub}>
+          {pluggy.enabled && <PluggyHistoryLink />}
           {pluggy.enabled &&
             (pluggy.configured ? (
               <button ref={connectButton} className={btn} onClick={(event) => connect(event.currentTarget)}>

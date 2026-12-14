@@ -38,6 +38,7 @@ model User {
   subscriptionCharges SubscriptionCharge[]
   aiSettings          AiSettings?
   pluggySettings      PluggySettings?
+  pluggySyncRuns      PluggySyncRun[]
   merchants           Merchant[]
 
   @@unique([email])
@@ -510,20 +511,20 @@ model PluggySettings {
 }
 
 model PluggyLink {
-  id                String         @id @default(cuid())
+  id                String          @id @default(cuid())
   userId            String
-  settings          PluggySettings @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  settings          PluggySettings  @relation(fields: [userId], references: [userId], onDelete: Cascade)
   itemId            String
   providerAccountId String
   name              String
   last4             String?
-  bankAccountId     String?        @unique
-  bankAccount       BankAccount?   @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
-  creditCardId      String?        @unique
-  creditCard        CreditCard?    @relation(fields: [creditCardId], references: [id], onDelete: Cascade)
-  autoSync          Boolean        @default(false)
-  autoImportCard    Boolean        @default(false)
-  importFrom        DateTime       @db.Date
+  bankAccountId     String?         @unique
+  bankAccount       BankAccount?    @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+  creditCardId      String?         @unique
+  creditCard        CreditCard?     @relation(fields: [creditCardId], references: [id], onDelete: Cascade)
+  autoSync          Boolean         @default(false)
+  autoImportCard    Boolean         @default(false)
+  importFrom        DateTime        @db.Date
   lastSyncedAt      DateTime?
   lastAttemptAt     DateTime?
   providerUpdatedAt DateTime?
@@ -531,11 +532,40 @@ model PluggyLink {
   lastResult        Json?
   pendingReview     Json?
   cardSnapshot      Json?
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  syncRuns          PluggySyncRun[]
 
   @@unique([userId, providerAccountId])
   @@map("pluggy_link")
+}
+
+model PluggySyncRun {
+  id             String      @id @default(cuid())
+  userId         String
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  linkId         String?
+  link           PluggyLink? @relation(fields: [linkId], references: [id], onDelete: SetNull)
+  bankAccountId  String?
+  creditCardId   String?
+  sourceName     String
+  sourceLast4    String?
+  trigger        String
+  status         String
+  startedAt      DateTime
+  finishedAt     DateTime?
+  fromDay        DateTime    @db.Date
+  toDay          DateTime    @db.Date
+  added          Int         @default(0)
+  alreadyPresent Int         @default(0)
+  review         Int         @default(0)
+  error          String?
+  issue          String?
+  entries        Json?
+
+  @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
+  @@index([linkId, startedAt(sort: Desc)])
+  @@map("pluggy_sync_run")
 }
 
 model PluggyCardTransaction {

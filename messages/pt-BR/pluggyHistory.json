@@ -1,0 +1,61 @@
+{
+  "title": "Histórico de sincronizações",
+  "description": "Consulte o resultado de cada busca pelo Meu Pluggy.",
+  "detailTitle": "Detalhes da sincronização",
+  "backToAccounts": "Voltar às contas",
+  "backToCards": "Voltar aos cartões",
+  "backToHistory": "Voltar ao histórico",
+  "viewDetails": "Ver detalhes",
+  "sameConnection": "Mais buscas desta conexão",
+  "filtered": "Exibindo buscas de uma conexão.",
+  "showAll": "Ver todas as conexões",
+  "pagination": "Paginação das sincronizações",
+  "mostRecent": "Voltar às mais recentes",
+  "older": "Buscas anteriores",
+  "noOlderRuns": "Nenhuma busca anterior",
+  "empty": {
+    "title": "Nenhuma busca registrada",
+    "description": "As buscas pelo Meu Pluggy aparecem aqui depois da primeira sincronização."
+  },
+  "started": "Início",
+  "finished": "Fim",
+  "triggerLabel": "Como começou",
+  "period": "Período consultado",
+  "periodRange": "{from} a {to}",
+  "unavailable": "Não informado",
+  "trigger": {
+    "manual": "Manual",
+    "automatic": "Automática",
+    "initial": "Primeira importação"
+  },
+  "status": {
+    "running": "Em andamento",
+    "success": "Concluída",
+    "partial": "Parcial",
+    "failed": "Falhou",
+    "blocked": "Interrompida"
+  },
+  "count": {
+    "added": "{count, plural, =0 {Nenhum adicionado} one {# adicionado} other {# adicionados}}",
+    "alreadyPresent": "{count, plural, =0 {Nenhum já registrado} one {# já registrado} other {# já registrados}}",
+    "review": "{count, plural, =0 {Nenhum para revisão} one {# para revisão} other {# para revisão}}"
+  },
+  "entriesTitle": "Lançamentos da busca",
+  "entriesShown": "Exibindo {shown} de {total}",
+  "entriesTruncated": "{count, plural, one {O histórico guarda até # lançamento por busca.} other {O histórico guarda até # lançamentos por busca.}}",
+  "noEntries": "Nenhum lançamento registrado nesta busca.",
+  "moreEntries": "Mostrar mais lançamentos",
+  "openAccountStatement": "Abrir extrato da conta",
+  "openCard": "Abrir cartão",
+  "entryStatus": {
+    "created": "Adicionado",
+    "matched": "Vinculado a um existente",
+    "known": "Já registrado",
+    "review": "Para revisão"
+  },
+  "error": {
+    "listFailed": "Não foi possível carregar o histórico de sincronizações. Tente novamente.",
+    "detailFailed": "Não foi possível carregar esta sincronização. Tente novamente.",
+    "notFound": "Esta sincronização não está disponível."
+  }
+}

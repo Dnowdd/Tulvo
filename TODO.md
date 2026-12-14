@@ -64,7 +64,7 @@ Lista viva do relançamento. Cada item vira um commit quando fica pronto.
 ### P0 · Conferência e correção
 
 - [x] **Conferência de saldo por conta.** Comparar saldos do banco e do Tulvo na mesma data de referência, simular o efeito das pendências e mostrar a diferença restante.
-- [ ] **Histórico de sincronizações.** Registrar período, origem, lançamentos adicionados ou reconhecidos, pendências e falhas, com acesso aos lançamentos de cada lote.
+- [x] **Histórico de sincronizações.** Registrar período, origem, lançamentos adicionados ou reconhecidos, pendências e falhas, com acesso aos lançamentos de cada lote.
 - [ ] **Fila unificada de revisão.** Reunir contas e cartões por motivo e permitir confirmar juntas as duas pontas de uma transferência.
 - [ ] **Desfazer um lote.** Mostrar o impacto antes de reverter e pedir uma decisão sobre lançamentos já editados, conciliados ou usados no pagamento de uma fatura.
 - [ ] **Cobertura do extrato.** Mostrar períodos consultados com sucesso e permitir reconsultar um intervalo ou preencher lacunas por CSV.

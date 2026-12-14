@@ -223,7 +223,7 @@ export function planCardSync({
     }),
   );
   const automatic: { row: CardReviewRow; expenseId: string | null }[] = [];
-  const known = new Set<string>();
+  const known = new Map<string, { row: CardReviewRow; expenseId: string }>();
   const baseline: { externalId: string; row: CardReviewRow }[] = [];
 
   function identitiesFor(row: FetchedCardRow) {
@@ -270,7 +270,7 @@ export function planCardSync({
       if (identity && !identity.sourcePluggyId) delete row.sourcePluggyId;
     }
     if (identity) {
-      if (identity.cardExpenseId) known.add(identity.externalId);
+      if (identity.cardExpenseId) known.set(identity.externalId, { row, expenseId: identity.cardExpenseId });
       if (!identity.cardExpenseId && isCardNoticeVersion(identity.sourceVersion)) {
         if (!row.issue || identity.sourceVersion !== cardNoticeVersion(row)) pending.set(row.externalId, row);
         continue;
@@ -312,5 +312,5 @@ export function planCardSync({
     else pending.set(row.externalId, row);
   }
   const rows = [...pending.values()].sort((left, right) => left.date.localeCompare(right.date));
-  return { rows, automatic, baseline, alreadyPresent: known.size };
+  return { rows, automatic, baseline, alreadyPresent: known.size, known: [...known.values()] };
 }

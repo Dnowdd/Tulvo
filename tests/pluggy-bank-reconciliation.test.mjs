@@ -9,6 +9,7 @@ const { outputFiles } = buildSync({
       export { syncBankLedger, parsePluggyBankRows } from "./lib/pluggy/sync-bank";
       export { matchStatementRows } from "./lib/statement-match";
       export { bankCandidateUses, shiftedBankDayMatches } from "./lib/pluggy/bank-reconciliation";
+      export { MAX_STATEMENT_ROWS } from "./lib/statement-import-types";
     `,
     resolveDir: fileURLToPath(new URL("..", import.meta.url)),
   },
@@ -18,10 +19,16 @@ const { outputFiles } = buildSync({
   write: false,
   format: "esm",
 });
-const { syncBankLedger, parsePluggyBankRows, matchStatementRows, bankCandidateUses, shiftedBankDayMatches } =
-  await import(
-    `data:text/javascript;base64,${Buffer.from(outputFiles[0].text.replace('import "server-only";', "")).toString("base64")}`
-  );
+const {
+  syncBankLedger,
+  parsePluggyBankRows,
+  matchStatementRows,
+  bankCandidateUses,
+  shiftedBankDayMatches,
+  MAX_STATEMENT_ROWS,
+} = await import(
+  `data:text/javascript;base64,${Buffer.from(outputFiles[0].text.replace('import "server-only";', "")).toString("base64")}`
+);
 
 function bankFixture(ledger = []) {
   const identities = [];
@@ -100,6 +107,21 @@ test("stages the whole first batch without writing balances, entries or identiti
   assert.equal(fixture.entries.length, 0);
   assert.equal(fixture.identities.length, 0);
   assert.equal(fixture.balanceChanges(), 0);
+});
+
+test("records a first oversized review as blocked without a previous review", async () => {
+  const fixture = bankFixture();
+  const transactions = Array.from({ length: MAX_STATEMENT_ROWS + 1 }, (_, index) =>
+    pix(`first-${index}`, -1000 - index, "Card company"),
+  );
+  assert.deepEqual(await sync(fixture.tx, transactions, null, true), {
+    blocked: true,
+    added: 0,
+    alreadyPresent: 0,
+    rows: [],
+    entries: [],
+  });
+  assert.equal(fixture.entries.length, 0);
 });
 
 test("rechecks queued rows, links unique CSV matches across close dates and leaves own transfers pending", async () => {
@@ -215,7 +237,13 @@ test("automatic sync links a complete shifted batch without inserting new entrie
   const staged = await sync(fixture.tx, transactions, null, true);
   assert.equal(staged.rows.length, 3);
   const result = await sync(fixture.tx, transactions);
-  assert.deepEqual(result, { added: 0, rows: [], blocked: false, alreadyPresent: 3 });
+  const { entries, ...counts } = result;
+  assert.deepEqual(counts, { added: 0, rows: [], blocked: false, alreadyPresent: 3 });
+  assert.ok(entries.every(({ status }) => status === "matched"));
+  assert.deepEqual(
+    new Set(entries.map(({ transactionId }) => transactionId)),
+    new Set(["old-credit", "old-invoice", "old-debit"]),
+  );
   assert.deepEqual(
     new Map(fixture.identities.map(({ externalId, transactionId }) => [externalId, transactionId])),
     new Map([
@@ -244,5 +272,72 @@ test("keeps provider-identified bill payments pending after they leave the query
   assert.equal(later.added, 0);
   assert.equal(later.rows.length, 1);
   assert.equal(fixture.entries.length, 0);
+  assert.equal(fixture.balanceChanges(), 0);
+});
+
+test("exposes known, matched, created and review history from the same run", async () => {
+  const fixture = bankFixture([existing("csv-entry", "Padaria Bom Pão", -25, "2026-12-11")]);
+  fixture.identities.push({ externalId: "known", transactionId: "existing-bank-entry" });
+  const result = await sync(fixture.tx, [
+    pix("known", -10, "Known counterparty"),
+    pix("match", -25, "Padaria Bom Pão"),
+    pix("new", -40, "Café da Vila"),
+    pix("own", -71, "Ana da Silva"),
+  ]);
+  const byId = new Map(result.entries.map((entry) => [entry.externalId, entry]));
+  assert.equal(byId.size, 4);
+  assert.deepEqual(byId.get("known"), {
+    externalId: "known",
+    date: "2026-12-11",
+    description: "Pix enviado · Known counterparty",
+    amountCents: -1000,
+    status: "known",
+    transactionId: "existing-bank-entry",
+  });
+  assert.equal(byId.get("match").status, "matched");
+  assert.equal(byId.get("match").transactionId, "csv-entry");
+  assert.equal(byId.get("new").status, "created");
+  assert.equal(byId.get("new").transactionId, fixture.entries[0].id);
+  assert.equal(byId.get("own").status, "review");
+  assert.equal(byId.get("own").transactionId, undefined);
+});
+
+test("a blocked batch returns only the preserved review without recording tentative writes", async () => {
+  const fixture = bankFixture([existing("csv-entry", "Padaria Bom Pão", -25, "2026-12-11")]);
+  const previous = {
+    kind: "bank",
+    rows: [
+      {
+        externalId: "previous",
+        date: "2026-12-11",
+        description: "Pix enviado",
+        detail: "Ana da Silva",
+        amountCents: -1234,
+      },
+    ],
+  };
+  const invoices = Array.from({ length: MAX_STATEMENT_ROWS }, (_, index) => ({
+    ...pix(`bill-${index}`, -1000 - index, "Card company"),
+    operationType: "PAGAMENTO_FATURA",
+  }));
+  const result = await sync(
+    fixture.tx,
+    [pix("matched-but-blocked", -25, "Padaria Bom Pão"), pix("new-but-blocked", -40, "Café da Vila"), ...invoices],
+    previous,
+  );
+  assert.equal(result.blocked, true);
+  assert.equal(result.alreadyPresent, 0);
+  assert.deepEqual(result.rows, previous.rows);
+  assert.deepEqual(result.entries, [
+    {
+      externalId: "previous",
+      date: "2026-12-11",
+      description: "Pix enviado · Ana da Silva",
+      amountCents: -1234,
+      status: "review",
+    },
+  ]);
+  assert.equal(fixture.entries.length, 0);
+  assert.equal(fixture.identities.length, 0);
   assert.equal(fixture.balanceChanges(), 0);
 });

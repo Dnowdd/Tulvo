@@ -31,6 +31,13 @@ import {
   planCardSync,
 } from "@/lib/pluggy/sync-card";
 import {
+  historySourceName,
+  storedHistoryEntries,
+  successfulRunStatus,
+  type PluggySyncStoredEntry,
+  type PluggySyncTrigger,
+} from "@/lib/pluggy/sync-history";
+import {
   bankReviewCsv,
   cardInitialReviewedThrough,
   cardPendingReview,
@@ -164,9 +171,10 @@ async function bankDataState(apiKey: string, itemId: string) {
 async function syncLink(
   user: SyncUser,
   link: SyncLink,
-  auto: boolean,
+  trigger: PluggySyncTrigger,
   connection: () => Promise<Connection>,
 ): Promise<(PluggySyncSummary & { blocked: boolean }) | null> {
+  const auto = trigger === "automatic";
   const initialReview = hasInitialBankReview(link.pendingReview);
   if (initialReview) {
     const pending = readReview(link.pendingReview, "bank");
@@ -176,11 +184,31 @@ async function syncLink(
   const attemptAt = new Date();
   const window = auto ? AUTO_INTERVAL : MANUAL_INTERVAL;
   const scope = linkFilter(user.id, link.id);
-  const claim = await prisma.pluggyLink.updateMany({
-    where: { AND: [scope, dueFilter(new Date(attemptAt.getTime() - window))], ...(auto ? { autoSync: true } : {}) },
-    data: { lastAttemptAt: attemptAt },
+  const { firstDay, lastDay } = dateWindow(link, attemptAt);
+  const run = await prisma.$transaction(async (tx) => {
+    const claim = await tx.pluggyLink.updateMany({
+      where: { AND: [scope, dueFilter(new Date(attemptAt.getTime() - window))], ...(auto ? { autoSync: true } : {}) },
+      data: { lastAttemptAt: attemptAt },
+    });
+    if (!claim.count) return null;
+    return tx.pluggySyncRun.create({
+      data: {
+        userId: user.id,
+        linkId: link.id,
+        bankAccountId: link.bankAccountId,
+        creditCardId: link.creditCardId,
+        sourceName: historySourceName(link.name),
+        sourceLast4: link.last4 && /^\d{4}$/.test(link.last4) ? link.last4 : null,
+        trigger,
+        status: "running",
+        startedAt: attemptAt,
+        fromDay: parseDay(firstDay),
+        toDay: parseDay(lastDay),
+      },
+      select: { id: true },
+    });
   });
-  if (!claim.count) {
+  if (!run) {
     if (!auto) throw new SyncError("busy");
     return null;
   }
@@ -191,7 +219,6 @@ async function syncLink(
   try {
     const conn = await connection();
     if (!conn?.itemIds.includes(link.itemId)) throw new SyncError("unavailable");
-    const { firstDay, lastDay } = dateWindow(link, attemptAt);
     const [bank, sources] = await Promise.allSettled([
       bankDataState(conn.apiKey, link.itemId),
       getPluggySources({ apiKey: conn.apiKey, itemIds: [link.itemId] }),
@@ -251,12 +278,19 @@ async function syncLink(
       });
       if (!current) throw new SyncError("unavailable");
       const stageOnly = hasInitialBankReview(current.pendingReview);
-      if (auto && !current.autoSync) return null;
+      if (auto && !current.autoSync) {
+        await tx.pluggySyncRun.update({
+          where: { id: run.id, userId: user.id },
+          data: { status: "blocked", finishedAt: new Date(), issue },
+        });
+        return null;
+      }
       if (initialReview !== stageOnly) throw new SyncError("reviewChanged");
 
       let summary: PluggySyncSummary;
       let pendingReview: Prisma.InputJsonObject;
       let blocked = false;
+      let entries: PluggySyncStoredEntry[];
       if (current.bankAccountId) {
         const result = await syncBankLedger(tx, {
           accountId: current.bankAccountId,
@@ -274,6 +308,15 @@ async function syncLink(
           ...(stageOnly ? { initial: true } : {}),
         };
         blocked = result.blocked;
+        entries = result.entries.map(({ externalId, status, transactionId, date, description, amountCents }) => ({
+          kind: "bank",
+          status,
+          externalId,
+          id: transactionId ?? null,
+          date,
+          description,
+          amountCents,
+        }));
       } else if (current.creditCardId) {
         const cardId = current.creditCardId;
         const previous = readReview(current.pendingReview, "card");
@@ -323,6 +366,31 @@ async function syncLink(
         blocked = plan.rows.length > MAX_STATEMENT_ROWS;
         if (blocked && !previous.length) throw new SyncError("tooManyRows");
         const pending = blocked ? previous : plan.rows;
+        const pendingIds = new Set(pending.map(({ externalId }) => externalId));
+        entries = [
+          ...pending.map(({ date, description, amountCents }): PluggySyncStoredEntry => ({
+            kind: "card",
+            status: "review",
+            id: null,
+            date,
+            description,
+            amountCents,
+          })),
+          ...plan.known.flatMap(({ row, expenseId }): PluggySyncStoredEntry[] =>
+            pendingIds.has(row.externalId)
+              ? []
+              : [
+                  {
+                    kind: "card",
+                    status: "known",
+                    id: expenseId,
+                    date: row.date,
+                    description: row.description,
+                    amountCents: row.amountCents,
+                  },
+                ],
+          ),
+        ];
         let added = 0;
         let alreadyPresent = plan.alreadyPresent;
         if (!blocked) {
@@ -345,6 +413,15 @@ async function syncLink(
             });
             if (expenseId) alreadyPresent++;
             else added++;
+            entries.push({
+              kind: "card",
+              status: expenseId ? "matched" : "created",
+              externalId: row.externalId,
+              id: cardExpenseId,
+              date: row.date,
+              description: row.description,
+              amountCents: row.amountCents,
+            });
           }
         }
         summary = { added, review: pending.length, alreadyPresent };
@@ -355,6 +432,7 @@ async function syncLink(
 
       const lastResult = readPluggySyncStatus(current.lastResult);
       const advanceWindow = !blocked && bank.value.complete;
+      const blockedMessage = blocked ? (await getTranslations("pluggySync"))("tooManyRows") : null;
       await tx.pluggyLink.update({
         where: { id: current.id, lastAttemptAt: attemptAt },
         data: {
@@ -370,7 +448,20 @@ async function syncLink(
               (advanceWindow ? (providerUpdatedAt ?? attemptAt) : syncWindowAnchor(current))?.toISOString() ?? null,
             ...(current.bankAccountId ? { bankBalance: latestBankBalance(lastResult.bankBalance, bankBalance) } : {}),
           },
-          lastError: blocked ? (await getTranslations("pluggySync"))("tooManyRows") : null,
+          lastError: blockedMessage,
+        },
+      });
+      await tx.pluggySyncRun.update({
+        where: { id: run.id, userId: user.id },
+        data: {
+          status: successfulRunStatus(blocked, issue),
+          finishedAt: new Date(),
+          added: summary.added,
+          alreadyPresent: summary.alreadyPresent ?? 0,
+          review: summary.review,
+          error: blockedMessage,
+          issue,
+          entries: storedHistoryEntries(entries),
         },
       });
       return { ...summary, blocked };
@@ -380,18 +471,29 @@ async function syncLink(
     if (error instanceof SyncError && error.key === "unavailable") issue = "unavailable";
     if (error instanceof PluggyError && error.code === "credentials") issue = "reconnect";
     const lastResult = readPluggySyncStatus(link.lastResult);
-    await prisma.pluggyLink.updateMany({
-      where: { userId: user.id, id: link.id, lastAttemptAt: attemptAt },
-      data: {
-        lastError: failure.error,
-        lastResult: {
-          ...lastResult.summary,
-          issue,
-          observedProviderUpdatedAt: providerUpdatedAt?.toISOString() ?? lastResult.observedProviderUpdatedAt,
-          windowAnchorAt: syncWindowAnchor(link)?.toISOString() ?? null,
-          ...(link.bankAccountId ? { bankBalance: latestBankBalance(lastResult.bankBalance, bankBalance) } : {}),
+    await serializable(async (tx) => {
+      await tx.pluggyLink.updateMany({
+        where: { userId: user.id, id: link.id, lastAttemptAt: attemptAt },
+        data: {
+          lastError: failure.error,
+          lastResult: {
+            ...lastResult.summary,
+            issue,
+            observedProviderUpdatedAt: providerUpdatedAt?.toISOString() ?? lastResult.observedProviderUpdatedAt,
+            windowAnchorAt: syncWindowAnchor(link)?.toISOString() ?? null,
+            ...(link.bankAccountId ? { bankBalance: latestBankBalance(lastResult.bankBalance, bankBalance) } : {}),
+          },
         },
-      },
+      });
+      await tx.pluggySyncRun.updateMany({
+        where: { id: run.id, userId: user.id, status: "running" },
+        data: {
+          status: error instanceof SyncError && error.key === "tooManyRows" ? "blocked" : "failed",
+          finishedAt: new Date(),
+          error: failure.error,
+          issue,
+        },
+      });
     });
     throw error;
   }
@@ -407,7 +509,11 @@ async function syncManual(id: string, initialOnly: boolean): Promise<Result<Plug
     if (initialOnly && !hasInitialBankReview(link.pendingReview)) {
       return { ok: true, data: { added: 0, review: readReview(link.pendingReview, "bank").length } };
     }
-    const result = await syncLink(user, link, false, () => getPluggyConnection(user.id));
+    const trigger =
+      initialOnly || hasInitialBankReview(link.pendingReview) || (link.creditCardId && !link.lastSyncedAt)
+        ? "initial"
+        : "manual";
+    const result = await syncLink(user, link, trigger, () => getPluggyConnection(user.id));
     if (!result) throw new SyncError("busy");
     if (result.blocked) throw new SyncError("tooManyRows");
     const { added, review, alreadyPresent } = result;
@@ -446,7 +552,7 @@ export async function syncDuePluggyLinks(): Promise<Result<PluggySyncSummary>> {
 
     for (let start = 0; start < links.length; start += AUTO_CONCURRENCY) {
       const batch = await Promise.allSettled(
-        links.slice(start, start + AUTO_CONCURRENCY).map((link) => syncLink(user, link, true, getConnection)),
+        links.slice(start, start + AUTO_CONCURRENCY).map((link) => syncLink(user, link, "automatic", getConnection)),
       );
       for (const result of batch) {
         if (result.status === "rejected") failure ??= { error: result.reason };

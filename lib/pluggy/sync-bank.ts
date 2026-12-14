@@ -16,6 +16,9 @@ import { bankReviewCsv, mergeReview, possibleInvoicePayment, readReview, type Ba
 const DAY = 86_400_000;
 const MAX_BALANCE_CENTS = 99_999_999_999_999;
 
+export type BankSyncHistoryEntry = Pick<BankReviewRow, "externalId" | "date" | "description" | "amountCents"> &
+  ({ status: "created" | "matched" | "known"; transactionId: string } | { status: "review"; transactionId?: never });
+
 export function parsePluggyBankRows(transactions: PluggyTransaction[], firstDay: string, lastDay: string) {
   const { csv, count } = pluggyStatementCsv(
     transactions.filter((tx) => Math.round(Math.abs(pluggyAmountInBrl(tx) ?? 0) * 100) > 0),
@@ -45,8 +48,20 @@ function reviewRow(
 
 function reviewBatch(rows: BankReviewRow[], previous: BankReviewRow[]) {
   const blocked = rows.length > MAX_STATEMENT_ROWS || Buffer.byteLength(bankReviewCsv(rows)) > MAX_STATEMENT_BYTES;
-  if (blocked && !previous.length) throw new Error("Pluggy review exceeds size limit");
   return { added: 0, rows: blocked ? previous : rows, blocked };
+}
+
+function historyDetails(row: BankReviewRow) {
+  return {
+    externalId: row.externalId,
+    date: row.date,
+    description: statementDescription(row),
+    amountCents: row.amountCents,
+  };
+}
+
+function reviewHistory(rows: BankReviewRow[]): BankSyncHistoryEntry[] {
+  return rows.map((row) => ({ ...historyDetails(row), status: "review" }));
 }
 
 export async function syncBankLedger(
@@ -91,13 +106,19 @@ export async function syncBankLedger(
   );
   const alreadyHandled = new Set([...saved.keys(), ...ignored.map(({ externalId }) => externalId)]);
   const fresh = new Map(fetched.map((row) => [row.externalId, row]));
-  let alreadyPresent = [...fresh.keys()].filter((id) => saved.has(id)).length;
+  const known: BankSyncHistoryEntry[] = [...fresh.values()].flatMap((row) => {
+    const transactionId = saved.get(row.externalId);
+    return transactionId ? [{ ...historyDetails(row), status: "known", transactionId }] : [];
+  });
+  const changed: BankSyncHistoryEntry[] = [];
+  let alreadyPresent = known.length;
   const combined = mergeReview(previous, fetched, new Set());
   if (stageOnly) {
     const pending = combined
       .filter(({ externalId }) => !alreadyHandled.has(externalId))
       .map((row) => reviewRow(row, paymentIds.has(row.externalId)));
-    return { ...reviewBatch(pending, previous), alreadyPresent };
+    const batch = reviewBatch(pending, previous);
+    return { ...batch, alreadyPresent, entries: [...known, ...reviewHistory(batch.rows)] };
   }
   const rows = identifyStatementRows(
     combined
@@ -109,7 +130,7 @@ export async function syncBankLedger(
         balanceCents: fresh.get(row.externalId)?.balanceCents ?? null,
       })),
   ).rows;
-  if (!rows.length) return { added: 0, rows: [], blocked: false, alreadyPresent };
+  if (!rows.length) return { added: 0, rows: [], blocked: false, alreadyPresent, entries: known };
 
   const dates = rows.map(({ date }) => parseDay(date).getTime());
   const [ledger, categories] = await Promise.all([
@@ -180,6 +201,11 @@ export async function syncBankLedger(
     const candidateId = overlaps.get(row.line)?.id;
     if (candidateId) {
       if (fresh.has(row.externalId)) alreadyPresent++;
+      changed.push({
+        ...historyDetails({ ...row, externalId: row.externalId }),
+        status: "matched",
+        transactionId: candidateId,
+      });
       newIdentities.push({
         accountId,
         transactionId: candidateId,
@@ -198,6 +224,7 @@ export async function syncBankLedger(
 
     const description = statementDescription(row);
     const id = randomUUID();
+    changed.push({ ...historyDetails({ ...row, externalId: row.externalId }), status: "created", transactionId: id });
     entries.push({
       id,
       userId: user.id,
@@ -221,7 +248,8 @@ export async function syncBankLedger(
   });
 
   const pending = reviewBatch(review, previous);
-  if (pending.blocked) return { ...pending, alreadyPresent };
+  const outstanding = reviewHistory(pending.rows);
+  if (pending.blocked) return { ...pending, alreadyPresent: known.length, entries: [...known, ...outstanding] };
   const projected = Math.round(account.balance.toNumber() * 100) + balanceDelta;
   if (Math.abs(projected) > MAX_BALANCE_CENTS) throw new Error("Account balance overflow");
   if (entries.length) {
@@ -229,5 +257,5 @@ export async function syncBankLedger(
     await incrementAccountBalances(tx, new Map([[accountId, balanceDelta / 100]]));
   }
   if (newIdentities.length) await tx.statementImportIdentity.createMany({ data: newIdentities });
-  return { ...pending, added: entries.length, alreadyPresent };
+  return { ...pending, added: entries.length, alreadyPresent, entries: [...known, ...changed, ...outstanding] };
 }
