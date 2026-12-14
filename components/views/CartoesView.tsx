@@ -10,10 +10,9 @@ import { CardModal } from "@/components/cartoes/CardModal";
 import { InvoiceHistoryModal } from "@/components/cartoes/InvoiceHistoryModal";
 import { PayInvoiceModal } from "@/components/cartoes/PayInvoiceModal";
 import { PluggyCardDetails } from "@/components/pluggy/PluggyCardDetails";
-import { PluggyHistoryLink } from "@/components/pluggy/PluggyHistoryLink";
+import { PluggyManagementLinks } from "@/components/pluggy/PluggyConnectionLinks";
 import { PluggyLinkDialog } from "@/components/pluggy/PluggyLinkDialog";
 import { PluggyLinkRow, type LinkedSource } from "@/components/pluggy/PluggyLinkRow";
-import { PluggyReviewLink } from "@/components/pluggy/PluggyReviewLink";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { Bar } from "@/components/ui/Bar";
 import { Icon } from "@/components/ui/Icon";
@@ -76,8 +75,6 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
     <>
       <div className={page}>
         <PageHeader title={t("title")} sub={sub}>
-          {pluggy.enabled && <PluggyHistoryLink fromCards />}
-          {pluggy.enabled && <PluggyReviewLink fromCards />}
           {pluggy.enabled &&
             (pluggy.configured ? (
               destinations.length > 0 && (
@@ -94,6 +91,7 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
             ))}
           <AddBtn onClick={() => setModal({ type: "card", card: null })}>{t("add")}</AddBtn>
         </PageHeader>
+        {pluggy.enabled && <PluggyManagementLinks fromCards />}
 
         {cards.length > 0 && (
           <div className={statGrid}>

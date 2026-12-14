@@ -507,6 +507,8 @@ model PluggySettings {
   itemIds               String[]
   savingsSnapshot       Json?
   savingsCheckedAt      DateTime?
+  connectionsSnapshot   Json?
+  connectionsCheckedAt  DateTime?
   updatedAt             DateTime            @updatedAt
   links                 PluggyLink[]
   savingsLinks          PluggySavingsLink[]

@@ -1,0 +1,107 @@
+{
+  "title": "Connections center",
+  "link": "Meu Pluggy connections",
+  "description": "Check institution status, shared data and links in Tulvo.",
+  "managementNav": "Meu Pluggy tools",
+  "back": {
+    "accounts": "Back to accounts",
+    "cards": "Back to cards",
+    "settings": "Back to My account"
+  },
+  "refresh": "Refresh diagnostics",
+  "refreshing": "Refreshing diagnostics…",
+  "refreshed": "Diagnostics updated.",
+  "retry": "Try again",
+  "setup": "Set up Meu Pluggy",
+  "settings": "Edit settings",
+  "openMeuPluggy": "Open Meu Pluggy",
+  "checkedAt": "Last checked in Tulvo at",
+  "unchecked": "Diagnostics haven’t been checked yet.",
+  "connectionCount": "{count, plural, one {# connection} other {# connections}}",
+  "connectionNumber": "Connection {number}",
+  "unknownInstitution": "Institution unidentified",
+  "unknownDate": "Date unavailable",
+  "providerUpdated": "Bank data as of",
+  "consentExpires": "Authorization expires",
+  "pendingResources": "Some data is waiting for your authorization at the bank.",
+  "productsTitle": "Access and data by product",
+  "permissionTitle": "Bank access",
+  "collectionTitle": "Data returned",
+  "collectionCount": "{count, plural, one {# item found} other {# items found}}",
+  "resourceDetails": "Authorization resource details",
+  "resourcesCollected": "Permissions checked at",
+  "linkedTitle": "Links in Tulvo",
+  "lastSyncedAt": "Last fetched by Tulvo at",
+  "neverSynced": "No fetch recorded in Tulvo.",
+  "noLinks": "No Tulvo account or card is linked to this connection.",
+  "goToAccounts": "Go to accounts",
+  "goToCards": "Go to cards",
+  "manageLink": "Manage sync",
+  "manageLinkAria": "Manage sync for {name}",
+  "disabled": {
+    "title": "Integration disabled",
+    "description": "The connections center is available when Meu Pluggy is enabled."
+  },
+  "empty": {
+    "title": "No connections set up",
+    "description": "Set up your connections in My account to check each institution."
+  },
+  "status": {
+    "ready": "Connected",
+    "reconnect": "Reconnection needed",
+    "updating": "Updating",
+    "outdated": "Outdated data",
+    "partial": "Partial update",
+    "unavailable": "Status unavailable",
+    "error": "Diagnostics failed",
+    "unchecked": "Diagnostics pending"
+  },
+  "statusHelp": {
+    "reconnect": "Check your authorization in Meu Pluggy or your connection settings in Tulvo.",
+    "updating": "Meu Pluggy is still fetching data from this institution.",
+    "outdated": "The bank hasn’t made newer data available yet.",
+    "partial": "The last fetch returned only part of the data.",
+    "unavailable": "The current connection status is unavailable.",
+    "error": "The last diagnostic check failed. Check the connection or try again.",
+    "unchecked": "Refresh diagnostics to check this connection."
+  },
+  "product": {
+    "bank": "Bank accounts",
+    "card": "Credit cards",
+    "investment": "Investments",
+    "loan": "Loans and financing"
+  },
+  "permission": {
+    "granted": "Shared",
+    "notShared": "Not shared",
+    "unavailable": "Unavailable from the bank",
+    "temporarilyUnavailable": "Temporarily unavailable",
+    "pendingAuthorization": "Authorization pending",
+    "unknown": "Access unspecified"
+  },
+  "collection": {
+    "available": "Available",
+    "empty": "No items returned",
+    "error": "Couldn’t fetch data",
+    "unknown": "Fetch not verified"
+  },
+  "resourceState": {
+    "available": "Available",
+    "unavailable": "Unavailable",
+    "temporarilyUnavailable": "Temporarily unavailable",
+    "pendingAuthorization": "Awaiting authorization",
+    "unknown": "Status unspecified"
+  },
+  "resourceSnapshot": {
+    "available": "Permission check date unavailable.",
+    "empty": "The bank returned no authorization resources for this connection.",
+    "uncollected": "Permissions haven’t been checked yet.",
+    "error": "Couldn’t check permissions at the bank."
+  },
+  "errors": {
+    "load": "Couldn’t load connections. Try again.",
+    "refresh": "Couldn’t refresh diagnostics. Try again.",
+    "busy": "Wait 30 seconds between diagnostic checks.",
+    "changed": "Connection settings changed during the check. Refresh diagnostics to try again."
+  }
+}

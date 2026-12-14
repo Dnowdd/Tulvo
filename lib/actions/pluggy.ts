@@ -81,7 +81,7 @@ export async function savePluggySettings(input: {
               existing.itemIds.some((id, index) => id !== current.itemIds[index])))
         )
           throw new Error();
-        const resetSavings =
+        const resetProviderData =
           !existing ||
           existing.clientId !== clientId ||
           Boolean(typed) ||
@@ -92,7 +92,14 @@ export async function savePluggySettings(input: {
           create: { userId: user.id, ...data },
           update: {
             ...data,
-            ...(resetSavings ? { savingsSnapshot: Prisma.DbNull, savingsCheckedAt: null } : {}),
+            ...(resetProviderData
+              ? {
+                  savingsSnapshot: Prisma.DbNull,
+                  savingsCheckedAt: null,
+                  connectionsSnapshot: Prisma.DbNull,
+                  connectionsCheckedAt: null,
+                }
+              : {}),
           },
         });
         await tx.pluggyLink.deleteMany({

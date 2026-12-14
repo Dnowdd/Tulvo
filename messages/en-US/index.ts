@@ -9,6 +9,7 @@ import pluggySync from "./pluggySync.json";
 import pluggyHistory from "./pluggyHistory.json";
 import pluggyReview from "./pluggyReview.json";
 import pluggyCoverage from "./pluggyCoverage.json";
+import pluggyConnections from "./pluggyConnections.json";
 import merchants from "./merchants.json";
 import extrato from "./extrato.json";
 import statementImport from "./statementImport.json";
@@ -35,6 +36,7 @@ const messages: typeof ptBR = {
   pluggyHistory,
   pluggyReview,
   pluggyCoverage,
+  pluggyConnections,
   merchants,
   extrato,
   statementImport,

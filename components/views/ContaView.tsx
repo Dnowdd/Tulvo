@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { AiSettingsForm } from "@/components/ai/AiSettingsForm";
 import { MerchantManager } from "@/components/merchants/MerchantManager";
+import { PluggyConnectionsLink } from "@/components/pluggy/PluggyConnectionLinks";
 import { PluggySettingsForm } from "@/components/pluggy/PluggySettingsForm";
 import { useTranslateAuthError } from "@/components/auth/AuthView";
 import { Icon } from "@/components/ui/Icon";
@@ -307,7 +308,10 @@ export function ContaView({
 
           {pluggy.enabled && (
             <Section title={t("pluggy.title")} description={t("pluggy.description")}>
-              <PluggySettingsForm status={pluggy} />
+              <div className="grid gap-3">
+                <PluggyConnectionsLink from="settings" />
+                <PluggySettingsForm status={pluggy} />
+              </div>
             </Section>
           )}
         </>

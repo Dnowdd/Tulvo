@@ -7,10 +7,9 @@ import { AccountModal } from "@/components/contas/AccountModal";
 import type { ImportAccount, ImportCategory } from "@/components/extrato/import/ImportReview";
 import { StatementImport } from "@/components/extrato/import/StatementImport";
 import { PluggyBalanceComparison } from "@/components/pluggy/PluggyBalanceComparison";
-import { PluggyHistoryLink } from "@/components/pluggy/PluggyHistoryLink";
+import { PluggyManagementLinks } from "@/components/pluggy/PluggyConnectionLinks";
 import { PluggyLinkDialog } from "@/components/pluggy/PluggyLinkDialog";
 import { PluggyLinkRow, type LinkedSource } from "@/components/pluggy/PluggyLinkRow";
-import { PluggyReviewLink } from "@/components/pluggy/PluggyReviewLink";
 import { Sparkline } from "@/components/charts/Sparkline";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { BankBadge } from "@/components/ui/BankBadge";
@@ -75,8 +74,6 @@ export function ContasView({ accounts, delta30d, pluggy }: ContasViewProps) {
     <>
       <div className={page}>
         <PageHeader title={t("title")} sub={sub}>
-          {pluggy.enabled && <PluggyHistoryLink />}
-          {pluggy.enabled && <PluggyReviewLink />}
           {pluggy.enabled &&
             (pluggy.configured ? (
               <button ref={connectButton} className={btn} onClick={(event) => connect(event.currentTarget)}>
@@ -91,6 +88,7 @@ export function ContasView({ accounts, delta30d, pluggy }: ContasViewProps) {
             ))}
           <AddBtn onClick={() => setModal({ open: true, account: null })}>{t("add")}</AddBtn>
         </PageHeader>
+        {pluggy.enabled && <PluggyManagementLinks />}
 
         <div className={statGrid}>
           <Stat label={t("stats.total")} span={4}>
@@ -113,7 +111,11 @@ export function ContasView({ accounts, delta30d, pluggy }: ContasViewProps) {
 
         <div className={statGrid}>
           {accounts.map((account) => (
-            <section className={`${card} col-span-12 md:col-span-6`} key={account.id}>
+            <section
+              className={`${card} col-span-12 scroll-mt-24 md:col-span-6`}
+              id={`conta-${account.id}`}
+              key={account.id}
+            >
               <div className="flex items-center gap-3.25">
                 <BankBadge bank={account.bank} hue={account.hue} size={42} />
                 <div className="min-w-0 flex-1">

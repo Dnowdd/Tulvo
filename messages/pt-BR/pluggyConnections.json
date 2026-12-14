@@ -1,0 +1,107 @@
+{
+  "title": "Central de conexões",
+  "link": "Conexões do Meu Pluggy",
+  "description": "Consulte o estado das instituições, os dados compartilhados e os vínculos no Tulvo.",
+  "managementNav": "Ferramentas do Meu Pluggy",
+  "back": {
+    "accounts": "Voltar às contas",
+    "cards": "Voltar aos cartões",
+    "settings": "Voltar para Minha conta"
+  },
+  "refresh": "Atualizar diagnóstico",
+  "refreshing": "Atualizando diagnóstico…",
+  "refreshed": "Diagnóstico atualizado.",
+  "retry": "Tentar novamente",
+  "setup": "Configurar Meu Pluggy",
+  "settings": "Editar configurações",
+  "openMeuPluggy": "Abrir o Meu Pluggy",
+  "checkedAt": "Último diagnóstico no Tulvo em",
+  "unchecked": "Diagnóstico ainda não consultado.",
+  "connectionCount": "{count, plural, =1 {# conexão} other {# conexões}}",
+  "connectionNumber": "Conexão {number}",
+  "unknownInstitution": "Instituição não identificada",
+  "unknownDate": "Data não informada",
+  "providerUpdated": "Dados do banco de",
+  "consentExpires": "Vencimento da autorização",
+  "pendingResources": "Alguns dados aguardam sua autorização no banco.",
+  "productsTitle": "Acesso e dados por produto",
+  "permissionTitle": "Acesso no banco",
+  "collectionTitle": "Dados retornados",
+  "collectionCount": "{count, plural, =1 {# item encontrado} other {# itens encontrados}}",
+  "resourceDetails": "Detalhes dos recursos autorizados",
+  "resourcesCollected": "Permissões consultadas em",
+  "linkedTitle": "Vínculos no Tulvo",
+  "lastSyncedAt": "Última busca no Tulvo em",
+  "neverSynced": "Nenhuma busca registrada no Tulvo.",
+  "noLinks": "Nenhuma conta ou cartão do Tulvo vinculado a esta conexão.",
+  "goToAccounts": "Ir para Contas",
+  "goToCards": "Ir para Cartões",
+  "manageLink": "Gerenciar sincronização",
+  "manageLinkAria": "Gerenciar sincronização de {name}",
+  "disabled": {
+    "title": "Integração desativada",
+    "description": "A central fica disponível quando o Meu Pluggy está habilitado."
+  },
+  "empty": {
+    "title": "Nenhuma conexão configurada",
+    "description": "Cadastre suas conexões em Minha conta para consultar o estado de cada instituição."
+  },
+  "status": {
+    "ready": "Conectada",
+    "reconnect": "Precisa reconectar",
+    "updating": "Em atualização",
+    "outdated": "Dados desatualizados",
+    "partial": "Atualização parcial",
+    "unavailable": "Estado indisponível",
+    "error": "Falha no diagnóstico",
+    "unchecked": "Aguardando diagnóstico"
+  },
+  "statusHelp": {
+    "reconnect": "Confira a autorização no Meu Pluggy ou os dados da conexão no Tulvo.",
+    "updating": "O Meu Pluggy ainda está buscando dados da instituição.",
+    "outdated": "O banco ainda não disponibilizou dados mais recentes.",
+    "partial": "A última coleta trouxe apenas parte dos dados.",
+    "unavailable": "O estado atual da conexão está indisponível.",
+    "error": "A última tentativa de diagnóstico falhou. Confira a conexão ou tente novamente.",
+    "unchecked": "Atualize o diagnóstico para consultar o estado da conexão."
+  },
+  "product": {
+    "bank": "Contas bancárias",
+    "card": "Cartões",
+    "investment": "Investimentos",
+    "loan": "Empréstimos e financiamentos"
+  },
+  "permission": {
+    "granted": "Compartilhado",
+    "notShared": "Não compartilhado",
+    "unavailable": "Indisponível no banco",
+    "temporarilyUnavailable": "Temporariamente indisponível",
+    "pendingAuthorization": "Autorização pendente",
+    "unknown": "Acesso não informado"
+  },
+  "collection": {
+    "available": "Disponíveis",
+    "empty": "Nenhum item retornado",
+    "error": "Falha ao buscar dados",
+    "unknown": "Coleta não verificada"
+  },
+  "resourceState": {
+    "available": "Disponíveis",
+    "unavailable": "Indisponíveis",
+    "temporarilyUnavailable": "Temporariamente indisponíveis",
+    "pendingAuthorization": "Aguardando autorização",
+    "unknown": "Estado não informado"
+  },
+  "resourceSnapshot": {
+    "available": "Data da consulta às permissões não informada.",
+    "empty": "O banco não listou recursos de autorização nesta conexão.",
+    "uncollected": "Permissões ainda não consultadas.",
+    "error": "Não foi possível consultar as permissões do banco."
+  },
+  "errors": {
+    "load": "Não foi possível carregar as conexões. Tente novamente.",
+    "refresh": "Não foi possível atualizar o diagnóstico. Tente novamente.",
+    "busy": "Aguarde 30 segundos entre diagnósticos.",
+    "changed": "A configuração da conexão mudou durante a consulta. Atualize o diagnóstico de novo."
+  }
+}
