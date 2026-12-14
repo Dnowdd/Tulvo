@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
 import { CategoriesModal } from "@/components/categorias/CategoriesModal";
+import { StatementOriginDialog } from "@/components/extrato/StatementOriginDialog";
 import { TransactionModal, type EditableEntry } from "@/components/extrato/TransactionModal";
 import { StatementImport } from "@/components/extrato/import/StatementImport";
 import { MerchantLogo } from "@/components/merchants/MerchantLogo";
@@ -173,6 +174,7 @@ function StatementContent({
   const [q, setQ] = useState(filters.q ?? "");
   const [form, setForm] = useState<FormState | null>(null);
   const [deleting, setDeleting] = useState<StatementEntryDTO | null>(null);
+  const [originEntry, setOriginEntry] = useState<StatementEntryDTO | null>(null);
   const [extra, setExtra] = useState<StatementEntryDTO[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -530,7 +532,7 @@ function StatementContent({
                     return (
                       <div
                         key={`${entry.source}-${entry.id}`}
-                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-b border-border/60 px-1 py-2 last:border-b-0 md:grid-cols-[minmax(0,1fr)_115px_108px] xl:grid-cols-[minmax(0,1fr)_140px_135px_115px_108px]"
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-b border-border/60 px-1 py-2 last:border-b-0 md:grid-cols-[minmax(0,1fr)_115px_136px] xl:grid-cols-[minmax(0,1fr)_140px_135px_115px_136px]"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           {entry.merchant ? (
@@ -615,6 +617,16 @@ function StatementContent({
                           />
                         </div>
                         <div className="col-span-2 flex items-center justify-end gap-0.5 md:col-span-1">
+                          <button
+                            type="button"
+                            className={actionButton}
+                            onClick={() => setOriginEntry(entry)}
+                            aria-haspopup="dialog"
+                            title={t("provenance.title")}
+                            aria-label={t("provenance.openAria", { description: entry.description })}
+                          >
+                            <Icon name="help" size={15} />
+                          </button>
                           {isCard || savingsMovement ? (
                             <Link
                               className={actionButton}
@@ -695,6 +707,15 @@ function StatementContent({
         </section>
       </div>
 
+      {originEntry && (
+        <StatementOriginDialog
+          key={`${originEntry.source}:${originEntry.id}`}
+          id={originEntry.id}
+          kind={originEntry.source === "card" ? "card" : "bank"}
+          description={originEntry.description}
+          onClose={() => setOriginEntry(null)}
+        />
+      )}
       {form && (
         <TransactionModal
           accounts={accounts}

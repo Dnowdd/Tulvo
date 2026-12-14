@@ -85,6 +85,39 @@
     "delete": "Excluir lançamento",
     "deleteAria": "Excluir: {description}"
   },
+  "provenance": {
+    "title": "Origem do lançamento",
+    "openAria": "Origem de {description}",
+    "original": "Origem inicial",
+    "createdAt": "Data de criação no Tulvo",
+    "legacy": "Os registros disponíveis não identificam a origem inicial.",
+    "reconciliations": "Conciliações",
+    "reconciliationSource": "Origem da conciliação",
+    "linkedAt": "Data da conciliação",
+    "reconciliationReason": "Motivo da conciliação",
+    "unknownDate": "Data não registrada",
+    "unknownReason": "Motivo não registrado",
+    "empty": "Nenhuma conciliação registrada.",
+    "loading": "Carregando origem do lançamento…",
+    "retry": "Tentar novamente",
+    "source": {
+      "csv": "Arquivo CSV",
+      "pluggy": "Meu Pluggy",
+      "manual": "Criado no Tulvo",
+      "unknown": "Origem não registrada"
+    },
+    "reason": {
+      "created": "A importação criou este lançamento.",
+      "automatic": "Conciliado automaticamente",
+      "manual": "Conciliado manualmente",
+      "transfer": "Conciliado como transferência",
+      "split": "Conciliação de lançamentos agrupados"
+    },
+    "errors": {
+      "notFound": "Este lançamento está indisponível.",
+      "failed": "Não foi possível carregar a origem do lançamento. Tente novamente."
+    }
+  },
   "pagination": {
     "loadError": "Não foi possível carregar mais lançamentos.",
     "retry": "Tentar novamente",

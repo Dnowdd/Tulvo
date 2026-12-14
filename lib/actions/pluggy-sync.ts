@@ -128,6 +128,7 @@ async function importCardPurchase(
       description: row.description,
       date: parseDay(row.date),
       amount: row.amountCents / 100,
+      importOrigin: "pluggy",
       merchantId: guessMerchant(row.description, merchants)?.id ?? null,
     },
     select: { id: true },
@@ -410,6 +411,7 @@ async function syncLink(
                 creditCardId: cardId,
                 externalId: row.externalId,
                 cardExpenseId,
+                matchReason: expenseId ? "automatic" : "created",
                 sourceVersion: cardSourceVersion(row),
                 sourcePluggyId: row.sourcePluggyId,
               },
@@ -724,19 +726,24 @@ export async function savePluggyCardReview(
         }
 
         let cardExpenseId: string | null = null;
+        let matchReason: "manual" | "created" | null = null;
         if (decision.action === "match") {
           const expense = decision.expenseId && expenses.get(decision.expenseId);
           if (!expense || expense.pluggyTransaction || !isCardReviewMatch(row, expense))
             throw new SyncError("reviewChanged");
           cardExpenseId = expense.id;
+          matchReason = "manual";
           alreadyPresent++;
         } else if (decision.action === "import") {
           cardExpenseId = await importCardPurchase(tx, user.id, cardId, row, merchants);
+          matchReason = "created";
           added++;
         }
 
         const data = {
           cardExpenseId,
+          linkedAt: matchReason ? new Date() : null,
+          matchReason,
           sourceVersion: row.issue ? cardNoticeVersion(row) : cardSourceVersion(row),
           sourcePluggyId: row.sourcePluggyId,
         };

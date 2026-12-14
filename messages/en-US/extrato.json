@@ -85,6 +85,39 @@
     "delete": "Delete transaction",
     "deleteAria": "Delete: {description}"
   },
+  "provenance": {
+    "title": "Transaction source",
+    "openAria": "Source of {description}",
+    "original": "Original source",
+    "createdAt": "Creation time in Tulvo",
+    "legacy": "The available records do not identify the original source.",
+    "reconciliations": "Reconciliations",
+    "reconciliationSource": "Reconciliation source",
+    "linkedAt": "Reconciliation date",
+    "reconciliationReason": "Reconciliation reason",
+    "unknownDate": "Date not recorded",
+    "unknownReason": "Reason not recorded",
+    "empty": "No reconciliations recorded.",
+    "loading": "Loading transaction source…",
+    "retry": "Try again",
+    "source": {
+      "csv": "CSV file",
+      "pluggy": "Meu Pluggy",
+      "manual": "Created in Tulvo",
+      "unknown": "Source not recorded"
+    },
+    "reason": {
+      "created": "The import created this transaction.",
+      "automatic": "Reconciled automatically",
+      "manual": "Reconciled manually",
+      "transfer": "Reconciled as a transfer",
+      "split": "Reconciled as grouped transactions"
+    },
+    "errors": {
+      "notFound": "This transaction is unavailable.",
+      "failed": "Couldn’t load the transaction source. Try again."
+    }
+  },
   "pagination": {
     "loadError": "Couldn't load more transactions.",
     "retry": "Try again",

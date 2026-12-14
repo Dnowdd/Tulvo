@@ -243,6 +243,7 @@ export async function syncBankLedger(
         fingerprint: row.fingerprint,
         externalId: row.externalId,
         origin: "pluggy",
+        matchReason: "automatic",
         sourceBalanceCents: row.balanceCents === null ? null : BigInt(row.balanceCents),
       });
       return;
@@ -266,6 +267,7 @@ export async function syncBankLedger(
       kind: row.amountCents > 0 ? "ENTRADA" : "SAIDA",
       categoryId: match.suggestedCategoryId,
       merchantId: guessMerchant(description, merchants)?.id ?? null,
+      importOrigin: "pluggy",
     });
     newIdentities.push({
       accountId,
@@ -273,6 +275,7 @@ export async function syncBankLedger(
       fingerprint: row.fingerprint,
       externalId: row.externalId,
       origin: "pluggy",
+      matchReason: "created",
       sourceBalanceCents: row.balanceCents === null ? null : BigInt(row.balanceCents),
     });
     balanceDelta += row.amountCents;

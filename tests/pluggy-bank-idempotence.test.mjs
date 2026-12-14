@@ -261,6 +261,16 @@ test("CSV with running balance followed by Pluggy stays idempotent for shifted P
   assert.equal(state().ledger.length, 2);
   assert.equal(state().balances.bank, 886);
   assert.equal(state().identities.length, 4);
+  assert.ok(state().ledger.every(({ importOrigin }) => importOrigin === "csv"));
+  assert.deepEqual(
+    state().identities.map(({ origin, matchReason }) => [origin, matchReason]),
+    [
+      ["csv", "created"],
+      ["csv", "created"],
+      ["pluggy", "automatic"],
+      ["pluggy", "automatic"],
+    ],
+  );
 });
 
 test("Pluggy followed by CSV with running balance reuses shifted Pix and bill payment", async () => {
@@ -291,6 +301,45 @@ test("Pluggy followed by CSV with running balance reuses shifted Pix and bill pa
   assert.equal((await commit(actions, "bank", csv, choices)).alreadyImported, 2);
   assert.equal(state().ledger.length, 2);
   assert.equal(state().balances.bank, 886);
+  assert.ok(state().ledger.every(({ importOrigin }) => importOrigin === "pluggy"));
+  assert.deepEqual(
+    state().identities.map(({ origin, matchReason }) => [origin, matchReason]),
+    [
+      ["pluggy", "created"],
+      ["pluggy", "created"],
+      ["csv", "manual"],
+      ["csv", "manual"],
+    ],
+  );
+});
+
+test("split provenance preserves an existing transaction and marks new legs from the statement", async () => {
+  for (const divide of [false, true]) {
+    const { actions, state } = fixture();
+    state().ledger.push({
+      id: "original",
+      userId: user.id,
+      accountId: "bank",
+      description: "Compras",
+      date: new Date("2026-12-11"),
+      amount: -25,
+      kind: "SAIDA",
+    });
+    const csv = statement(["2026-12-11;Compra A;-10.00;990.00", "2026-12-11;Compra B;-15.00;975.00"]);
+    const rows = await preview(actions, "bank", csv);
+    await commit(
+      actions,
+      "bank",
+      csv,
+      rows.map(({ line }) => ({ line, action: "split", transactionId: "original", divide })),
+    );
+    assert.equal(state().ledger[0].importOrigin, undefined);
+    assert.equal(state().ledger.length, divide ? 2 : 1);
+    if (divide) assert.equal(state().ledger[1].importOrigin, "csv");
+    assert.equal(state().identities.length, 2);
+    assert.ok(state().identities.every(({ origin, matchReason }) => origin === "csv" && matchReason === "split"));
+    assert.equal(state().balances.bank, 1000);
+  }
 });
 
 test("different authoritative IDs cannot be merged even by a manual submission", async () => {
@@ -366,7 +415,8 @@ test("legacy entries with no bank ID stay available for explicit matching withou
   const legacyCsv = statement(["2026-12-11;Padaria;-24.00;976.00"]);
   const [first] = await preview(actions, "bank", legacyCsv);
   await commit(actions, "bank", legacyCsv, [{ line: first.line, action: "import" }]);
-  Object.assign(state().identities[0], { origin: null, sourceBalanceCents: null });
+  state().ledger[0].importOrigin = null;
+  Object.assign(state().identities[0], { origin: null, sourceBalanceCents: null, matchReason: null });
 
   const remote = debit("pluggy-id", "Padaria", -24);
   const pending = await actions.sync([remote]);
@@ -386,6 +436,14 @@ test("legacy entries with no bank ID stay available for explicit matching withou
   );
   assert.equal(state().ledger.length, 1);
   assert.equal(state().balances.bank, 976);
+  assert.equal(state().ledger[0].importOrigin, null);
+  assert.deepEqual(
+    state().identities.map(({ origin, matchReason }) => [origin, matchReason]),
+    [
+      [null, null],
+      ["pluggy", "manual"],
+    ],
+  );
   assert.equal((await actions.sync([remote])).alreadyPresent, 1);
 });
 
@@ -466,6 +524,8 @@ test("confirming either pending transfer leg consumes both and repeated CSV or P
     assert.equal(state().ledger.length, 2);
     assert.equal(state().ledger[0].transferGroupId, state().ledger[1].transferGroupId);
     assert.ok(state().ledger.every(({ kind }) => kind === "MOVIMENTACAO"));
+    assert.ok(state().ledger.every(({ importOrigin }) => importOrigin === "pluggy"));
+    assert.ok(state().identities.every(({ origin, matchReason }) => origin === "pluggy" && matchReason === "transfer"));
     assert.deepEqual(
       state().links.map(({ pendingReview }) => pendingReview.rows.map(({ externalId }) => externalId)),
       [[], ["different-in"]],
@@ -537,6 +597,11 @@ test("a transfer recorded from CSV is recognized on both sides by later Pluggy s
   assert.deepEqual(state().balances, { bank: 976, other: 1024 });
   assert.equal(state().ledger.length, 2);
   assert.equal(state().identities.length, 3);
+  assert.ok(state().ledger.every(({ importOrigin }) => importOrigin === "csv"));
+  assert.deepEqual(
+    state().identities.map(({ matchReason }) => matchReason),
+    ["transfer", "automatic", "automatic"],
+  );
 });
 
 function reviewCenterFixture() {

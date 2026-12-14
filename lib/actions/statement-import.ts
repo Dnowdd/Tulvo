@@ -562,8 +562,25 @@ async function saveStatement(
       function addEntry(entry: Prisma.TransactionCreateManyInput, cents: number) {
         const id = randomUUID();
         balanceChanges.set(entry.accountId, (balanceChanges.get(entry.accountId) ?? BigInt(0)) + BigInt(cents));
-        newEntries.push({ ...entry, id });
+        newEntries.push({ ...entry, id, importOrigin: origin });
         return id;
+      }
+
+      function linkIdentity(
+        row: IdentifiedStatementRow,
+        transactionId: string,
+        matchReason: "created" | "manual" | "transfer" | "split",
+        destination = accountId,
+      ) {
+        identities.push({
+          accountId: destination,
+          transactionId,
+          fingerprint: row.fingerprint,
+          externalId: row.externalId,
+          origin,
+          matchReason,
+          sourceBalanceCents: row.balanceCents === null ? null : BigInt(row.balanceCents),
+        });
       }
 
       for (const row of rows) {
@@ -687,13 +704,7 @@ async function saveStatement(
           if (counterpart) conversions.set(counterpart.id, other.transferGroupId);
           const counterpartId = counterpart?.id ?? addEntry(other, -row.amountCents);
           if (counterpartIdentity) {
-            identities.push({
-              accountId: counterAccount.id,
-              transactionId: counterpartId,
-              fingerprint: counterpartIdentity.fingerprint,
-              externalId: counterpartIdentity.externalId,
-              origin: "pluggy",
-            });
+            linkIdentity(counterpartIdentity, counterpartId, "transfer", counterAccount.id);
           }
         } else if (!picked) {
           const kind = row.amountCents > 0 ? "ENTRADA" : "SAIDA";
@@ -708,14 +719,7 @@ async function saveStatement(
         }
 
         if (!transactionId) throw new ImportError("invalidAction", { line: row.line });
-        identities.push({
-          accountId,
-          transactionId,
-          fingerprint: row.fingerprint,
-          externalId: row.externalId,
-          origin,
-          sourceBalanceCents: row.balanceCents === null ? null : BigInt(row.balanceCents),
-        });
+        linkIdentity(row, transactionId, decision.transferAccountId ? "transfer" : picked ? "manual" : "created");
         if (picked) {
           matched++;
           if (nameOptions.renameMatched) queueName(picked.id, row);
@@ -744,28 +748,12 @@ async function saveStatement(
         used.add(id);
         matched += parts.length;
         if (!divide) {
-          for (const part of parts) {
-            identities.push({
-              accountId,
-              transactionId: id,
-              fingerprint: part.fingerprint,
-              externalId: part.externalId,
-              origin,
-              sourceBalanceCents: part.balanceCents === null ? null : BigInt(part.balanceCents),
-            });
-          }
+          for (const part of parts) linkIdentity(part, id, "split");
           continue;
         }
         divided++;
         amountUpdates.set(id, first.amountCents / 100);
-        identities.push({
-          accountId,
-          transactionId: id,
-          fingerprint: first.fingerprint,
-          externalId: first.externalId,
-          origin,
-          sourceBalanceCents: first.balanceCents === null ? null : BigInt(first.balanceCents),
-        });
+        linkIdentity(first, id, "split");
         for (const part of others) {
           const partId = randomUUID();
           newEntries.push({
@@ -777,15 +765,9 @@ async function saveStatement(
             kind: entry.kind,
             amount: part.amountCents / 100,
             categoryId: entry.categoryId,
+            importOrigin: origin,
           });
-          identities.push({
-            accountId,
-            transactionId: partId,
-            fingerprint: part.fingerprint,
-            externalId: part.externalId,
-            origin,
-            sourceBalanceCents: part.balanceCents === null ? null : BigInt(part.balanceCents),
-          });
+          linkIdentity(part, partId, "split");
         }
       }
 
