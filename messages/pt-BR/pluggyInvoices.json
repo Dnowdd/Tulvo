@@ -69,5 +69,22 @@
     "reconnect": "Renove a autorização do Meu Pluggy para atualizar os dados deste cartão.",
     "busy": "Uma consulta a este cartão já está em andamento ou foi feita há pouco. Aguarde a próxima tentativa.",
     "fetchFailed": "Não foi possível consultar os dados da fatura no banco. Tente novamente."
+  },
+  "installments": {
+    "title": "Compras parceladas",
+    "empty": "Os dados coletados do banco não mostraram compras parceladas.",
+    "partial": "Alguns dados de parcelamento estão incompletos. As estimativas podem mudar na próxima atualização.",
+    "unavailable": "Os dados de parcelamento estão indisponíveis. Atualize os dados do banco para consultar novamente.",
+    "billedCount": "{count} de {total} parcelas em faturas",
+    "purchaseDay": "Compra em {date}",
+    "projectedTotal": "Total futuro estimado",
+    "ambiguous": "Os dados podem corresponder a mais de uma compra. A estimativa está indisponível.",
+    "isolated": "Faltam dados para estimar as próximas parcelas.",
+    "sequence": "Parcela {number} de {total}",
+    "billed": "Fatura com vencimento em {date}",
+    "currentBill": "Nesta fatura, com vencimento em {date}",
+    "unbilled": "Data informada {date}, sem vínculo com fatura",
+    "projected": "Estimada para {month}",
+    "showMore": "Ver mais compras parceladas"
   }
 }

@@ -66,15 +66,18 @@ export async function fetchPluggyInvoiceEvidence(
     await fetchPluggyCardBillRecords(apiKey, accountId, signal),
     accountId,
   );
-  const transactions = bills.length
-    ? await fetchInvoiceTransactions(apiKey, accountId, signal)
-    : { rows: [], complete: true };
-  const { rows, complete: rowsComplete } = normalizePluggyInvoiceRows(transactions.rows, accountId, bills);
+  const transactions = await fetchInvoiceTransactions(apiKey, accountId, signal);
+  const {
+    rows,
+    unbilledInstallments,
+    complete: rowsComplete,
+  } = normalizePluggyInvoiceRows(transactions.rows, accountId, bills);
 
   return {
     collectedAt: new Date().toISOString(),
     complete: sourceComplete && billsComplete && transactions.complete && rowsComplete,
     bills,
     rows,
+    unbilledInstallments,
   };
 }

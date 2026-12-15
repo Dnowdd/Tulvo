@@ -16,6 +16,7 @@ import { btn, btnAccent, card, page } from "@/lib/ui";
 
 type Result = Awaited<ReturnType<typeof loadPluggyInvoiceReconciliation>>;
 type Comparison = NonNullable<Extract<Result, { ok: true }>["data"]["selected"]>;
+type InstallmentData = Extract<Result, { ok: true }>["data"]["installments"];
 type Line = Comparison["lines"][number];
 
 const lineColors: Record<Line["status"], string> = {
@@ -217,6 +218,103 @@ function InvoiceDetails({ selected }: { selected: Comparison }) {
   );
 }
 
+function Installments({ data, selectedBillId }: { data: InstallmentData; selectedBillId?: string }) {
+  const t = useTranslations("pluggyInvoices.installments");
+  const format = useFormatter();
+  const [visible, setVisible] = useState(12);
+  const ordered = [...data.groups].sort(
+    (left, right) =>
+      Number(right.observed.some(({ billId }) => billId === selectedBillId)) -
+      Number(left.observed.some(({ billId }) => billId === selectedBillId)),
+  );
+  const day = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium", timeZone: "UTC" });
+  const month = (value: string) =>
+    format.dateTime(new Date(`${value}-01T00:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" });
+
+  return (
+    <section className={`${card} gap-3`}>
+      <div className="grid gap-1">
+        <h2 className="font-semibold">{t("title")}</h2>
+        {data.status === "partial" && <p className="text-sm text-muted">{t("partial")}</p>}
+        {data.groups.length === 0 && (
+          <p className="text-sm text-muted">{t(data.status === "unavailable" ? "unavailable" : "empty")}</p>
+        )}
+      </div>
+      {ordered.slice(0, visible).map((group) => {
+        const observed = group.observed.map((entry) => ({
+          key: `billed-${entry.number}-${entry.billId}`,
+          number: entry.number,
+          amountCents: entry.amountCents,
+          date: t(entry.billId === selectedBillId ? "currentBill" : "billed", { date: day(entry.dueDay) }),
+          estimated: false,
+        }));
+        const unbilled = group.unbilled.map((entry) => ({
+          key: `unbilled-${entry.number}-${entry.day}`,
+          number: entry.number,
+          amountCents: entry.amountCents,
+          date: t("unbilled", { date: day(entry.day) }),
+          estimated: false,
+        }));
+        const projected = group.projected.map((entry) => ({
+          key: `projected-${entry.number}`,
+          number: entry.number,
+          amountCents: entry.amountCents,
+          date: t("projected", { month: month(entry.dueMonth) }),
+          estimated: true,
+        }));
+        const rows = [...observed, ...unbilled, ...projected].sort((left, right) => left.number - right.number);
+        const totalProjected = group.projected.reduce((value, entry) => value + entry.amountCents, 0);
+
+        return (
+          <details key={group.id} className="group min-w-0 rounded-field border border-border">
+            <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-field px-3 py-2 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              <span className="text-sm font-semibold wrap-anywhere">{group.description}</span>
+              <span
+                aria-hidden="true"
+                className="shrink-0 rotate-90 text-muted group-open:-rotate-90 motion-safe:transition-transform"
+              >
+                <Icon name="chevron" size={14} />
+              </span>
+              <span className="col-span-2 flex flex-wrap gap-x-2 gap-y-1 text-xs text-muted">
+                <span>{t("billedCount", { count: observed.length, total: group.total })}</span>
+                {group.purchaseDay && <span>{t("purchaseDay", { date: day(group.purchaseDay) })}</span>}
+                {projected.length > 0 && (
+                  <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+                    {t("projectedTotal")} <Amount cents={totalProjected} />
+                  </span>
+                )}
+              </span>
+            </summary>
+            {(group.confidence === "ambiguous" || group.confidence === "isolated") && (
+              <p className="border-t border-border px-3 py-2 text-xs text-muted">{t(group.confidence)}</p>
+            )}
+            <ul className="divide-y divide-border border-t border-border px-3">
+              {rows.map((row) => (
+                <li key={row.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2.5">
+                  <div className="grid min-w-0 gap-0.5">
+                    <span className="text-sm font-medium">
+                      {t("sequence", { number: row.number, total: group.total })}
+                    </span>
+                    <span className={`text-xs wrap-anywhere ${row.estimated ? "text-accent" : "text-muted"}`}>
+                      {row.date}
+                    </span>
+                  </div>
+                  <Amount cents={row.amountCents} />
+                </li>
+              ))}
+            </ul>
+          </details>
+        );
+      })}
+      {visible < ordered.length && (
+        <button type="button" className={`${btn} self-start`} onClick={() => setVisible((count) => count + 12)}>
+          {t("showMore")}
+        </button>
+      )}
+    </section>
+  );
+}
+
 export function PluggyInvoiceReconciliation({ result, cardId }: { result: Result; cardId: string }) {
   const t = useTranslations("pluggyInvoices");
   const format = useFormatter();
@@ -355,6 +453,7 @@ export function PluggyInvoiceReconciliation({ result, cardId }: { result: Result
             )}
           </section>
           {data.selected && <InvoiceDetails selected={data.selected} />}
+          {data.collectedAt && <Installments data={data.installments} selectedBillId={data.selected?.bill.id} />}
         </>
       )}
     </div>

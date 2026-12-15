@@ -4,6 +4,7 @@ import { possibleInvoicePayment } from "./sync-review";
 
 export const MAX_INVOICE_BILLS = 24;
 export const MAX_INVOICE_ROWS = 2_000;
+const MAX_UNBILLED_INSTALLMENTS = 500;
 const MAX_COMPONENTS = 100;
 const MAX_CENTS = 99_999_999_999_999;
 const CACHE_VERSION = 1;
@@ -22,6 +23,8 @@ export type PluggyInvoiceBill = {
   charges: { chargeableCents: number; ambiguous: boolean } | null;
 };
 
+export type PluggyInstallmentMetadata = { number: number; total: number; purchaseDay: string | null };
+
 export type PluggyInvoiceLine = {
   billId: string;
   externalId: string;
@@ -31,6 +34,12 @@ export type PluggyInvoiceLine = {
   description: string;
   amountCents: number | null;
   kind: "purchase" | "adjustment";
+  installment?: PluggyInstallmentMetadata;
+};
+
+export type PluggyUnbilledInstallment = Omit<PluggyInvoiceLine, "billId" | "installment"> & {
+  billId: null;
+  installment: PluggyInstallmentMetadata;
 };
 
 export type PluggyInvoiceEvidence = {
@@ -38,6 +47,7 @@ export type PluggyInvoiceEvidence = {
   complete: boolean;
   bills: PluggyInvoiceBill[];
   rows: PluggyInvoiceLine[];
+  unbilledInstallments?: PluggyUnbilledInstallment[];
 };
 
 export function invoiceRecord(value: unknown) {
@@ -194,10 +204,27 @@ function chargeKind(type: unknown, operation: unknown, feeType: unknown): Pluggy
     : "purchase";
 }
 
-function invoiceLine(value: unknown, cached = false): PluggyInvoiceLine | null {
+function installmentMetadata(metadata: Record<string, unknown> | null, cached: boolean) {
+  const number = cached ? metadata?.number : metadata?.installmentNumber;
+  const total = cached ? metadata?.total : metadata?.totalInstallments;
+  if (
+    typeof number !== "number" ||
+    typeof total !== "number" ||
+    !Number.isSafeInteger(number) ||
+    !Number.isSafeInteger(total) ||
+    number < 1 ||
+    number > total ||
+    total < 2 ||
+    total > 360
+  ) {
+    return undefined;
+  }
+  return { number, total, purchaseDay: day(cached ? metadata?.purchaseDay : metadata?.purchaseDate) };
+}
+
+function invoiceLine<BillId extends string | null>(value: unknown, billId: BillId, cached = false) {
   const row = invoiceRecord(value);
   const metadata = invoiceRecord(row?.creditCardMetadata);
-  const billId = identifier(cached ? row?.billId : metadata?.billId);
   const sourcePluggyId = identifier(cached ? row?.sourcePluggyId : row?.id, 248);
   const providerId = identifier(row?.providerId, 246);
   const date = typeof row?.date === "string" ? (cached ? day(row.date) : pluggyDay(row.date)) : null;
@@ -215,7 +242,7 @@ function invoiceLine(value: unknown, cached = false): PluggyInvoiceLine | null {
       : sourcePluggyId
         ? `pluggy:${sourcePluggyId}`
         : null;
-  if (!row || !billId || !sourcePluggyId || !date || !description || !externalId) return null;
+  if (!row || !sourcePluggyId || !date || !description || !externalId) return null;
   const converted = toCents(row.amountInAccountCurrency);
   const amount = converted ?? (row.currencyCode === "BRL" ? toCents(row.amount) : null);
   const amountCents = cached
@@ -223,6 +250,13 @@ function invoiceLine(value: unknown, cached = false): PluggyInvoiceLine | null {
     : amount === null
       ? null
       : Math.abs(amount) * (row.type === "CREDIT" ? -1 : 1);
+  const kind = cached
+    ? row.kind === "adjustment"
+      ? "adjustment"
+      : "purchase"
+    : chargeKind(row.type, row.operationType, metadata?.feeType);
+  const installment =
+    kind === "purchase" ? installmentMetadata(cached ? invoiceRecord(row.installment) : metadata, cached) : undefined;
   return {
     billId,
     externalId,
@@ -231,12 +265,14 @@ function invoiceLine(value: unknown, cached = false): PluggyInvoiceLine | null {
     billPostDate: day(cached ? row.billPostDate : metadata?.billPostDate),
     description,
     amountCents,
-    kind: cached
-      ? row.kind === "adjustment"
-        ? "adjustment"
-        : "purchase"
-      : chargeKind(row.type, row.operationType, metadata?.feeType),
+    kind,
+    ...(installment ? { installment } : {}),
   };
+}
+
+function unbilledInstallment(value: unknown, cached = false): PluggyUnbilledInstallment | null {
+  const line = invoiceLine(value, null, cached);
+  return line?.installment ? { ...line, installment: line.installment } : null;
 }
 
 export function normalizePluggyInvoiceRows(values: unknown[], providerAccountId: string, bills: PluggyInvoiceBill[]) {
@@ -247,6 +283,10 @@ export function normalizePluggyInvoiceRows(values: unknown[], providerAccountId:
     : null;
   const rows = new Map<string, PluggyInvoiceLine>();
   const conflict = new Set<string>();
+  const billedIds = new Set<string>();
+  const billedProviderIds = new Set<string>();
+  const unbilled = new Map<string, PluggyUnbilledInstallment>();
+  const unbilledConflicts = new Set<string>();
   let complete = true;
   for (const value of values) {
     const row = invoiceRecord(value);
@@ -265,7 +305,24 @@ export function normalizePluggyInvoiceRows(values: unknown[], providerAccountId:
       (row.type === "CREDIT" && normalizeText(description) === "pagamento recebido")
     )
       continue;
-    const billId = identifier(invoiceRecord(row.creditCardMetadata)?.billId);
+    const rawBillId = invoiceRecord(row.creditCardMetadata)?.billId;
+    const billId = identifier(rawBillId);
+    if (billId) {
+      const id = identifier(row.id, 248);
+      if (id) billedIds.add(id);
+      const providerId = identifier(row.providerId, 246);
+      if (providerId) billedProviderIds.add(`provider:${providerId}`);
+    }
+    if (rawBillId == null && row.status === "POSTED" && row.type === "DEBIT") {
+      const installment = unbilledInstallment(value);
+      if (installment) {
+        const existing = unbilled.get(installment.sourcePluggyId);
+        if (existing && JSON.stringify(existing) !== JSON.stringify(installment)) {
+          unbilledConflicts.add(installment.sourcePluggyId);
+        }
+        unbilled.set(installment.sourcePluggyId, installment);
+      }
+    }
     if (!billId || (row.type !== "DEBIT" && row.type !== "CREDIT")) {
       const transactionTime = Date.parse(typeof row.date === "string" ? (pluggyDay(row.date) ?? "") : "");
       if (
@@ -277,7 +334,7 @@ export function normalizePluggyInvoiceRows(values: unknown[], providerAccountId:
       continue;
     }
     if (!dueDays.has(billId)) continue;
-    const line = invoiceLine(value);
+    const line = invoiceLine(value, billId);
     if (!line) {
       complete = false;
       continue;
@@ -297,6 +354,17 @@ export function normalizePluggyInvoiceRows(values: unknown[], providerAccountId:
   return {
     rows: ordered.slice(0, MAX_INVOICE_ROWS),
     complete: complete && !conflict.size && ordered.length <= MAX_INVOICE_ROWS,
+    unbilledInstallments: [...unbilled.values()]
+      .filter(
+        ({ sourcePluggyId, externalId }) =>
+          !billedIds.has(sourcePluggyId) &&
+          !billedProviderIds.has(externalId) &&
+          !unbilledConflicts.has(sourcePluggyId),
+      )
+      .sort(
+        (left, right) => right.date.localeCompare(left.date) || left.sourcePluggyId.localeCompare(right.sourcePluggyId),
+      )
+      .slice(0, MAX_UNBILLED_INSTALLMENTS),
   };
 }
 
@@ -320,13 +388,22 @@ export function readPluggyInvoiceEvidence(value: unknown, scope: PluggyInvoiceSc
   const bills = cache.bills.slice(0, MAX_INVOICE_BILLS).flatMap((value) => invoiceBill(value, true) ?? []);
   const billIds = new Set(bills.map(({ id }) => id));
   const rows = cache.rows.slice(0, MAX_INVOICE_ROWS).flatMap((value) => {
-    const row = invoiceLine(value, true);
-    return row && billIds.has(row.billId) ? [row] : [];
+    const id = identifier(invoiceRecord(value)?.billId);
+    const row = id && billIds.has(id) ? invoiceLine(value, id, true) : null;
+    return row ? [row] : [];
   });
+  const billedIds = new Set(rows.map(({ sourcePluggyId }) => sourcePluggyId));
+  const billedExternalIds = new Set(rows.map(({ externalId }) => externalId));
+  const unbilledInstallments = Array.isArray(cache.unbilledInstallments)
+    ? cache.unbilledInstallments.slice(0, MAX_UNBILLED_INSTALLMENTS).flatMap((value) => {
+        const line = invoiceRecord(value)?.billId === null ? unbilledInstallment(value, true) : null;
+        return line && !billedIds.has(line.sourcePluggyId) && !billedExternalIds.has(line.externalId) ? [line] : [];
+      })
+    : undefined;
   const complete =
     cache.complete === true &&
     bills.length === cache.bills.length &&
     billIds.size === bills.length &&
     rows.length === cache.rows.length;
-  return { bills, rows, collectedAt, complete };
+  return { bills, rows, collectedAt, complete, ...(unbilledInstallments ? { unbilledInstallments } : {}) };
 }

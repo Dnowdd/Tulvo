@@ -24,6 +24,7 @@ const { outputFiles } = await build({
     contents: `
       export { refreshPluggyInvoiceData } from "./lib/actions/pluggy-invoice-data";
       export { fetchPluggyInvoiceEvidence } from "./lib/pluggy/invoice-provider";
+      export { pluggyInvoiceCache, readPluggyInvoiceEvidence } from "./lib/pluggy/invoice-evidence";
     `,
     resolveDir: fileURLToPath(new URL("..", import.meta.url)),
   },
@@ -43,9 +44,8 @@ const { outputFiles } = await build({
     },
   ],
 });
-const { fetchPluggyInvoiceEvidence, refreshPluggyInvoiceData } = await import(
-  `data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`
-);
+const { fetchPluggyInvoiceEvidence, refreshPluggyInvoiceData, pluggyInvoiceCache, readPluggyInvoiceEvidence } =
+  await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
 const itemId = "item";
 const accountId = "bank-card";
@@ -62,7 +62,7 @@ const expense = {
   creditCardMetadata: { billId: bill.id },
 };
 
-function fixture({ busy = false, changed = false, cursor = null, extra = [] } = {}) {
+function fixture({ busy = false, changed = false, cursor = null, bills = [bill], extra = [] } = {}) {
   const requests = [];
   const mutations = [];
   const settings = { itemIds: [itemId], clientId: "client", clientSecretEncrypted: "encrypted" };
@@ -99,7 +99,7 @@ function fixture({ busy = false, changed = false, cursor = null, extra = [] } = 
       const url = new URL(path, "https://example.test");
       requests.push(url);
       assert.equal(url.searchParams.get("accountId"), accountId);
-      if (url.pathname === "/bills") return { page: 1, totalPages: 1, results: [bill] };
+      if (url.pathname === "/bills") return { page: 1, totalPages: 1, results: bills };
       return { results: [expense, ...extra], next: url.searchParams.has("after") ? null : cursor };
     },
   };
@@ -131,6 +131,50 @@ test("retains tagged purchases but marks coverage partial for unassigned activit
     result.rows.map(({ sourcePluggyId }) => sourcePluggyId),
     [expense.id],
   );
+});
+
+test("keeps validated installment metadata and captures posted unbilled installments independently", async () => {
+  const first = {
+    ...expense,
+    id: "first-installment",
+    creditCardMetadata: { billId: bill.id, installmentNumber: 1, totalInstallments: 4, purchaseDate: "2026-12-04" },
+  };
+  const second = {
+    ...expense,
+    id: "second-installment",
+    creditCardMetadata: { installmentNumber: 2, totalInstallments: 4 },
+  };
+  fixture({
+    extra: [
+      first,
+      second,
+      { ...first, creditCardMetadata: second.creditCardMetadata },
+      { ...second, id: "pending", status: "PENDING" },
+      { ...second, id: "invalid", creditCardMetadata: { installmentNumber: 9, totalInstallments: 4 } },
+      { ...second, id: "unknown", status: null },
+      { ...second, id: "fee", operationType: "TARIFA" },
+    ],
+  });
+  const result = await fetchPluggyInvoiceEvidence("fixture-api-key", accountId, new AbortController().signal, true);
+  assert.deepEqual(result.rows.find(({ sourcePluggyId }) => sourcePluggyId === first.id).installment, {
+    number: 1,
+    total: 4,
+    purchaseDay: "2026-12-04",
+  });
+  assert.deepEqual(
+    result.unbilledInstallments.map(({ sourcePluggyId }) => sourcePluggyId),
+    [second.id],
+  );
+  const scope = { itemId, providerAccountId: accountId };
+  assert.deepEqual(readPluggyInvoiceEvidence(pluggyInvoiceCache(scope, result), scope), result);
+  const legacy = { ...result };
+  delete legacy.unbilledInstallments;
+  assert.equal(readPluggyInvoiceEvidence(pluggyInvoiceCache(scope, legacy), scope).unbilledInstallments, undefined);
+
+  fixture({ bills: [], extra: [second] });
+  const unbilled = await fetchPluggyInvoiceEvidence("fixture-api-key", accountId, new AbortController().signal, true);
+  assert.equal(unbilled.bills.length, 0);
+  assert.equal(unbilled.unbilledInstallments.length, 1);
 });
 
 test("claims before collecting and declines publishing evidence after a source race", async () => {

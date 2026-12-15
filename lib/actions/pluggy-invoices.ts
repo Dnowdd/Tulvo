@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { isoDay, parseDay } from "@/lib/dates";
 import { readPluggyCardSnapshot } from "@/lib/pluggy/card-details";
 import { pluggyAllowedUser } from "@/lib/pluggy/connection";
+import { buildPluggyInstallments } from "@/lib/pluggy/installments";
 import { readPluggyInvoiceEvidence } from "@/lib/pluggy/invoice-evidence";
 import {
   invoiceCandidateRanges,
@@ -28,6 +29,7 @@ type Result =
         selected: PluggyInvoiceComparison | null;
         cacheStatus: "complete" | "partial" | "empty";
         collectedAt: string | null;
+        installments: ReturnType<typeof buildPluggyInstallments>;
       };
     }
   | { ok: false; error: string };
@@ -139,7 +141,14 @@ export async function loadPluggyInvoiceReconciliation({
     }
     return {
       ok: true,
-      data: { card: link.creditCard, bills, selected, cacheStatus, collectedAt: evidence?.collectedAt ?? null },
+      data: {
+        card: link.creditCard,
+        bills,
+        selected,
+        cacheStatus,
+        collectedAt: evidence?.collectedAt ?? null,
+        installments: buildPluggyInstallments(evidence),
+      },
     };
   } catch {
     return unavailable;

@@ -69,5 +69,22 @@
     "reconnect": "Renew your Meu Pluggy authorization to refresh this card.",
     "busy": "A check for this card is in progress or just finished. Wait before trying again.",
     "fetchFailed": "Couldn’t fetch statement data from the bank. Try again."
+  },
+  "installments": {
+    "title": "Installment purchases",
+    "empty": "No installment purchases appeared in the bank data collected.",
+    "partial": "Some installment details are missing. Estimates may change after the next refresh.",
+    "unavailable": "Installment details are unavailable. Refresh the bank data to check again.",
+    "billedCount": "{count} of {total} installments on statements",
+    "purchaseDay": "Purchased on {date}",
+    "projectedTotal": "Estimated future total",
+    "ambiguous": "These details could belong to more than one purchase, so there’s no estimate.",
+    "isolated": "More details are needed to estimate the remaining installments.",
+    "sequence": "Installment {number} of {total}",
+    "billed": "Statement due {date}",
+    "currentBill": "On this statement, due {date}",
+    "unbilled": "Dated {date} without an assigned statement",
+    "projected": "Estimated for {month}",
+    "showMore": "Show more installment purchases"
   }
 }
