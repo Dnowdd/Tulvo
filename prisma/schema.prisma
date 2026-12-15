@@ -209,18 +209,21 @@ enum AssetClass {
 }
 
 model Holding {
-  id           String             @id @default(cuid())
-  userId       String
-  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name         String
-  assetClass   AssetClass
-  invested     Decimal            @db.Decimal(14, 2)
-  currentValue Decimal            @db.Decimal(14, 2)
-  archivedAt   DateTime?
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-  valuations   HoldingValuation[]
+  id             String                      @id @default(cuid())
+  userId         String
+  user           User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  assetClass     AssetClass
+  invested       Decimal                     @db.Decimal(14, 2)
+  currentValue   Decimal                     @db.Decimal(14, 2)
+  archivedAt     DateTime?
+  createdAt      DateTime                    @default(now())
+  updatedAt      DateTime                    @updatedAt
+  valuations     HoldingValuation[]
+  investmentLink PluggyInvestmentLink?
+  bankValuations PluggyInvestmentValuation[]
 
+  @@unique([id, userId])
   @@index([userId])
   @@map("holding")
 }
@@ -514,20 +517,55 @@ model AiSettings {
 }
 
 model PluggySettings {
-  userId                String              @id
-  user                  User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  clientId              String
-  clientSecretEncrypted String
-  itemIds               String[]
-  savingsSnapshot       Json?
-  savingsCheckedAt      DateTime?
-  connectionsSnapshot   Json?
-  connectionsCheckedAt  DateTime?
-  updatedAt             DateTime            @updatedAt
-  links                 PluggyLink[]
-  savingsLinks          PluggySavingsLink[]
+  userId                       String                 @id
+  user                         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId                     String
+  clientSecretEncrypted        String
+  itemIds                      String[]
+  savingsSnapshot              Json?
+  savingsCheckedAt             DateTime?
+  connectionsSnapshot          Json?
+  connectionsCheckedAt         DateTime?
+  investmentPositionsSnapshot  Json?
+  investmentPositionsCheckedAt DateTime?
+  updatedAt                    DateTime               @updatedAt
+  links                        PluggyLink[]
+  savingsLinks                 PluggySavingsLink[]
+  investmentLinks              PluggyInvestmentLink[]
 
   @@map("pluggy_settings")
+}
+
+model PluggyInvestmentLink {
+  holdingId      String         @id
+  userId         String
+  holding        Holding        @relation(fields: [holdingId, userId], references: [id, userId], onDelete: Cascade)
+  settings       PluggySettings @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  clientId       String
+  itemId         String
+  investmentId   String
+  investmentName String
+  useBankValue   Boolean        @default(false)
+  bankValue      Decimal?       @db.Decimal(14, 2)
+  bankDay        DateTime?      @db.Date
+  bankObservedAt DateTime?
+
+  @@unique([holdingId, userId])
+  @@unique([userId, itemId, investmentId])
+  @@map("pluggy_investment_link")
+}
+
+model PluggyInvestmentValuation {
+  holdingId    String
+  holding      Holding  @relation(fields: [holdingId], references: [id], onDelete: Cascade)
+  itemId       String
+  investmentId String
+  date         DateTime @db.Date
+  value        Decimal  @db.Decimal(14, 2)
+
+  @@id([holdingId, itemId, investmentId, date])
+  @@index([holdingId, date])
+  @@map("pluggy_investment_valuation")
 }
 
 enum PluggyImportMode {

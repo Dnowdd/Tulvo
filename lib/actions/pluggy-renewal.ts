@@ -296,6 +296,8 @@ export async function replacePluggyConnection(
             itemIds: [...new Set(current.itemIds.map((id) => (id.toLowerCase() === oldItemId ? newItemId : id)))],
             connectionsSnapshot: { items: [...cachedItems, diagnostic], checkedAt },
             connectionsCheckedAt: null,
+            investmentPositionsSnapshot: Prisma.DbNull,
+            investmentPositionsCheckedAt: null,
             savingsSnapshot: {
               clientId: current.clientId,
               items: investments.length

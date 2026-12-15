@@ -27,7 +27,7 @@ export function HoldingActionsModal({ holding, accounts, onClose }: HoldingActio
   const tc = useTranslations("common");
   const [action, setAction] = useState<Action>("aportar");
   const [amount, setAmount] = useState("");
-  const [newValue, setNewValue] = useState(String(holding.value));
+  const [newValue, setNewValue] = useState(String(holding.manualValue));
   const [accountId, setAccountId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);

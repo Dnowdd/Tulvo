@@ -89,7 +89,7 @@ Lista viva do relançamento. Cada item vira um commit quando fica pronto.
 
 ### P3 · Patrimônio e planejamento
 
-- [ ] **Posições de investimento.** Vincular posições do banco à carteira, guardar histórico de valor e permitir a escolha entre o valor local e o informado pelo banco.
+- [x] **Posições de investimento.** Vincular posições do banco à carteira, guardar histórico de valor e permitir a escolha entre o valor local e o informado pelo banco.
 - [ ] **Movimentos de investimento.** Conciliar aportes, resgates, rendimentos e vencimentos entre a carteira e a conta correspondente.
 - [ ] **Empréstimos e financiamentos.** Vincular contratos às dívidas cadastradas e acompanhar saldo devedor, parcelas e pagamentos quando compartilhados.
 - [ ] **Assinaturas e recorrências.** Sugerir assinaturas a partir do extrato, indicar reajustes e estimar a próxima cobrança.

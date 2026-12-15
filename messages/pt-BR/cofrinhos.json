@@ -318,6 +318,7 @@
       "unavailableInvestments": "Investimentos vinculados indisponíveis",
       "investment": "Investimento do Meu Pluggy",
       "investmentError": "O investimento está indisponível. Consulte os dados do banco novamente.",
+      "portfolioConflict": "Esta posição já está vinculada à carteira de investimentos.",
       "cofrinhoError": "Escolha um cofrinho ativo.",
       "saveError": "Não foi possível alterar o vínculo. Tente novamente."
     }

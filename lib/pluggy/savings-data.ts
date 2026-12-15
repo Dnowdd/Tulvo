@@ -90,34 +90,43 @@ export async function fetchPluggyReserves(apiKey: string, itemId: string) {
   return entries;
 }
 
-export async function fetchPluggySavingsInvestments(apiKey: string, itemId: string) {
+export async function* fetchPluggyInvestmentRecordPages(apiKey: string, itemId: string, signal?: AbortSignal) {
   const visited = new Set<string>();
-  const entries = new Map<string, PluggySavingsEntry>();
   let query: string | null = `?${new URLSearchParams({ itemId })}`;
   for (let page = 0; query && page < MAX_PAGES; page++) {
-    const data: unknown = await pluggyGet<unknown>(`/v2/investments${query}`, apiKey);
+    const data: unknown = await pluggyGet<unknown>(`/v2/investments${query}`, apiKey, signal);
     if (!isSavingsRecord(data) || !Array.isArray(data.results)) throw new Error("invalid investments");
 
-    for (const row of data.results) {
-      const entry = readSavingsInvestment(row, itemId);
-      if (entry && !entries.has(entry.id)) entries.set(entry.id, entry);
-    }
+    yield data.results as unknown[];
     if (data.next === null) {
       query = null;
     } else {
       if (typeof data.next !== "string" || !data.next.startsWith("?")) throw new Error("invalid investments page");
       const params = new URLSearchParams(data.next);
+      const after = params.get("after");
       if (
         params.get("itemId")?.toLowerCase() !== itemId.toLowerCase() ||
-        !params.get("after") ||
-        visited.has(data.next)
+        params.getAll("itemId").length !== 1 ||
+        params.getAll("after").length !== 1 ||
+        !after ||
+        visited.has(after)
       ) {
         throw new Error("invalid investments cursor");
       }
-      visited.add(data.next);
+      visited.add(after);
       query = data.next;
     }
   }
   if (query) throw new Error("investments page limit");
+}
+
+export async function fetchPluggySavingsInvestments(apiKey: string, itemId: string) {
+  const entries = new Map<string, PluggySavingsEntry>();
+  for await (const rows of fetchPluggyInvestmentRecordPages(apiKey, itemId)) {
+    for (const row of rows) {
+      const entry = readSavingsInvestment(row, itemId);
+      if (entry && !entries.has(entry.id)) entries.set(entry.id, entry);
+    }
+  }
   return [...entries.values()];
 }

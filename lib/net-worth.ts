@@ -1,5 +1,7 @@
 import { cofrinhoMovementDelta } from "@/lib/cofrinho-types";
 import { isoDay, todayUtc } from "@/lib/dates";
+import { getHoldingInvestmentScope } from "@/lib/investments";
+import { effectiveHoldingValue, investmentValueFields } from "@/lib/pluggy/holding-value";
 import { prisma } from "@/lib/prisma";
 
 export interface NetWorthBreakdown {
@@ -16,20 +18,30 @@ export interface NetWorthPoint {
 }
 
 export async function computeNetWorth(userId: string): Promise<NetWorthBreakdown> {
-  const [accountsAgg, cardsAgg, holdingsAgg, cofrinhosAgg] = await Promise.all([
+  const scope = await getHoldingInvestmentScope(userId);
+  const investments = scope
+    ? prisma.holding
+        .findMany({
+          where: { userId, archivedAt: null },
+          select: { currentValue: true, investmentLink: { select: investmentValueFields } },
+        })
+        .then((holdings) => holdings.reduce((total, holding) => total + effectiveHoldingValue(holding, scope).value, 0))
+    : prisma.holding
+        .aggregate({ where: { userId, archivedAt: null }, _sum: { currentValue: true } })
+        .then(({ _sum }) => _sum.currentValue?.toNumber() ?? 0);
+  const [accountsAgg, cardsAgg, investmentsTotal, cofrinhosAgg] = await Promise.all([
     prisma.bankAccount.aggregate({ where: { userId, archivedAt: null }, _sum: { balance: true } }),
     prisma.cardExpense.aggregate({
       where: { userId, paidAt: null, card: { is: { archivedAt: null } } },
       _sum: { amount: true },
     }),
-    prisma.holding.aggregate({ where: { userId, archivedAt: null }, _sum: { currentValue: true } }),
+    investments,
     prisma.cofrinho.aggregate({ where: { userId, archivedAt: null }, _sum: { balance: true } }),
   ]);
 
   const accountsTotal = accountsAgg._sum.balance?.toNumber() ?? 0;
   const cofrinhosTotal = cofrinhosAgg._sum.balance?.toNumber() ?? 0;
   const cardsDebt = cardsAgg._sum.amount?.toNumber() ?? 0;
-  const investmentsTotal = holdingsAgg._sum.currentValue?.toNumber() ?? 0;
   return {
     accountsTotal,
     cofrinhosTotal,
@@ -136,6 +148,7 @@ export async function reconstructNetWorthHistory(
       }
       investmentsTotal += last;
     }
+    if (d === todayTs) investmentsTotal = breakdown.investmentsTotal;
 
     let cardsDebt = 0;
     for (const e of expenseRows) {

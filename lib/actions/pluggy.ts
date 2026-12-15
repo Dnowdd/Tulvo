@@ -98,6 +98,8 @@ export async function savePluggySettings(input: {
                   savingsCheckedAt: null,
                   connectionsSnapshot: Prisma.DbNull,
                   connectionsCheckedAt: null,
+                  investmentPositionsSnapshot: Prisma.DbNull,
+                  investmentPositionsCheckedAt: null,
                 }
               : {}),
           },

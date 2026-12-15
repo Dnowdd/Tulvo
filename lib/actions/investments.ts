@@ -163,6 +163,12 @@ export async function redeemHolding(id: string, amount: number, accountId: strin
 
 export async function archiveHolding(id: string) {
   const user = await requireUser();
-  await prisma.holding.update({ where: { id, userId: user.id }, data: { archivedAt: new Date() } });
+  await prisma.$transaction(
+    [
+      prisma.holding.update({ where: { id, userId: user.id }, data: { archivedAt: new Date() } }),
+      prisma.pluggyInvestmentLink.deleteMany({ where: { holdingId: id, userId: user.id } }),
+    ],
+    { isolationLevel: "Serializable" },
+  );
   revalidatePath("/", "layout");
 }

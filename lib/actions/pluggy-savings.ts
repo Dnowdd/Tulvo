@@ -53,6 +53,12 @@ export async function updatePluggySavingsLink(input: {
           return null;
         }
 
+        const holding = await tx.pluggyInvestmentLink.findFirst({
+          where: { ...key, clientId: settings.clientId, holding: { archivedAt: null } },
+          select: { holdingId: true },
+        });
+        if (holding) return "portfolioConflict";
+
         const [item] = readSavingsItems(settings.savingsSnapshot, settings.clientId, [itemId]);
         const entry = item && currentSavingsInvestments(item).find((entry) => entry.id === investmentId);
         if (!entry) return "investmentError";

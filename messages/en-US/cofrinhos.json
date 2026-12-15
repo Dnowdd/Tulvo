@@ -318,6 +318,7 @@
       "unavailableInvestments": "Unavailable linked investments",
       "investment": "Meu Pluggy investment",
       "investmentError": "This investment is unavailable. Fetch bank data again.",
+      "portfolioConflict": "This position is already linked to the investment portfolio.",
       "cofrinhoError": "Choose an active savings box.",
       "saveError": "Couldn’t update the link. Try again."
     }

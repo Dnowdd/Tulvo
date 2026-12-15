@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ClassDonut } from "@/components/charts/ClassDonut";
 import { TrendChart } from "@/components/charts/TrendChart";
@@ -18,7 +19,7 @@ import { Stat } from "@/components/ui/Stat";
 import { pct } from "@/lib/format";
 import type { HoldingDTO, PortfolioData } from "@/lib/investments";
 import type { AccountOption } from "@/lib/transactions";
-import { card, emptyIc, iconBtn, label, num, page, statGrid, txRow } from "@/lib/ui";
+import { btn, card, emptyIc, iconBtn, label, num, page, statGrid, txRow } from "@/lib/ui";
 
 type Period = "30d" | "12m" | "tudo";
 
@@ -34,10 +35,12 @@ type ModalState =
 interface InvestimentosViewProps {
   portfolio: PortfolioData;
   accounts: AccountOption[];
+  pluggyEnabled: boolean;
 }
 
-export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProps) {
+export function InvestimentosView({ portfolio, accounts, pluggyEnabled }: InvestimentosViewProps) {
   const t = useTranslations("investments.view");
+  const positions = useTranslations("pluggyPositions");
   const [period, setPeriod] = useState<Period>("12m");
   const [modal, setModal] = useState<ModalState>(null);
 
@@ -55,6 +58,12 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
     <>
       <div className={page}>
         <PageHeader title={t("title")} sub={t("subtitle")}>
+          {pluggyEnabled && (
+            <Link className={btn} href="/open-finance/positions">
+              <Icon name="plug" size={15} />
+              {positions("open")}
+            </Link>
+          )}
           <AddBtn onClick={() => setModal({ type: "new" })}>{t("newHolding")}</AddBtn>
         </PageHeader>
 
@@ -183,7 +192,10 @@ export function InvestimentosView({ portfolio, accounts }: InvestimentosViewProp
                     />
                     <div className="min-w-0">
                       <div className="truncate text-sm font-semibold text-text">{h.name}</div>
-                      <div className="text-xs text-faint">{h.assetClassLabel}</div>
+                      <div className="text-xs text-faint">
+                        {h.assetClassLabel}
+                        {h.valueSource === "bank" && ` · ${positions("bank")}`}
+                      </div>
                     </div>
                   </div>
                   <span className="text-right">
