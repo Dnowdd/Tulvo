@@ -86,5 +86,21 @@
     "unbilled": "Dated {date} without an assigned statement",
     "projected": "Estimated for {month}",
     "showMore": "Show more installment purchases"
+  },
+  "pendingPurchases": {
+    "title": "Pending purchases",
+    "description": "Purchases the bank reports as provisional and recent confirmations.",
+    "partial": "The bank returned a partial list. Some purchases may still be missing.",
+    "unavailable": "Refresh from the bank to check pending purchases.",
+    "empty": "The latest check found no pending purchases or recent confirmations.",
+    "status": {
+      "pending": "Pending at the bank",
+      "unverified": "Last reported on {date}. Current status unknown.",
+      "confirmed": "Confirmed by the bank",
+      "possible": "Possible confirmation"
+    },
+    "posted": "{name} · {date}",
+    "openBill": "View statement transactions",
+    "showMore": "Show more purchases"
   }
 }

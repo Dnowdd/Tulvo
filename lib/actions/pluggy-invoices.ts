@@ -16,6 +16,7 @@ import {
   type PluggyInvoiceOption,
 } from "@/lib/pluggy/invoice-reconciliation";
 import { cardIdentityFilter } from "@/lib/pluggy/sync-card";
+import { buildPendingCard } from "@/lib/pluggy/pending-card";
 import { prisma } from "@/lib/prisma";
 
 const MAX_LOCAL_ROWS = 3_000;
@@ -30,6 +31,7 @@ type Result =
         cacheStatus: "complete" | "partial" | "empty";
         collectedAt: string | null;
         installments: ReturnType<typeof buildPluggyInstallments>;
+        pendingPurchases: ReturnType<typeof buildPendingCard>;
       };
     }
   | { ok: false; error: string };
@@ -148,6 +150,7 @@ export async function loadPluggyInvoiceReconciliation({
         cacheStatus,
         collectedAt: evidence?.collectedAt ?? null,
         installments: buildPluggyInstallments(evidence),
+        pendingPurchases: buildPendingCard(evidence, link.billReconciliationSnapshot),
       },
     };
   } catch {

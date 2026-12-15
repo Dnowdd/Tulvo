@@ -17,6 +17,7 @@ import { btn, btnAccent, card, page } from "@/lib/ui";
 type Result = Awaited<ReturnType<typeof loadPluggyInvoiceReconciliation>>;
 type Comparison = NonNullable<Extract<Result, { ok: true }>["data"]["selected"]>;
 type InstallmentData = Extract<Result, { ok: true }>["data"]["installments"];
+type PendingData = Extract<Result, { ok: true }>["data"]["pendingPurchases"];
 type Line = Comparison["lines"][number];
 
 const lineColors: Record<Line["status"], string> = {
@@ -170,7 +171,7 @@ function InvoiceDetails({ selected }: { selected: Comparison }) {
   return (
     <>
       <Metrics selected={selected} />
-      <section className={`${card} gap-3`}>
+      <section id="pluggy-invoice-transactions" className={`${card} scroll-mt-24 gap-3`}>
         <div>
           <h2 className="font-semibold">{t("lines.title")}</h2>
           {!lines.length && <p className="mt-1 text-sm text-muted">{t("lines.empty")}</p>}
@@ -215,6 +216,62 @@ function InvoiceDetails({ selected }: { selected: Comparison }) {
         </section>
       </div>
     </>
+  );
+}
+
+function PendingPurchases({ data, cardId }: { data: PendingData; cardId: string }) {
+  const t = useTranslations("pluggyInvoices.pendingPurchases");
+  const format = useFormatter();
+  const [visible, setVisible] = useState(12);
+  const date = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium", timeZone: "UTC" });
+  return (
+    <section className={`${card} gap-3`}>
+      <div>
+        <h2 className="font-semibold">{t("title")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("description")}</p>
+      </div>
+      {data.status !== "complete" && (
+        <p className="text-sm text-muted">{t(data.status === "partial" ? "partial" : "unavailable")}</p>
+      )}
+      {!data.rows.length && data.status === "complete" && <p className="text-sm text-muted">{t("empty")}</p>}
+      {data.rows.length > 0 && (
+        <ul className="divide-y divide-border">
+          {data.rows.slice(0, visible).map((row) => (
+            <li key={row.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2 py-3">
+              <div className="grid min-w-0 gap-1">
+                <p className="text-sm font-semibold wrap-anywhere">{row.description}</p>
+                <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted">
+                  <time dateTime={row.day}>{date(row.day)}</time>
+                  <span>{t(`status.${row.status}`, { date: date(row.lastSeenDay) })}</span>
+                </p>
+                {row.posted && (
+                  <>
+                    <p className="flex flex-wrap items-baseline gap-x-2 text-xs wrap-anywhere text-muted">
+                      {t("posted", { name: row.posted.description, date: date(row.posted.day) })}
+                      {row.posted.amountCents !== row.amountCents && <Amount cents={row.posted.amountCents} />}
+                    </p>
+                    {row.posted.billId && (
+                      <Link
+                        href={`/open-finance/invoices?${new URLSearchParams({ card: cardId, bill: row.posted.billId })}#pluggy-invoice-transactions`}
+                        className="justify-self-start text-sm font-semibold text-accent-soft-text underline"
+                      >
+                        {t("openBill")}
+                      </Link>
+                    )}
+                  </>
+                )}
+              </div>
+              <Amount cents={row.amountCents} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {visible < data.rows.length && (
+        <button type="button" className={`${btn} self-start`} onClick={() => setVisible((count) => count + 12)}>
+          {t("showMore")}
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -453,6 +510,7 @@ export function PluggyInvoiceReconciliation({ result, cardId }: { result: Result
             )}
           </section>
           {data.selected && <InvoiceDetails selected={data.selected} />}
+          {data.collectedAt && <PendingPurchases data={data.pendingPurchases} cardId={currentCardId} />}
           {data.collectedAt && <Installments data={data.installments} selectedBillId={data.selected?.bill.id} />}
         </>
       )}

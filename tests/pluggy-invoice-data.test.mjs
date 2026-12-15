@@ -24,7 +24,7 @@ const { outputFiles } = await build({
     contents: `
       export { refreshPluggyInvoiceData } from "./lib/actions/pluggy-invoice-data";
       export { fetchPluggyInvoiceEvidence } from "./lib/pluggy/invoice-provider";
-      export { pluggyInvoiceCache, readPluggyInvoiceEvidence } from "./lib/pluggy/invoice-evidence";
+      export { normalizePluggyCardAuthorizations, pluggyInvoiceCache, readPluggyInvoiceEvidence } from "./lib/pluggy/invoice-evidence";
     `,
     resolveDir: fileURLToPath(new URL("..", import.meta.url)),
   },
@@ -44,8 +44,13 @@ const { outputFiles } = await build({
     },
   ],
 });
-const { fetchPluggyInvoiceEvidence, refreshPluggyInvoiceData, pluggyInvoiceCache, readPluggyInvoiceEvidence } =
-  await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const {
+  fetchPluggyInvoiceEvidence,
+  refreshPluggyInvoiceData,
+  normalizePluggyCardAuthorizations,
+  pluggyInvoiceCache,
+  readPluggyInvoiceEvidence,
+} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
 const itemId = "item";
 const accountId = "bank-card";
@@ -175,6 +180,41 @@ test("keeps validated installment metadata and captures posted unbilled installm
   const unbilled = await fetchPluggyInvoiceEvidence("fixture-api-key", accountId, new AbortController().signal, true);
   assert.equal(unbilled.bills.length, 0);
   assert.equal(unbilled.unbilledInstallments.length, 1);
+});
+
+test("collects pending and posted purchases on the same card without mixing bill movements", async () => {
+  const now = new Date("2026-12-15T12:00:00.000Z");
+  const provisional = { ...expense, id: "pending", status: "PENDING", creditCardMetadata: null };
+  const posted = { ...expense, id: "posted", creditCardMetadata: null };
+  const evidence = normalizePluggyCardAuthorizations(
+    [
+      provisional,
+      posted,
+      { ...provisional, id: "refund", type: "CREDIT" },
+      { ...provisional, id: "payment", operationType: "PAGAMENTO_FATURA" },
+      { ...provisional, id: "planned", date: "2026-12-16" },
+      { ...provisional, id: "too-old", date: "2026-09-20" },
+      { ...provisional, id: "other-card", accountId: "other" },
+    ],
+    accountId,
+    now,
+  );
+  assert.deepEqual(
+    evidence.rows.map(({ sourcePluggyId }) => sourcePluggyId),
+    ["pending"],
+  );
+  assert.deepEqual(
+    evidence.posted.map(({ sourcePluggyId }) => sourcePluggyId),
+    ["posted"],
+  );
+  assert.equal(evidence.complete, false);
+  const scope = { itemId, providerAccountId: accountId };
+  const legacy = { collectedAt: now.toISOString(), complete: true, bills: [], rows: [] };
+  assert.equal(readPluggyInvoiceEvidence(pluggyInvoiceCache(scope, legacy), scope).pending, undefined);
+  assert.deepEqual(
+    readPluggyInvoiceEvidence(pluggyInvoiceCache(scope, { ...legacy, pending: evidence }), scope).pending,
+    evidence,
+  );
 });
 
 test("claims before collecting and declines publishing evidence after a source race", async () => {

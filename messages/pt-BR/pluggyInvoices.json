@@ -86,5 +86,21 @@
     "unbilled": "Data informada {date}, sem vínculo com fatura",
     "projected": "Estimada para {month}",
     "showMore": "Ver mais compras parceladas"
+  },
+  "pendingPurchases": {
+    "title": "Compras pendentes",
+    "description": "Compras provisórias informadas pelo banco e confirmações recentes.",
+    "partial": "O banco retornou uma lista parcial. Ainda pode haver compras pendentes que não apareceram.",
+    "unavailable": "Atualize os dados do banco para consultar compras pendentes.",
+    "empty": "A última consulta não encontrou compras pendentes nem confirmações recentes.",
+    "status": {
+      "pending": "Pendente no banco",
+      "unverified": "Informada pela última vez em {date}. Situação atual desconhecida.",
+      "confirmed": "Confirmada pelo banco",
+      "possible": "Possível confirmação"
+    },
+    "posted": "{name} · {date}",
+    "openBill": "Ver lançamentos da fatura",
+    "showMore": "Ver mais compras"
   }
 }

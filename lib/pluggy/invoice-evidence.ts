@@ -1,10 +1,13 @@
 import { normalizeText } from "@/lib/merchants/match";
-import { pluggyDay } from "./statement";
+import { pluggyDay, pluggyToday } from "./statement";
 import { possibleInvoicePayment } from "./sync-review";
 
 export const MAX_INVOICE_BILLS = 24;
 export const MAX_INVOICE_ROWS = 2_000;
 const MAX_UNBILLED_INSTALLMENTS = 500;
+const MAX_PENDING_PURCHASES = 300;
+const MAX_POSTED_PURCHASES = 1_000;
+const AUTHORIZATION_LOOKBACK_MS = 60 * 86_400_000;
 const MAX_COMPONENTS = 100;
 const MAX_CENTS = 99_999_999_999_999;
 const CACHE_VERSION = 1;
@@ -42,12 +45,27 @@ export type PluggyUnbilledInstallment = Omit<PluggyInvoiceLine, "billId" | "inst
   installment: PluggyInstallmentMetadata;
 };
 
+export type PluggyCardAuthorization = {
+  sourcePluggyId: string;
+  externalId: string;
+  date: string;
+  description: string;
+  amountCents: number;
+};
+
+export type PluggyAuthorizationEvidence = {
+  rows: PluggyCardAuthorization[];
+  posted: PluggyCardAuthorization[];
+  complete: boolean;
+};
+
 export type PluggyInvoiceEvidence = {
   collectedAt: string;
   complete: boolean;
   bills: PluggyInvoiceBill[];
   rows: PluggyInvoiceLine[];
   unbilledInstallments?: PluggyUnbilledInstallment[];
+  pending?: PluggyAuthorizationEvidence;
 };
 
 export function invoiceRecord(value: unknown) {
@@ -275,6 +293,84 @@ function unbilledInstallment(value: unknown, cached = false): PluggyUnbilledInst
   return line?.installment ? { ...line, installment: line.installment } : null;
 }
 
+function cardAuthorization(value: unknown, cached = false): PluggyCardAuthorization | null {
+  const line = invoiceLine(value, null, cached);
+  if (line?.kind !== "purchase" || line.amountCents === null || line.amountCents <= 0) return null;
+  const { sourcePluggyId, externalId, date, description, amountCents } = line;
+  return { sourcePluggyId, externalId, date, description, amountCents };
+}
+
+export function readPluggyCardAuthorization(value: unknown): PluggyCardAuthorization | null {
+  return cardAuthorization(value, true);
+}
+
+function collectAuthorizations(authorizations: PluggyCardAuthorization[], limit: number) {
+  const entries = new Map<string, PluggyCardAuthorization>();
+  const conflicts = new Set<string>();
+  for (const authorization of authorizations) {
+    const { externalId } = authorization;
+    const existing = entries.get(externalId);
+    if (existing && JSON.stringify(existing) !== JSON.stringify(authorization)) conflicts.add(externalId);
+    entries.set(externalId, authorization);
+  }
+  const sorted = [...entries.values()]
+    .filter(({ externalId }) => !conflicts.has(externalId))
+    .sort((left, right) => right.date.localeCompare(left.date) || left.externalId.localeCompare(right.externalId));
+  return { rows: sorted.slice(0, limit), complete: !conflicts.size && sorted.length <= limit };
+}
+
+export function normalizePluggyCardAuthorizations(
+  values: unknown[],
+  providerAccountId: string,
+  now = new Date(),
+): PluggyAuthorizationEvidence {
+  const today = Date.parse(pluggyToday(now));
+  const pending: PluggyCardAuthorization[] = [];
+  const posted: PluggyCardAuthorization[] = [];
+  let complete = true;
+  for (const value of values) {
+    const row = invoiceRecord(value);
+    if (!row || (row.accountId != null && row.accountId !== providerAccountId)) {
+      complete = false;
+      continue;
+    }
+    if (row.type !== "DEBIT" || row.operationType === "PAGAMENTO_FATURA") continue;
+    const date = Date.parse(typeof row.date === "string" ? (pluggyDay(row.date) ?? "") : "");
+    if (date < today - AUTHORIZATION_LOOKBACK_MS || date > today) continue;
+    if (typeof row.description === "string" && possibleInvoicePayment(row.description)) continue;
+    if (chargeKind(row.type, row.operationType, invoiceRecord(row.creditCardMetadata)?.feeType) !== "purchase") {
+      continue;
+    }
+    const authorization = cardAuthorization(value);
+    if (!authorization || (row.status !== "PENDING" && row.status !== "POSTED")) {
+      complete = false;
+      continue;
+    }
+    (row.status === "PENDING" ? pending : posted).push(authorization);
+  }
+  const first = collectAuthorizations(pending, MAX_PENDING_PURCHASES);
+  const second = collectAuthorizations(posted, MAX_POSTED_PURCHASES);
+  return { rows: first.rows, posted: second.rows, complete: complete && first.complete && second.complete };
+}
+
+function readAuthorizationEvidence(value: unknown): PluggyAuthorizationEvidence | undefined {
+  const record = invoiceRecord(value);
+  if (!Array.isArray(record?.rows) || !Array.isArray(record.posted)) return undefined;
+  const rows = record.rows.slice(0, MAX_PENDING_PURCHASES).flatMap((entry) => readPluggyCardAuthorization(entry) ?? []);
+  const posted = record.posted
+    .slice(0, MAX_POSTED_PURCHASES)
+    .flatMap((entry) => readPluggyCardAuthorization(entry) ?? []);
+  const first = collectAuthorizations(rows, MAX_PENDING_PURCHASES);
+  const second = collectAuthorizations(posted, MAX_POSTED_PURCHASES);
+  const complete =
+    record.complete === true &&
+    rows.length === record.rows.length &&
+    posted.length === record.posted.length &&
+    first.complete &&
+    second.complete;
+  return { rows: first.rows, posted: second.rows, complete };
+}
+
 export function normalizePluggyInvoiceRows(values: unknown[], providerAccountId: string, bills: PluggyInvoiceBill[]) {
   const dueDays = new Map(bills.map(({ id, dueDate }) => [id, dueDate]));
   const oldestBill = bills.at(-1);
@@ -405,5 +501,13 @@ export function readPluggyInvoiceEvidence(value: unknown, scope: PluggyInvoiceSc
     bills.length === cache.bills.length &&
     billIds.size === bills.length &&
     rows.length === cache.rows.length;
-  return { bills, rows, collectedAt, complete, ...(unbilledInstallments ? { unbilledInstallments } : {}) };
+  const pending = readAuthorizationEvidence(cache.pending);
+  return {
+    bills,
+    rows,
+    collectedAt,
+    complete,
+    ...(unbilledInstallments ? { unbilledInstallments } : {}),
+    ...(pending ? { pending } : {}),
+  };
 }

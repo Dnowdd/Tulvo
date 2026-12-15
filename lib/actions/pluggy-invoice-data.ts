@@ -6,6 +6,7 @@ import { PluggyError, pluggyApiKey } from "@/lib/pluggy/client";
 import { pluggyAllowedUser } from "@/lib/pluggy/connection";
 import { pluggyInvoiceCache } from "@/lib/pluggy/invoice-evidence";
 import { fetchPluggyInvoiceEvidence } from "@/lib/pluggy/invoice-provider";
+import { mergePendingCardHistory } from "@/lib/pluggy/pending-card";
 import { findPluggySyncSource, readSyncProvider } from "@/lib/pluggy/sync-provider";
 import { prisma } from "@/lib/prisma";
 
@@ -91,9 +92,17 @@ export async function refreshPluggyInvoiceData(input: { cardId: string }): Promi
       AbortSignal.timeout(EVIDENCE_TIMEOUT_MS),
       item.value.complete,
     );
+    const publicationScope = { ...scope, billReconciliationCheckedAt: checkedAt };
+    const current = await prisma.pluggyLink.findFirst({
+      where: publicationScope,
+      select: { billReconciliationSnapshot: true },
+    });
+    if (!current) return failure("unavailable");
+    const providerScope = { itemId, providerAccountId };
+    const authorizationHistory = mergePendingCardHistory(evidence, current.billReconciliationSnapshot, providerScope);
     const saved = await prisma.pluggyLink.updateMany({
-      where: { ...scope, billReconciliationCheckedAt: checkedAt },
-      data: { billReconciliationSnapshot: pluggyInvoiceCache({ itemId, providerAccountId }, evidence) },
+      where: publicationScope,
+      data: { billReconciliationSnapshot: { ...pluggyInvoiceCache(providerScope, evidence), authorizationHistory } },
     });
     return saved.count
       ? { ok: true, data: { fetchedAt: evidence.collectedAt, complete: evidence.complete } }

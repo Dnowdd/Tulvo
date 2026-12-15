@@ -4,6 +4,7 @@ import { fetchPluggyCardBillRecords } from "./card-details";
 import { pluggyGet } from "./client";
 import {
   invoiceRecord,
+  normalizePluggyCardAuthorizations,
   normalizePluggyInvoiceBills,
   normalizePluggyInvoiceRows,
   type PluggyInvoiceEvidence,
@@ -72,6 +73,7 @@ export async function fetchPluggyInvoiceEvidence(
     unbilledInstallments,
     complete: rowsComplete,
   } = normalizePluggyInvoiceRows(transactions.rows, accountId, bills);
+  const pending = normalizePluggyCardAuthorizations(transactions.rows, accountId);
 
   return {
     collectedAt: new Date().toISOString(),
@@ -79,5 +81,6 @@ export async function fetchPluggyInvoiceEvidence(
     bills,
     rows,
     unbilledInstallments,
+    pending: { ...pending, complete: pending.complete && sourceComplete && transactions.complete },
   };
 }
