@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import type { ConnectionsOrigin } from "@/components/pluggy/PluggyConnectionLinks";
+import { PluggyRenewalDialog } from "@/components/pluggy/PluggyRenewalDialog";
 import { BankBadge } from "@/components/ui/BankBadge";
 import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -186,8 +187,22 @@ function LinkedDestinations({ item }: { item: ConnectionItem }) {
   );
 }
 
-function ConnectionDetails({ item, index }: { item: ConnectionItem; index?: number }) {
+function ConnectionDetails({
+  item,
+  index,
+  refreshing,
+  onRefresh,
+  onReplace,
+}: {
+  item: ConnectionItem;
+  index?: number;
+  refreshing: boolean;
+  onRefresh: () => void;
+  onReplace: () => void;
+}) {
   const t = useTranslations("pluggyConnections");
+  const showRenewal =
+    item.status === "reconnect" || item.consentState === "expired" || item.consentState === "expiring";
   const showProviderLink =
     item.status === "reconnect" ||
     item.status === "error" ||
@@ -223,17 +238,56 @@ function ConnectionDetails({ item, index }: { item: ConnectionItem; index?: numb
             </dd>
           </div>
         </dl>
-        {showProviderLink && (
-          <a
-            href="https://meu.pluggy.ai"
-            target="_blank"
-            rel="noreferrer"
-            className={`${link} min-h-9 justify-self-start bg-surface-2 px-3`}
-          >
-            {t("openMeuPluggy")}
-            <Icon name="external" size={13} />
-          </a>
+        {showRenewal && (
+          <section className="grid min-w-0 gap-2 rounded-field bg-warn-soft p-3 text-text">
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              <span className="shrink-0" aria-hidden="true">
+                <Icon name="calendar" size={16} />
+              </span>
+              {item.consentState === "expired"
+                ? t("renewal.expired")
+                : item.consentState === "expiring" && item.consentDaysRemaining !== null
+                  ? t("renewal.expiring", { days: item.consentDaysRemaining })
+                  : t("renewal.checkAccess")}
+            </p>
+            <p className="text-sm leading-relaxed">{t("renewal.instructions")}</p>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href="https://dashboard.pluggy.ai"
+                target="_blank"
+                rel="noreferrer"
+                className={`${link} min-h-9 bg-surface px-3 text-text`}
+              >
+                {t("renewal.dashboard")}
+                <Icon name="external" size={13} />
+              </a>
+              <button
+                type="button"
+                className={`${link} min-h-9 bg-surface px-3 text-text disabled:cursor-wait disabled:opacity-55`}
+                onClick={onRefresh}
+                disabled={refreshing}
+              >
+                {t(refreshing ? "refreshing" : "renewal.checkAgain")}
+              </button>
+            </div>
+          </section>
         )}
+        <div className="flex flex-wrap gap-2">
+          {showProviderLink && (
+            <a
+              href="https://meu.pluggy.ai"
+              target="_blank"
+              rel="noreferrer"
+              className={`${link} min-h-9 justify-self-start bg-surface-2 px-3`}
+            >
+              {t("openMeuPluggy")}
+              <Icon name="external" size={13} />
+            </a>
+          )}
+          <button type="button" className={`${link} min-h-9 bg-surface-2 px-3`} onClick={onReplace}>
+            {t("renewal.useNewId")}
+          </button>
+        </div>
       </div>
       <Products item={item} />
       <LinkedDestinations item={item} />
@@ -250,6 +304,7 @@ export function PluggyConnections({ initial, from }: { initial: ConnectionsLoad;
   const [retrying, startRetry] = useTransition();
   const [updated, setUpdated] = useState<PluggyConnectionsDto | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [replacement, setReplacement] = useState<ConnectionItem | null>(null);
   const data = updated ?? (initial.ok ? initial.data : null);
   const institutions = new Map<string, { name: string | null; items: ConnectionItem[] }>();
   for (const item of data?.items ?? []) {
@@ -279,6 +334,14 @@ export function PluggyConnections({ initial, from }: { initial: ConnectionsLoad;
       inFlight.current = false;
       setRefreshing(false);
     }
+  }
+
+  function finishReplacement() {
+    setReplacement(null);
+    setUpdated(null);
+    setError(null);
+    router.refresh();
+    toast(t("renewal.replaced"));
   }
 
   return (
@@ -359,12 +422,27 @@ export function PluggyConnections({ initial, from }: { initial: ConnectionsLoad;
                   </div>
                 </div>
                 {items.map((item, index) => (
-                  <ConnectionDetails key={item.id} item={item} index={items.length > 1 ? index : undefined} />
+                  <ConnectionDetails
+                    key={item.id}
+                    item={item}
+                    index={items.length > 1 ? index : undefined}
+                    refreshing={refreshing}
+                    onRefresh={() => void refresh()}
+                    onReplace={() => setReplacement(item)}
+                  />
                 ))}
               </section>
             ))}
           </>
         )
+      )}
+      {replacement && (
+        <PluggyRenewalDialog
+          oldItemId={replacement.id}
+          institution={replacement.institution ?? t("unknownInstitution")}
+          onClose={() => setReplacement(null)}
+          onReplaced={finishReplacement}
+        />
       )}
     </div>
   );

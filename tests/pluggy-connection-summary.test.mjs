@@ -11,7 +11,7 @@ const { outputFiles } = buildSync({
   write: false,
   format: "esm",
 });
-const { normalizePluggyConnectionItem, readPluggyConnectionItem } = await import(
+const { normalizePluggyConnectionItem, pluggyConsentStatus, readPluggyConnectionItem } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`
 );
 
@@ -23,6 +23,21 @@ const ok = (value) => ({ status: "fulfilled", value });
 const rejected = (status) => ({ status: "rejected", reason: { status, providerMessage: "Private provider error" } });
 const resource = (type, status, resourceId = type) => ({ type, status, resourceId });
 const product = (summary, kind) => summary.products.find((entry) => entry.kind === kind);
+
+test("consent notices count São Paulo calendar days and expiration follows the actual timestamp", () => {
+  const beforeMidnight = new Date("2026-12-14T02:50:00Z");
+  assert.deepEqual(pluggyConsentStatus("2026-12-14T03:05:00Z", beforeMidnight), {
+    consentState: "expiring",
+    consentDaysRemaining: 1,
+  });
+  assert.deepEqual(pluggyConsentStatus("2026-12-14T02:55:00Z", beforeMidnight), {
+    consentState: "expiring",
+    consentDaysRemaining: 0,
+  });
+  assert.equal(pluggyConsentStatus("2026-12-14T02:50:00Z", beforeMidnight).consentState, "expired");
+  assert.equal(pluggyConsentStatus("2027-01-14T02:45:00Z", beforeMidnight).consentState, "active");
+  assert.equal(pluggyConsentStatus(null, beforeMidnight).consentState, "unknown");
+});
 
 test("an empty resources response only means no resources were shared when collection was recorded", () => {
   const unknown = normalizePluggyConnectionItem({ id, item: ok(item), resources: ok([]), accounts: ok([]) });

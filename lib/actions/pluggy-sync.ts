@@ -186,7 +186,7 @@ async function syncLink(
 
   const attemptAt = new Date();
   const window = auto ? AUTO_INTERVAL : MANUAL_INTERVAL;
-  const scope = linkFilter(user.id, link.id);
+  const scope = { ...linkFilter(user.id, link.id), itemId: link.itemId, providerAccountId: link.providerAccountId };
   const { firstDay, lastDay } = coverageRange ?? dateWindow(link, attemptAt);
   const run = await prisma.$transaction(async (tx) => {
     const claim = await tx.pluggyLink.updateMany({
@@ -479,7 +479,7 @@ async function syncLink(
     const lastResult = readPluggySyncStatus(link.lastResult);
     await serializable(async (tx) => {
       await tx.pluggyLink.updateMany({
-        where: { userId: user.id, id: link.id, lastAttemptAt: attemptAt },
+        where: { ...scope, lastAttemptAt: attemptAt },
         data: {
           lastError: failure.error,
           lastResult: {

@@ -84,10 +84,12 @@ export async function pluggyAccounts(apiKey: string, itemId: string) {
 }
 
 export function pluggyItem(apiKey: string, itemId: string) {
-  return call<{ lastUpdatedAt?: string | null; status?: string | null; executionStatus?: string | null }>(
-    `/items/${encodeURIComponent(itemId)}`,
-    { apiKey },
-  );
+  return call<{
+    lastUpdatedAt?: string | null;
+    status?: string | null;
+    executionStatus?: string | null;
+    consentExpiresAt?: string | null;
+  }>(`/items/${encodeURIComponent(itemId)}`, { apiKey });
 }
 
 export async function pluggyTransactions(apiKey: string, accountId: string, from: string, to: string) {

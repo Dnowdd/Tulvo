@@ -1,4 +1,5 @@
 import { UUID_PATTERN } from "./config";
+import { pluggyToday } from "./statement";
 import { pluggySyncIssue } from "./sync-status";
 
 const itemStatuses = [
@@ -53,6 +54,20 @@ export type PluggyConnectionItem = {
   hasResourcesPendingAuthorization: boolean | null;
   products: PluggyConnectionProduct[];
 };
+
+const CONSENT_NOTICE_DAYS = 30;
+const DAY_MS = 86_400_000;
+
+export function pluggyConsentStatus(consentExpiresAt: string | null, now = new Date()) {
+  const expiresAt = new Date(consentExpiresAt ?? "");
+  if (!Number.isFinite(expiresAt.getTime())) return { consentState: "unknown" as const, consentDaysRemaining: null };
+  if (expiresAt <= now) return { consentState: "expired" as const, consentDaysRemaining: 0 };
+  const days = (Date.parse(pluggyToday(expiresAt)) - Date.parse(pluggyToday(now))) / DAY_MS;
+  return {
+    consentState: days <= CONSENT_NOTICE_DAYS ? ("expiring" as const) : ("active" as const),
+    consentDaysRemaining: days,
+  };
+}
 
 type EndpointResult = PromiseSettledResult<unknown> | undefined;
 type ProviderRecord = Record<string, unknown>;
@@ -206,15 +221,8 @@ function itemStatus(
   if (!result) return "unchecked";
   if (result.status === "rejected") return asRecord(result.reason)?.status === 404 ? "unavailable" : "error";
   if (!item || typeof item.status !== "string") return "error";
-  if (consentExpiresAt && Date.parse(consentExpiresAt) <= now.getTime()) return "reconnect";
   const execution = typeof item.executionStatus === "string" ? item.executionStatus : null;
-  if (
-    execution === "USER_AUTHORIZATION_REVOKED" ||
-    execution === "USER_AUTHORIZATION_NOT_GRANTED" ||
-    execution === "USER_AUTHORIZATION_PENDING"
-  )
-    return "reconnect";
-  return pluggySyncIssue({ status: item.status, executionStatus: execution }) ?? "ready";
+  return pluggySyncIssue({ status: item.status, executionStatus: execution, consentExpiresAt }, now) ?? "ready";
 }
 
 export function normalizePluggyConnectionItem({

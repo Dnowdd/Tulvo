@@ -7,6 +7,7 @@ import { PLUGGY_MAX_ITEMS, UUID_PATTERN } from "@/lib/pluggy/config";
 import { getPluggyConnection, pluggyAllowedUser, pluggyFailure, pluggyOff } from "@/lib/pluggy/connection";
 import {
   normalizePluggyConnectionItem,
+  pluggyConsentStatus,
   readPluggyConnectionItem,
   type PluggyConnectionItem,
 } from "@/lib/pluggy/connection-summary";
@@ -29,7 +30,7 @@ export type PluggyConnectionsDto = {
   enabled: boolean;
   configured: boolean;
   checkedAt: string | null;
-  items: (PluggyConnectionItem & { links: PluggyConnectionLinkDto[] })[];
+  items: (PluggyConnectionItem & ReturnType<typeof pluggyConsentStatus> & { links: PluggyConnectionLinkDto[] })[];
 };
 
 type Result = { ok: true; data: PluggyConnectionsDto } | { ok: false; error: string };
@@ -52,6 +53,8 @@ function diagnosticsSettingsFields(userId: string) {
         itemId: true,
         last4: true,
         lastSyncedAt: true,
+        lastAttemptAt: true,
+        lastResult: true,
         bankAccount: { select: { id: true, bank: true, name: true } },
         creditCard: { select: { id: true, name: true } },
       },
@@ -109,7 +112,7 @@ function connectionLinkDto(link: DiagnosticsSettings["links"][number]): PluggyCo
 function connectionsDto(enabled: boolean, settings: DiagnosticsSettings | null): PluggyConnectionsDto {
   const itemIds = configuredItemIds(settings);
   const cached = readSnapshot(settings?.connectionsSnapshot);
-  const now = Date.now();
+  const now = new Date();
   return {
     enabled,
     configured: itemIds.length > 0,
@@ -122,8 +125,9 @@ function connectionsDto(enabled: boolean, settings: DiagnosticsSettings | null):
           id,
           fallbackInstitution: localInstitution(links),
         });
-      const status = item.consentExpiresAt && Date.parse(item.consentExpiresAt) <= now ? "reconnect" : item.status;
-      return { ...item, status, links: links.flatMap(connectionLinkDto) };
+      const consent = pluggyConsentStatus(item.consentExpiresAt, now);
+      const status = consent.consentState === "expired" ? "reconnect" : item.status;
+      return { ...item, ...consent, status, links: links.flatMap(connectionLinkDto) };
     }),
   };
 }
@@ -195,10 +199,16 @@ export async function refreshPluggyConnections(): Promise<Result> {
     }
     const previous = readSnapshot(settings.connectionsSnapshot).items;
     const items: PluggyConnectionItem[] = [];
+    const renewedItems = new Set<string>();
     for (let index = 0; index < itemIds.length; index += DIAGNOSTIC_CONCURRENCY) {
       const batch = await Promise.all(
         itemIds.slice(index, index + DIAGNOSTIC_CONCURRENCY).map(async (id) => {
           const report = await fetchPluggyConnectionReports(connection.apiKey, id);
+          if (
+            report.accounts.status === "fulfilled" &&
+            normalizePluggyConnectionItem({ id, item: report.item }).status === "ready"
+          )
+            renewedItems.add(id);
           return normalizePluggyConnectionItem({
             ...report,
             fallbackInstitution: localInstitution(itemLinks(settings, id)) ?? previous.get(id)?.institution,
@@ -207,11 +217,36 @@ export async function refreshPluggyConnections(): Promise<Result> {
       );
       items.push(...batch);
     }
-    const saved = await prisma.pluggySettings.updateMany({
-      where: { ...scope, connectionsCheckedAt: attemptAt },
-      data: { connectionsSnapshot: { items, checkedAt: new Date().toISOString() } },
+    const saved = await prisma.$transaction(async (tx) => {
+      const saved = await tx.pluggySettings.updateMany({
+        where: { ...scope, connectionsCheckedAt: attemptAt },
+        data: { connectionsSnapshot: { items, checkedAt: new Date().toISOString() } },
+      });
+      if (!saved.count) return false;
+      for (const { id, itemId, lastAttemptAt, lastResult } of settings.links) {
+        if (
+          !renewedItems.has(itemId.toLowerCase()) ||
+          !lastResult ||
+          typeof lastResult !== "object" ||
+          Array.isArray(lastResult) ||
+          lastResult.issue !== "reconnect"
+        )
+          continue;
+        await tx.pluggyLink.updateMany({
+          where: {
+            id,
+            userId: user.id,
+            itemId,
+            lastAttemptAt,
+            lastResult: { path: ["issue"], equals: "reconnect" },
+            syncRuns: { none: { status: "running", startedAt: lastAttemptAt ?? undefined } },
+          },
+          data: { lastError: null, lastAttemptAt: null, lastResult: { ...lastResult, issue: null } },
+        });
+      }
+      return true;
     });
-    if (!saved.count) return { ok: false, error: t("changed") };
+    if (!saved) return { ok: false, error: t("changed") };
     revalidatePath("/open-finance/connections");
     return { ok: true, data: await readConnections(user.id) };
   } catch (error) {

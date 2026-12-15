@@ -4,8 +4,17 @@ import { readBankBalanceSnapshot } from "./bank-balance";
 export type PluggySyncIssue = "reconnect" | "outdated" | "updating" | "partial" | "unavailable";
 
 export function pluggySyncIssue(
-  item: { status?: string | null; executionStatus?: string | null } | null,
+  item: { status?: string | null; executionStatus?: string | null; consentExpiresAt?: string | null } | null,
+  now = new Date(),
 ): PluggySyncIssue | null {
+  if (item?.consentExpiresAt && Date.parse(item.consentExpiresAt) <= now.getTime()) return "reconnect";
+  switch (item?.executionStatus) {
+    case "USER_AUTHORIZATION_EXPIRED":
+    case "USER_AUTHORIZATION_REVOKED":
+    case "USER_AUTHORIZATION_NOT_GRANTED":
+    case "USER_AUTHORIZATION_PENDING":
+      return "reconnect";
+  }
   switch (item?.status) {
     case "LOGIN_ERROR":
     case "WAITING_USER_INPUT":

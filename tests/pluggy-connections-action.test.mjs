@@ -7,11 +7,17 @@ const stubs = {
   "next/cache": "export const revalidatePath = () => undefined;",
   "next-intl/server": "export const getTranslations = async () => key => key;",
   "@/lib/prisma": `
-    export const prisma = { pluggySettings: {
-      findUnique: input => globalThis.testConnectionsScope.find(input),
-      findFirst: input => globalThis.testConnectionsScope.find(input),
-      updateMany: input => globalThis.testConnectionsScope.update(input),
-    } };
+    export const prisma = {
+      pluggySettings: {
+        findUnique: input => globalThis.testConnectionsScope.find(input),
+        findFirst: input => globalThis.testConnectionsScope.find(input),
+        updateMany: input => globalThis.testConnectionsScope.update(input),
+      },
+      pluggyLink: {
+        updateMany: input => globalThis.testConnectionsScope.updateLink(input),
+      },
+      $transaction: async body => body(prisma),
+    };
   `,
   "@/lib/pluggy/connection": `
     export const pluggyAllowedUser = async () => ({ id: "owner" });
@@ -62,16 +68,24 @@ const fixtureSettings = {
   ],
 };
 
-function fixture({ busy = false, changed = false } = {}) {
+function fixture({ busy = false, changed = false, priorFailure = false, stillExpired = false } = {}) {
   const settings = structuredClone(fixtureSettings);
   const writes = [];
   const requests = [];
+  const link = settings.links[0];
+  link.lastAttemptAt = new Date(fetchedAt);
+  link.lastResult = priorFailure ? { issue: "reconnect", windowAnchorAt: fetchedAt, added: 1, review: 1 } : null;
+  const linkWrites = [];
   let attempt;
   globalThis.testConnectionsScope = {
     find({ where, select }) {
       assert.equal(where.userId, "owner");
       if (select.links) assert.equal(select.links.where.userId, "owner");
       return settings;
+    },
+    updateLink(input) {
+      linkWrites.push(input);
+      return { count: 1 };
     },
     update({ where, data }) {
       assert.equal(where.userId, "owner");
@@ -99,13 +113,19 @@ function fixture({ busy = false, changed = false } = {}) {
       const fulfilled = (value) => ({ status: "fulfilled", value });
       return {
         id,
-        item: fulfilled({ id, connector: { name: "MeuPluggy" }, status: "UPDATED", resourcesCollectedAt: fetchedAt }),
+        item: fulfilled({
+          id,
+          connector: { name: "MeuPluggy" },
+          status: "UPDATED",
+          executionStatus: stillExpired ? "USER_AUTHORIZATION_EXPIRED" : "SUCCESS",
+          resourcesCollectedAt: fetchedAt,
+        }),
         accounts: fulfilled([{ id: "remote-sensitive-id", itemId, type: "BANK" }]),
         resources: fulfilled([{ resourceId: "remote-sensitive-resource", type: "ACCOUNT", status: "AVAILABLE" }]),
       };
     },
   };
-  return { settings, writes, requests };
+  return { settings, writes, requests, linkWrites };
 }
 
 test("cached diagnostics load without remote requests and expose only the owner's active local links", async () => {
@@ -138,4 +158,30 @@ test("an explicit diagnosis saves product counts without remote account, resourc
   assert.ok(!stored.includes("remote-sensitive-"));
   assert.ok(!stored.includes("fixture-ciphertext"));
   assert.ok(!stored.includes("fixture-api-key"));
+});
+
+test("verified authorization releases the backoff while retaining reconciliation state", async () => {
+  const expired = fixture({ priorFailure: true, stillExpired: true });
+  assert.equal((await refreshPluggyConnections()).data.items[0].status, "reconnect");
+  assert.deepEqual(expired.linkWrites, []);
+
+  const renewed = fixture({ priorFailure: true });
+  assert.equal((await refreshPluggyConnections()).data.items[0].status, "ready");
+  assert.deepEqual(renewed.linkWrites, [
+    {
+      where: {
+        id: "fixture-link",
+        userId: "owner",
+        itemId,
+        lastAttemptAt: new Date(fetchedAt),
+        lastResult: { path: ["issue"], equals: "reconnect" },
+        syncRuns: { none: { status: "running", startedAt: new Date(fetchedAt) } },
+      },
+      data: {
+        lastError: null,
+        lastAttemptAt: null,
+        lastResult: { issue: null, windowAnchorAt: fetchedAt, added: 1, review: 1 },
+      },
+    },
+  ]);
 });

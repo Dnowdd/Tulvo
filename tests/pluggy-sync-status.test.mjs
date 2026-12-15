@@ -23,6 +23,15 @@ test("distinguishes provider status from a successful Tulvo fetch", () => {
   assert.equal(pluggySyncIssue({ status: "UPDATED", executionStatus: "SUCCESS" }), null);
 });
 
+test("explicit consent problems block fetching even when the generic provider status says updated", () => {
+  assert.equal(pluggySyncIssue({ status: "UPDATED", executionStatus: "USER_AUTHORIZATION_EXPIRED" }), "reconnect");
+  assert.equal(pluggySyncIssue({ status: "UPDATED", executionStatus: "USER_AUTHORIZATION_REVOKED" }), "reconnect");
+  const expiry = "2026-12-14T03:00:00Z";
+  const item = { status: "UPDATED", consentExpiresAt: expiry };
+  assert.equal(pluggySyncIssue(item, new Date("2026-12-14T02:59:59Z")), null);
+  assert.equal(pluggySyncIssue(item, new Date(expiry)), "reconnect");
+});
+
 test("retains old fetch summaries without inventing duplicate counts", () => {
   assert.deepEqual(readPluggySyncStatus({ added: 3, review: 1 }), {
     summary: { added: 3, review: 1 },
