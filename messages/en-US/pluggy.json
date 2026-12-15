@@ -82,10 +82,50 @@
     },
     "from": "Starting on",
     "automatic": "Sync automatically",
-    "automaticAfterReview": "Automatic sync starts after the first review.",
+    "automaticAfterReview": "The first fetch sends new transactions for review.",
     "automaticHelp": "Tulvo checks for new transactions while the app is open.",
-    "automaticCardImport": "Import confirmed purchases automatically",
-    "automaticCardImportHelp": "After the first review, Tulvo can add purchases paid in full dated after the review day. Installments and possible duplicates stay in review.",
+    "syncControls": {
+      "modeLabel": "What happens on each fetch",
+      "mode": {
+        "consult": "View data only",
+        "review": "Review before importing",
+        "automatic": "Import safe matches"
+      },
+      "modeHelp": {
+        "consult": "Update the balance, limits, and connection details without importing transactions.",
+        "review": "Fetch transactions and queue new entries for your approval.",
+        "automatic": "Import safe matches after the first review. Queue uncertain entries for approval."
+      },
+      "scheduled": "Automatic fetch on",
+      "paused": "Automatic fetch paused",
+      "scheduledLabel": "Fetch automatically",
+      "scheduledHelp": "Fetch data while Tulvo is open. Turn this off to pause scheduled fetches. You can still fetch manually.",
+      "consultNow": "Fetch account data",
+      "consulted": "Connection data fetched."
+    },
+    "historyPreview": {
+      "open": "Preview an earlier period",
+      "title": "Preview Meu Pluggy transactions",
+      "description": "Check transactions from {name} before sending them for review.",
+      "start": "Start date",
+      "end": "End date",
+      "range": "{from} through {to}",
+      "preview": "Show preview",
+      "loading": "Fetching preview…",
+      "found": "{count, plural, =0 {No transactions found} one {# transaction found} other {# transactions found}}",
+      "sample": "{count, plural, one {Showing the most recent transaction.} other {Showing the # most recent transactions.}}",
+      "transactions": "Transactions in the preview",
+      "partial": "The bank returned only part of the data. Choose a shorter period before sending transactions for review.",
+      "blocked": {
+        "consult": "To send transactions for review, change this link’s mode under Manage.",
+        "initial": "Complete the first fetch and approve any pending transactions before reviewing an earlier period."
+      },
+      "confirmHelp": "New entries go to the review queue. Tulvo checks for transactions you’ve already recorded.",
+      "editPeriod": "Change period",
+      "stage": "Send for review",
+      "staging": "Preparing review…",
+      "staged": "{count, plural, =0 {No new transactions to review.} one {# transaction in the review queue.} other {# transactions in the review queue.}}"
+    },
     "closeSettings": "Done",
     "linkAndImport": "Link and fetch",
     "linkAndReview": "Link and review",

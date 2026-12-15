@@ -26,7 +26,8 @@
   "trigger": {
     "manual": "Manual",
     "automatic": "Automática",
-    "initial": "Primeira importação"
+    "initial": "Primeira importação",
+    "consultation": "Consulta de dados bancários"
   },
   "status": {
     "running": "Em andamento",

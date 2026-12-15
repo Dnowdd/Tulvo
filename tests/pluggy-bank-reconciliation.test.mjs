@@ -84,7 +84,14 @@ function pix(id, amount, name) {
   };
 }
 
-function sync(tx, transactions, previousReview = null, stageOnly = false, holdFetchedForReview = false) {
+function sync(
+  tx,
+  transactions,
+  previousReview = null,
+  stageOnly = false,
+  holdFetchedForReview = false,
+  holdPreviousForReview = false,
+) {
   return syncBankLedger(tx, {
     accountId: "bank",
     user: { id: "user", name: "Ana da Silva" },
@@ -94,6 +101,7 @@ function sync(tx, transactions, previousReview = null, stageOnly = false, holdFe
     merchants: [],
     stageOnly,
     holdFetchedForReview,
+    holdPreviousForReview,
   });
 }
 
@@ -149,6 +157,24 @@ test("targeted coverage preserves other pending rows and keeps its own rows for 
   assert.equal(reviewed.added, 0);
   assert.equal(reviewed.alreadyPresent, 1);
   assert.deepEqual(reviewed.rows, []);
+});
+
+test("review mode keeps both prior and newly fetched rows manual after switching to automatic", async () => {
+  const fixture = bankFixture();
+  const older = { ...pix("older", -40, "Café da Vila"), date: "2026-12-07" };
+  const previous = await sync(fixture.tx, [older], null, true);
+  const current = pix("new", -22, "Farmácia Vila Nova");
+  const staged = await sync(fixture.tx, [current], { kind: "bank", rows: previous.rows }, true, true, true);
+  const automatic = await sync(fixture.tx, [current], { kind: "bank", rows: staged.rows });
+  assert.deepEqual(
+    automatic.rows.map(({ externalId, manualReview }) => [externalId, manualReview]),
+    [
+      ["older", true],
+      ["new", true],
+    ],
+  );
+  assert.equal(automatic.added, 0);
+  assert.equal(fixture.balanceChanges(), 0);
 });
 
 test("stages the whole first batch without writing balances, entries or identities", async () => {

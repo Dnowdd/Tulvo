@@ -70,6 +70,7 @@ test("distinguishes successful, partial, blocked and interrupted synchronization
   assert.equal(successfulRunStatus(true, "partial"), "blocked");
   assert.equal(historyTrigger("initial"), "initial");
   assert.equal(historyTrigger("automatic"), "automatic");
+  assert.equal(historyTrigger("consultation"), "consultation");
   assert.equal(historyTrigger("unknown"), "manual");
   const start = new Date("2026-12-14T13:00:00.000Z");
   assert.equal(historyStatus("running", start, new Date("2026-12-14T13:10:00.000Z")), "running");

@@ -93,6 +93,7 @@ test("only complete success contributes to coverage and a complete empty stateme
   const incomplete = [
     ...["partial", "failed", "blocked", "running"].map((status) => run(range.from, range.to, { status })),
     run(range.from, range.to, { finishedAt: null }),
+    run(range.from, range.to, { trigger: "consultation" }),
     run(range.from, range.to, { finishedAt: new Date("2026-12-13") }),
     run(range.from, range.to, { error: "provider error" }),
     run(range.from, range.to, { issue: "lagging" }),

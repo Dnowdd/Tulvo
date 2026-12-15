@@ -7,6 +7,7 @@ import { isoDay, parseDay } from "@/lib/dates";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { compareBankBalance, providerBankBalance, type PluggyBalanceComparison } from "@/lib/pluggy/bank-balance";
 import { loadPluggyCardSnapshot, readPluggyCardSnapshot } from "@/lib/pluggy/card-details";
+import { pluggyImportModes, resolvePluggyImportMode, type PluggyImportMode } from "@/lib/pluggy/import-mode";
 import { prisma } from "@/lib/prisma";
 import { PLUGGY_MAX_DAYS, UUID_PATTERN } from "@/lib/pluggy/config";
 import {
@@ -19,7 +20,7 @@ import {
   pluggyOff,
 } from "@/lib/pluggy/connection";
 import { pluggyToday } from "@/lib/pluggy/statement";
-import { hasInitialBankReview, readReview } from "@/lib/pluggy/sync-review";
+import { cardInitialReviewedThrough, hasInitialBankReview, readReview } from "@/lib/pluggy/sync-review";
 import { readPluggySyncStatus } from "@/lib/pluggy/sync-status";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -42,6 +43,7 @@ export interface PluggyLinkDto {
   creditCardId: string | null;
   autoSync: boolean;
   autoImportCard: boolean;
+  importMode: PluggyImportMode;
   importFrom: string;
   lastSyncedAt: string | null;
   lastAttemptAt: string | null;
@@ -81,6 +83,7 @@ const createInput = z.object({
 const updateInput = z.union([
   z.strictObject({ id: recordId, autoSync: z.boolean() }),
   z.strictObject({ id: recordId, autoImportCard: z.boolean() }),
+  z.strictObject({ id: recordId, importMode: z.enum(pluggyImportModes) }),
 ]);
 
 function balanceInclude(userId: string, day: string) {
@@ -108,6 +111,7 @@ function linkDto(link: LinkWithBalance, day: string): PluggyLinkDto {
     creditCardId: link.creditCardId,
     autoSync: link.autoSync,
     autoImportCard: link.autoImportCard,
+    importMode: resolvePluggyImportMode(link),
     importFrom: isoDay(link.importFrom),
     lastSyncedAt: link.lastSyncedAt?.toISOString() ?? null,
     lastAttemptAt: link.lastAttemptAt?.toISOString() ?? null,
@@ -116,7 +120,9 @@ function linkDto(link: LinkWithBalance, day: string): PluggyLinkDto {
     lastResult: link.lastSyncedAt && summary?.alreadyPresent !== undefined ? summary : null,
     lastSyncIssue: issue,
     pendingReview: link.bankAccountId ? bankRows.length : readReview(link.pendingReview, "card").length,
-    initialReview: hasInitialBankReview(link.pendingReview),
+    initialReview: link.bankAccountId
+      ? hasInitialBankReview(link.pendingReview)
+      : cardInitialReviewedThrough(link.pendingReview) === null,
     cardSnapshot: link.creditCardId ? readPluggyCardSnapshot(link.cardSnapshot) : null,
     balanceComparison: link.bankAccount
       ? compareBankBalance({
@@ -265,11 +271,7 @@ export async function updatePluggyLink(input: z.input<typeof updateInput>): Prom
   const t = await getTranslations("pluggy.errors");
   const result = updateInput.safeParse(input);
   if (!result.success) return { ok: false, error: t("linkNotFound") };
-  const { id } = result.data;
-  const data =
-    "autoImportCard" in result.data
-      ? { autoImportCard: result.data.autoImportCard }
-      : { autoSync: result.data.autoSync };
+  const { id, ...data } = result.data;
   const day = pluggyToday();
   try {
     const link = await prisma.pluggyLink.update({

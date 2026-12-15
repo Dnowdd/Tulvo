@@ -84,6 +84,7 @@ export async function syncBankLedger(
     merchants: MerchantCandidate[];
     stageOnly?: boolean;
     holdFetchedForReview?: boolean;
+    holdPreviousForReview?: boolean;
   },
 ) {
   const {
@@ -95,10 +96,13 @@ export async function syncBankLedger(
     merchants,
     stageOnly,
     holdFetchedForReview,
+    holdPreviousForReview,
   } = input;
   const previous = readReview(previousReview, "bank");
   const heldIds = new Set(
-    previous.filter(({ manualReview }) => manualReview === true).map(({ externalId }) => externalId),
+    previous
+      .filter(({ manualReview }) => holdPreviousForReview || manualReview === true)
+      .map(({ externalId }) => externalId),
   );
   if (holdFetchedForReview) {
     for (const { externalId } of fetched) heldIds.add(externalId);

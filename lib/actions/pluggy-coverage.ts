@@ -2,6 +2,7 @@
 
 import { parseDay } from "@/lib/dates";
 import { pluggyAllowedUser } from "@/lib/pluggy/connection";
+import { resolvePluggyImportMode } from "@/lib/pluggy/import-mode";
 import {
   normalizePluggyCoverageRange,
   summarizePluggyCoverage,
@@ -26,10 +27,13 @@ export async function getPluggyStatementCoverage(
       id: true,
       name: true,
       bankAccountId: true,
+      autoImportCard: true,
+      importMode: true,
       syncRuns: {
         where: {
           userId: user.id,
           status: "success",
+          trigger: { not: "consultation" },
           finishedAt: { not: null },
           issue: null,
           error: null,
@@ -40,6 +44,7 @@ export async function getPluggyStatementCoverage(
         select: {
           bankAccountId: true,
           status: true,
+          trigger: true,
           startedAt: true,
           finishedAt: true,
           fromDay: true,
@@ -54,13 +59,14 @@ export async function getPluggyStatementCoverage(
   return {
     enabled: true,
     ...selection,
-    links: links.flatMap(({ id, name, bankAccountId, syncRuns }) =>
+    links: links.flatMap(({ id, name, bankAccountId, autoImportCard, importMode, syncRuns }) =>
       bankAccountId
         ? [
             {
               id,
               name,
               bankAccountId,
+              canStageReview: resolvePluggyImportMode({ bankAccountId, autoImportCard, importMode }) !== "consult",
               ...summarizePluggyCoverage(
                 selection.range,
                 syncRuns.filter((run) => run.bankAccountId === bankAccountId),

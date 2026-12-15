@@ -51,10 +51,12 @@ export async function PluggySyncRunInfo({ run, detailed = false }: { run: Pluggy
         </div>
         {detailed && (
           <>
-            <div>
-              <dt className="text-muted">{t("period")}</dt>
-              <dd className="mt-0.5 text-text">{period}</dd>
-            </div>
+            {run.trigger !== "consultation" && (
+              <div>
+                <dt className="text-muted">{t("period")}</dt>
+                <dd className="mt-0.5 text-text">{period}</dd>
+              </div>
+            )}
             {run.finishedAt && (
               <div>
                 <dt className="text-muted">{t("finished")}</dt>
@@ -66,7 +68,7 @@ export async function PluggySyncRunInfo({ run, detailed = false }: { run: Pluggy
           </>
         )}
       </dl>
-      {run.status !== "running" && (
+      {run.status !== "running" && run.trigger !== "consultation" && (
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-2.5 text-xs text-muted">
           <li>{t("count.added", { count: run.added })}</li>
           <li>{t("count.alreadyPresent", { count: run.alreadyPresent })}</li>

@@ -82,10 +82,50 @@
     },
     "from": "A partir de",
     "automatic": "Sincronizar automaticamente",
-    "automaticAfterReview": "A sincronização automática começa após a primeira revisão.",
+    "automaticAfterReview": "A primeira busca envia os lançamentos novos para revisão.",
     "automaticHelp": "O Tulvo busca novos lançamentos enquanto o app está aberto.",
-    "automaticCardImport": "Importar compras confirmadas automaticamente",
-    "automaticCardImportHelp": "Após a primeira revisão, o Tulvo pode adicionar compras à vista com data posterior ao dia da revisão. Parcelas e possíveis duplicatas ficam na fila.",
+    "syncControls": {
+      "modeLabel": "O que fazer a cada busca",
+      "mode": {
+        "consult": "Só consultar",
+        "review": "Revisar antes de importar",
+        "automatic": "Importar casos seguros"
+      },
+      "modeHelp": {
+        "consult": "Atualiza saldo, limites e dados da conexão sem importar lançamentos.",
+        "review": "Busca lançamentos e deixa os novos na fila para você aprovar.",
+        "automatic": "Após a primeira revisão, importa casos seguros. Lançamentos duvidosos ficam na fila."
+      },
+      "scheduled": "Busca automática ativa",
+      "paused": "Busca automática pausada",
+      "scheduledLabel": "Buscar automaticamente",
+      "scheduledHelp": "Busca dados enquanto o Tulvo está aberto. Desative para pausar. A busca manual continua disponível.",
+      "consultNow": "Consultar dados",
+      "consulted": "Dados da conexão consultados."
+    },
+    "historyPreview": {
+      "open": "Prévia de período anterior",
+      "title": "Prévia de lançamentos do Meu Pluggy",
+      "description": "Confira os lançamentos de {name} antes de enviá-los para revisão.",
+      "start": "Data inicial",
+      "end": "Data final",
+      "range": "De {from} a {to}",
+      "preview": "Ver prévia",
+      "loading": "Buscando prévia…",
+      "found": "{count, plural, =0 {Nenhum lançamento encontrado} =1 {# lançamento encontrado} other {# lançamentos encontrados}}",
+      "sample": "{count, plural, =1 {Mostrando o lançamento mais recente.} other {Mostrando os # lançamentos mais recentes.}}",
+      "transactions": "Lançamentos da prévia",
+      "partial": "O banco retornou apenas parte dos dados. Escolha um intervalo menor para enviar os lançamentos para revisão.",
+      "blocked": {
+        "consult": "Para enviar lançamentos para revisão, altere o modo deste vínculo em Gerenciar.",
+        "initial": "Conclua a primeira busca e aprove os lançamentos pendentes antes de revisar um período anterior."
+      },
+      "confirmHelp": "Os lançamentos novos vão para a fila de revisão. O Tulvo confere o que já está registrado.",
+      "editPeriod": "Alterar período",
+      "stage": "Enviar para revisão",
+      "staging": "Preparando revisão…",
+      "staged": "{count, plural, =0 {Nenhum lançamento novo para revisar.} =1 {# lançamento na fila de revisão.} other {# lançamentos na fila de revisão.}}"
+    },
     "closeSettings": "Concluir",
     "linkAndImport": "Vincular e buscar",
     "linkAndReview": "Vincular e revisar",

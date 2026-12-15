@@ -6,5 +6,10 @@
   "tooManyRows": "Há muitos lançamentos aguardando revisão. Revise o lote atual antes de sincronizar novamente.",
   "nothingToReview": "Não há lançamentos aguardando revisão.",
   "reviewChanged": "Esses lançamentos mudaram. Abra a revisão novamente e tente de novo.",
-  "invalidDecision": "Escolha uma ação válida para cada compra selecionada."
+  "invalidDecision": "Escolha uma ação válida para cada compra selecionada.",
+  "consultOnly": "Mude esta conexão para Revisão ou Automático para enviar lançamentos para revisão.",
+  "modeChanged": "O modo de importação mudou durante a sincronização. Tente novamente.",
+  "initialHistoryRequired": "Conclua a primeira revisão desta conexão antes de escolher um período anterior.",
+  "historyPartial": "O banco ainda não forneceu o extrato completo. Aguarde a atualização do banco e abra a prévia novamente.",
+  "historyChanged": "Os lançamentos deste período mudaram. Abra a prévia novamente antes de enviá-los para revisão."
 }

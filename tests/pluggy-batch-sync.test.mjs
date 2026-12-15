@@ -28,7 +28,14 @@ const stubs = {
   `,
 };
 const { outputFiles } = await build({
-  entryPoints: [fileURLToPath(new URL("../lib/actions/pluggy-sync.ts", import.meta.url))],
+  stdin: {
+    contents: `
+      export { syncPluggyConnectionBatch, syncPluggyLink, stagePluggyCoverageRange, stagePluggyHistoryPreview } from "@/lib/actions/pluggy-sync";
+      export { pluggyHistoryDigest, pluggyHistoryRows } from "@/lib/pluggy/history-preview";
+      export { pluggyToday } from "@/lib/pluggy/statement";
+    `,
+    resolveDir: fileURLToPath(new URL("..", import.meta.url)),
+  },
   bundle: true,
   write: false,
   format: "esm",
@@ -45,16 +52,22 @@ const { outputFiles } = await build({
     },
   ],
 });
-const { syncPluggyConnectionBatch } = await import(
-  `data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`
-);
+const {
+  pluggyHistoryDigest,
+  pluggyHistoryRows,
+  pluggyToday,
+  stagePluggyCoverageRange,
+  stagePluggyHistoryPreview,
+  syncPluggyConnectionBatch,
+  syncPluggyLink,
+} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
 const itemId = "11000000-0000-4000-8000-000000000001";
 const otherItemId = "11000000-0000-4000-8000-000000000002";
 const foreignItemId = "11000000-0000-4000-8000-000000000003";
 const userId = "owner";
 
-function fixture({ providerStatus = "UPDATED" } = {}) {
+function fixture({ providerStatus = "UPDATED", beforeTransactions, providerRows = [] } = {}) {
   const configured = [itemId, otherItemId];
   const links = Array.from(["main", "secondary", "review", "other", "foreign"], (id) => ({
     id,
@@ -65,12 +78,14 @@ function fixture({ providerStatus = "UPDATED" } = {}) {
     importFrom: new Date("2025-01-01T00:00:00.000Z"),
     name: id,
     lastAttemptAt: null,
+    importMode: null,
   }));
   const pending = [{ date: "2025-01-01", amountCents: 1, description: "Review", detail: null, externalId: "review" }];
   links[2].pendingReview = { kind: "bank", initial: true, rows: pending };
   const runs = [];
   const requests = [];
   const applied = [];
+  const stageFlags = [];
   const claims = [];
   const revalidations = [];
   const failed = new Set(["provider-secondary"]);
@@ -106,11 +121,17 @@ function fixture({ providerStatus = "UPDATED" } = {}) {
         }));
       },
       findFirst({ where }) {
-        return select(where).find(({ id, lastAttemptAt }) => id === where.id && lastAttemptAt === where.lastAttemptAt);
+        const link = where.itemId
+          ? select(where).find(({ id, lastAttemptAt }) => id === where.id && lastAttemptAt === where.lastAttemptAt)
+          : links.find(({ id, userId }) => id === where.id && userId === where.userId);
+        return link ? structuredClone(link) : null;
       },
       updateMany({ where, data }) {
         if (!where.AND) {
-          const link = this.findFirst({ where });
+          const link = select(where).find(
+            ({ id, lastAttemptAt, importMode }) =>
+              id === where.id && lastAttemptAt === where.lastAttemptAt && importMode === where.importMode,
+          );
           if (link) Object.assign(link, data);
           return { count: link ? 1 : 0 };
         }
@@ -132,7 +153,7 @@ function fixture({ providerStatus = "UPDATED" } = {}) {
       update({ where, data }) {
         const link = links.find(({ id }) => id === where.id);
         assert.equal(where.lastAttemptAt, link.lastAttemptAt);
-        Object.assign(link, data);
+        Object.assign(link, Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)));
       },
     },
     pluggySyncRun: {
@@ -153,6 +174,7 @@ function fixture({ providerStatus = "UPDATED" } = {}) {
         this.update(args);
       },
     },
+    pluggyCardTransaction: { findMany: async () => [] },
     $transaction: (fn) => fn(prisma),
   };
   globalThis.batchFixture = {
@@ -176,23 +198,27 @@ function fixture({ providerStatus = "UPDATED" } = {}) {
         id: link.providerAccountId,
         itemId: link.itemId,
         currencyCode: "BRL",
-        type: "BANK",
+        balance: 150,
+        ...(link.creditCardId ? { type: "CREDIT", subtype: "CREDIT_CARD" } : { type: "BANK" }),
       }));
     },
     async transactions(key, id) {
       assert.equal(key, "test-only");
       requests.push(id);
       if (failed.has(id)) throw new Error("simulated provider timeout");
-      return [];
+      beforeTransactions?.(links);
+      return providerRows;
     },
-    apply({ user, accountId }) {
+    apply({ user, accountId, rows, stageOnly, holdFetchedForReview, holdPreviousForReview }) {
       assert.equal(user.id, userId);
       applied.push(accountId);
+      stageFlags.push({ stageOnly, holdFetchedForReview, holdPreviousForReview });
+      if (stageOnly) return { blocked: false, rows, entries: [], added: 0, alreadyPresent: 0 };
       return { blocked: false, rows: [], entries: [], added: 1, alreadyPresent: 1 };
     },
     revalidate: (...params) => revalidations.push(params),
   };
-  return { links, runs, requests, claims, applied, failed, revalidations };
+  return { links, runs, requests, claims, applied, failed, revalidations, stageFlags };
 }
 
 test("a connection batch shares authorization and reads once, retaining separate failures and initial reviews", async () => {
@@ -268,4 +294,107 @@ test("a partial collection is independently retryable and a recently completed l
     ],
   );
   assert.deepEqual(result.data.retryLinkIds, ["main"]);
+});
+
+test("consulting updates the provider snapshot without fetching transactions or altering pending review or cursor", async () => {
+  const { links, requests, applied, runs } = fixture();
+  const link = links[2];
+  link.importMode = "consult";
+  link.lastSyncedAt = new Date("2025-07-01T00:00:00.000Z");
+  const pending = structuredClone(link.pendingReview);
+  assert.deepEqual(await syncPluggyLink(link.id), { ok: true, data: { added: 0, alreadyPresent: 0, review: 0 } });
+  assert.deepEqual(requests, ["auth", "item", "sources"]);
+  assert.deepEqual(applied, []);
+  assert.equal(runs[0].trigger, "consultation");
+  assert.equal(link.lastSyncedAt.toISOString(), "2025-07-01T00:00:00.000Z");
+  assert.equal(link.lastResult.windowAnchorAt, "2025-07-01T00:00:00.000Z");
+  assert.equal(link.lastResult.bankBalance.availableCents, 15_000);
+  assert.deepEqual(link.pendingReview, pending);
+});
+
+test("an empty complete initial sync clears each review gate while older card purchases still stage for review", async () => {
+  const initial = fixture();
+  initial.links[2].pendingReview.rows = [];
+  assert.ok((await syncPluggyLink("review")).ok);
+  assert.deepEqual(initial.links[2].pendingReview, { kind: "bank", rows: [] });
+
+  const card = initial.links[0];
+  card.bankAccountId = null;
+  card.creditCardId = "local-card";
+  assert.ok((await syncPluggyLink("main")).ok);
+  assert.deepEqual(card.pendingReview, { kind: "card", initialReviewed: pluggyToday(), rows: [] });
+
+  const today = pluggyToday();
+  const rows = [{ id: "posted-purchase", date: today, description: "Coffee shop", amount: 20, type: "DEBIT" }];
+  const older = fixture({ providerRows: rows });
+  const cardHistory = older.links[0];
+  cardHistory.bankAccountId = null;
+  cardHistory.creditCardId = "local-card";
+  cardHistory.importMode = "automatic";
+  cardHistory.lastSyncedAt = new Date("2026-01-01T00:00:00.000Z");
+  cardHistory.pendingReview = { kind: "card", initialReviewed: "2026-01-01", rows: [] };
+  const range = { firstDay: today, lastDay: today };
+  const digest = pluggyHistoryDigest(cardHistory, range, pluggyHistoryRows(cardHistory, rows, range));
+  const staged = await stagePluggyHistoryPreview({ id: "main", fromDay: today, toDay: today, digest });
+  assert.deepEqual(staged, { ok: true, data: { added: 0, review: 1, alreadyPresent: 0, coverageConfirmed: true } });
+  assert.equal(cardHistory.pendingReview.rows[0].sourcePluggyId, "posted-purchase");
+  assert.equal(cardHistory.lastResult.windowAnchorAt, "2026-01-01T00:00:00.000Z");
+});
+
+test("review mode holds fetched bank entries and a concurrent change to consult aborts ledger processing", async () => {
+  const review = fixture();
+  review.links[0].importMode = "review";
+  assert.equal((await syncPluggyLink("main")).data.added, 0);
+  assert.deepEqual(review.stageFlags, [{ stageOnly: true, holdFetchedForReview: true, holdPreviousForReview: true }]);
+  const changed = fixture({
+    beforeTransactions: (links) => {
+      links[0].importMode = "consult";
+    },
+  });
+  assert.deepEqual(await syncPluggyLink("main"), { ok: false, error: "modeChanged" });
+  assert.deepEqual(changed.applied, []);
+  assert.equal(changed.links[0].lastError, undefined);
+});
+
+test("historical review validates the current preview, rejects consult and initial links, and retains the routine cursor", async () => {
+  const today = pluggyToday();
+  const range = { firstDay: today, lastDay: today };
+  const input = { id: "main", fromDay: today, toDay: today };
+  const rows = [
+    { externalId: "earlier", id: "earlier", date: today, description: "Historical", detail: null, amountCents: 100 },
+  ];
+  const rejected = fixture({ providerRows: rows });
+  rejected.links[0].importMode = "consult";
+  assert.deepEqual(await stagePluggyCoverageRange(input), { ok: false, error: "consultOnly" });
+  assert.deepEqual(await stagePluggyCoverageRange({ ...input, id: "review" }), {
+    ok: false,
+    error: "initialHistoryRequired",
+  });
+  assert.deepEqual(rejected.requests, []);
+  rejected.links[0].importMode = "review";
+  assert.deepEqual(await stagePluggyHistoryPreview({ ...input, digest: "a".repeat(43) }), {
+    ok: false,
+    error: "historyChanged",
+  });
+  assert.deepEqual(rejected.applied, []);
+
+  const accepted = fixture({ providerRows: rows });
+  const link = accepted.links[0];
+  const anchor = "2025-07-01T00:00:00.000Z";
+  link.lastSyncedAt = new Date(anchor);
+  const digest = pluggyHistoryDigest(link, range, pluggyHistoryRows(link, rows, range));
+  assert.deepEqual(await stagePluggyHistoryPreview({ ...input, digest }), {
+    ok: true,
+    data: { added: 0, review: 1, alreadyPresent: 0, coverageConfirmed: true },
+  });
+  assert.deepEqual(accepted.stageFlags, [
+    { stageOnly: true, holdFetchedForReview: true, holdPreviousForReview: false },
+  ]);
+  assert.equal(link.lastSyncedAt.toISOString(), anchor);
+  assert.equal(link.lastResult.windowAnchorAt, anchor);
+
+  const partial = fixture({ providerStatus: "OUTDATED", providerRows: rows });
+  assert.deepEqual(await stagePluggyHistoryPreview({ ...input, digest }), { ok: false, error: "historyPartial" });
+  assert.deepEqual(partial.applied, []);
+  assert.ok(!partial.requests.includes("provider-main"));
 });

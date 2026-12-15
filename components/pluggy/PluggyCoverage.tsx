@@ -155,6 +155,17 @@ function CoverageAccount({ account }: { account: ConnectedAccount }) {
           ))}
         </div>
       )}
+      {!account.canStageReview && (
+        <p className="text-sm text-muted">
+          {t("consultMode")}{" "}
+          <Link
+            href={`/contas#conta-${account.bankAccountId}`}
+            className="font-semibold text-accent-soft-text underline"
+          >
+            {t("goToAccounts")}
+          </Link>
+        </p>
+      )}
       {result && (
         <div
           ref={feedback}
@@ -201,16 +212,18 @@ function CoverageAccount({ account }: { account: ConnectedAccount }) {
               </div>
               {!period.covered && (
                 <div className="flex w-full flex-wrap gap-1.5 sm:w-auto">
-                  <button
-                    type="button"
-                    className={`${btn} !h-9 !px-3 !text-xs`}
-                    aria-describedby={rangeId}
-                    disabled={fetching !== null || refreshing}
-                    onClick={() => void recheck(period)}
-                  >
-                    <Icon name="refresh" size={13} />
-                    {t(fetching === period.from ? "checking" : "check")}
-                  </button>
+                  {account.canStageReview && (
+                    <button
+                      type="button"
+                      className={`${btn} !h-9 !px-3 !text-xs`}
+                      aria-describedby={rangeId}
+                      disabled={fetching !== null || refreshing}
+                      onClick={() => void recheck(period)}
+                    >
+                      <Icon name="refresh" size={13} />
+                      {t(fetching === period.from ? "checking" : "check")}
+                    </button>
+                  )}
                   <Link
                     className={`${btn} !h-9 !px-3 !text-xs`}
                     href={{

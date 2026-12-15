@@ -26,7 +26,8 @@
   "trigger": {
     "manual": "Manual",
     "automatic": "Automatic",
-    "initial": "First import"
+    "initial": "First import",
+    "consultation": "Bank data check"
   },
   "status": {
     "running": "In progress",

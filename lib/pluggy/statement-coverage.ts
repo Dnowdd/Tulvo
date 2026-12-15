@@ -11,6 +11,7 @@ export type PluggyCoverageLink = {
   id: string;
   bankAccountId: string;
   name: string;
+  canStageReview: boolean;
   coveredDays: number;
   totalDays: number;
   windows: PluggyCoverageRange[];
@@ -26,6 +27,7 @@ export type PluggyStatementCoverage = {
 };
 
 type CoverageRun = {
+  trigger?: string;
   status: string;
   startedAt: Date;
   finishedAt: Date | null;
@@ -70,6 +72,7 @@ export function summarizePluggyCoverage(range: PluggyCoverageRange, runs: Covera
   const intervals = runs
     .flatMap((run) => {
       if (
+        run.trigger === "consultation" ||
         run.status !== "success" ||
         run.issue !== null ||
         run.error !== null ||

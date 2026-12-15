@@ -1,7 +1,7 @@
 import { MAX_STATEMENT_ROWS } from "@/lib/statement-import-types";
 import type { PluggySyncIssue } from "./sync-status";
 
-export type PluggySyncTrigger = "manual" | "automatic" | "initial";
+export type PluggySyncTrigger = "manual" | "automatic" | "initial" | "consultation";
 export type PluggySyncRunStatus = "running" | "success" | "partial" | "failed" | "blocked";
 
 export type PluggySyncHistoryEntry = {
@@ -44,7 +44,7 @@ export type PluggySyncRunDetailDto = PluggySyncRunDto & {
 const ABANDONED_AFTER_MS = 20 * 60 * 1000;
 
 export function historyTrigger(value: string): PluggySyncTrigger {
-  return value === "automatic" || value === "initial" ? value : "manual";
+  return value === "automatic" || value === "initial" || value === "consultation" ? value : "manual";
 }
 
 export function historyStatus(value: string, start: Date, now = new Date()): PluggySyncRunStatus {

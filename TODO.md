@@ -75,7 +75,7 @@ Lista viva do relançamento. Cada item vira um commit quando fica pronto.
 - [x] **Central de conexões.** Reunir contas, cartões, horários, problemas e ações por banco. Distinguir produtos compartilhados, produtos ausentes e consultas que falharam. [Cobertura dos conectores](https://docs.pluggy.ai/en/docs/connections/connectors-coverage)
 - [x] **Consentimento e reconexão.** Mostrar vencimento quando informado, avisar antes de expirar e retomar a busca depois da reautorização preservando os vínculos. [Consentimentos no Pluggy](https://v2.docs.pluggy.ai/en/docs/connections/consents)
 - [x] **Sincronização em lote.** Buscar todas as conexões com progresso individual e repetir apenas as que falharam. Manter a busca automática local com o app aberto.
-- [ ] **Controles por conta e cartão.** Oferecer modos de consulta, revisão e importação automática dos casos seguros, com pausa e prévia de períodos anteriores.
+- [x] **Controles por conta e cartão.** Oferecer modos de consulta, revisão e importação automática dos casos seguros, com pausa e prévia de períodos anteriores.
 - [ ] **Regras pessoais.** Salvar correções de estabelecimento, categoria e descrição, com prévia dos lançamentos que seriam afetados.
 - [ ] **Avisos agrupados.** Reunir reconexões, diferenças de saldo, faturas perto do vencimento e pendências antigas.
 

@@ -6,5 +6,10 @@
   "tooManyRows": "There are too many transactions waiting for review. Review the current batch before syncing again.",
   "nothingToReview": "There are no transactions waiting for review.",
   "reviewChanged": "These transactions have changed. Reopen the review and try again.",
-  "invalidDecision": "Choose a valid action for each selected purchase."
+  "invalidDecision": "Choose a valid action for each selected purchase.",
+  "consultOnly": "Switch this connection to Review or Automatic to send transactions to review.",
+  "modeChanged": "The import mode changed during this sync. Try again.",
+  "initialHistoryRequired": "Complete this connection's first review before choosing an earlier period.",
+  "historyPartial": "The bank has not provided a complete statement. Wait for the bank to finish updating, then preview the period again.",
+  "historyChanged": "The transactions in this period changed. Preview them again before sending them to review."
 }
