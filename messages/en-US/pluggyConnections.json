@@ -23,6 +23,31 @@
   "unknownDate": "Date unavailable",
   "providerUpdated": "Bank data as of",
   "consentExpires": "Authorization expires",
+  "batch": {
+    "fetchAll": "Fetch all connections",
+    "runningButton": "Fetching data…",
+    "running": "Fetch in progress",
+    "finished": "Fetch complete",
+    "finishedWithIssues": "Fetch complete with warnings",
+    "progress": "{completed} of {total} {total, plural, one {connection processed} other {connections processed}}",
+    "progressLabel": "Connection fetch progress",
+    "connectionsWithIssues": "{count, plural, one {# connection needs attention} other {# connections need attention}}",
+    "retryFailed": "Retry failed fetches only",
+    "retryAvailable": "Retry available at {time}.",
+    "failedRequest": "Couldn’t finish fetching this connection. Try again.",
+    "connection": {
+      "queued": "Queued for fetch",
+      "syncing": "Fetching this connection…",
+      "complete": "Fetch complete",
+      "failed": "Connection fetch failed",
+      "needsAttention": "Fetch warnings",
+      "needsReview": "Awaiting review"
+    },
+    "partial": "{count, plural, =0 {Partial fetch} one {Partial fetch, # transaction added} other {Partial fetch, # transactions added}}",
+    "added": "{count, plural, =0 {No transactions added} one {# transaction added} other {# transactions added}}",
+    "review": "{count, plural, one {# to review} other {# to review}}",
+    "alreadyPresent": "{count, plural, one {# already present} other {# already present}}"
+  },
   "renewal": {
     "expired": "Authorization expired",
     "expiring": "{days, plural, =0 {Authorization expires today} one {Authorization expires tomorrow} other {Authorization expires in # days}}",

@@ -4,6 +4,13 @@ import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
+import {
+  PluggyBatchConnectionStatus,
+  PluggyBatchLinkStatus,
+  PluggyBatchSummary,
+  usePluggyBatchSync,
+  type ConnectionSyncProgress,
+} from "@/components/pluggy/PluggyBatchSync";
 import type { ConnectionsOrigin } from "@/components/pluggy/PluggyConnectionLinks";
 import { PluggyRenewalDialog } from "@/components/pluggy/PluggyRenewalDialog";
 import { BankBadge } from "@/components/ui/BankBadge";
@@ -126,49 +133,54 @@ function Products({ item }: { item: ConnectionItem }) {
   );
 }
 
-function LinkedDestinations({ item }: { item: ConnectionItem }) {
+function LinkedDestinations({ item, progress }: { item: ConnectionItem; progress?: ConnectionSyncProgress }) {
   const t = useTranslations("pluggyConnections");
+  const outcomes = new Map(progress?.links.map((outcome) => [outcome.id, outcome]));
   return (
     <section className="min-w-0">
       <h3 className="text-sm font-semibold">{t("linkedTitle")}</h3>
       {item.links.length ? (
         <ul className="mt-2 divide-y divide-border rounded-field border border-border px-3">
-          {item.links.map((destination) => (
-            <li key={destination.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
-              <div className="min-w-0">
-                <p className="text-sm font-medium wrap-anywhere">
-                  {destination.name}
-                  {destination.last4 && (
-                    <span className="ml-1.5 text-xs whitespace-nowrap text-muted">•••• {destination.last4}</span>
-                  )}
-                </p>
-                <p className="text-xs text-muted">{t(`product.${destination.kind}`)}</p>
-                <p className="mt-1 text-xs text-muted">
-                  {destination.lastSyncedAt ? (
-                    <>
-                      {t("lastSyncedAt")} <DiagnosticDate value={destination.lastSyncedAt} />
-                    </>
-                  ) : (
-                    t("neverSynced")
-                  )}
-                </p>
-              </div>
-              <Link
-                className={`${link} min-h-9 px-2`}
-                href={{
-                  pathname: destination.kind === "bank" ? "/contas" : "/cartoes",
-                  hash:
-                    destination.kind === "bank"
-                      ? `conta-${destination.destinationId}`
-                      : `cartao-${destination.destinationId}`,
-                }}
-                aria-label={t("manageLinkAria", { name: destination.name })}
-              >
-                {t("manageLink")}
-                <Icon name="chevron" size={13} />
-              </Link>
-            </li>
-          ))}
+          {item.links.map((destination) => {
+            const outcome = outcomes.get(destination.id);
+            return (
+              <li key={destination.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium wrap-anywhere">
+                    {destination.name}
+                    {destination.last4 && (
+                      <span className="ml-1.5 text-xs whitespace-nowrap text-muted">•••• {destination.last4}</span>
+                    )}
+                  </p>
+                  <p className="text-xs text-muted">{t(`product.${destination.kind}`)}</p>
+                  <p className="mt-1 text-xs text-muted">
+                    {destination.lastSyncedAt ? (
+                      <>
+                        {t("lastSyncedAt")} <DiagnosticDate value={destination.lastSyncedAt} />
+                      </>
+                    ) : (
+                      t("neverSynced")
+                    )}
+                  </p>
+                  {outcome && <PluggyBatchLinkStatus result={outcome} />}
+                </div>
+                <Link
+                  className={`${link} min-h-9 px-2`}
+                  href={{
+                    pathname: destination.kind === "bank" ? "/contas" : "/cartoes",
+                    hash:
+                      destination.kind === "bank"
+                        ? `conta-${destination.destinationId}`
+                        : `cartao-${destination.destinationId}`,
+                  }}
+                  aria-label={t("manageLinkAria", { name: destination.name })}
+                >
+                  {t("manageLink")}
+                  <Icon name="chevron" size={13} />
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <div className="mt-1 grid justify-items-start gap-2">
@@ -191,12 +203,16 @@ function ConnectionDetails({
   item,
   index,
   refreshing,
+  progress,
+  batchActive,
   onRefresh,
   onReplace,
 }: {
   item: ConnectionItem;
   index?: number;
   refreshing: boolean;
+  progress?: ConnectionSyncProgress;
+  batchActive: boolean;
   onRefresh: () => void;
   onReplace: () => void;
 }) {
@@ -223,6 +239,7 @@ function ConnectionDetails({
           </span>
         </div>
         {item.status !== "ready" && <p className="text-sm text-muted">{t(`statusHelp.${item.status}`)}</p>}
+        {progress && <PluggyBatchConnectionStatus progress={progress} />}
         {item.hasResourcesPendingAuthorization && <p className="text-sm text-muted">{t("pendingResources")}</p>}
         <dl className="grid grid-cols-2 gap-3">
           <div>
@@ -265,7 +282,7 @@ function ConnectionDetails({
                 type="button"
                 className={`${link} min-h-9 bg-surface px-3 text-text disabled:cursor-wait disabled:opacity-55`}
                 onClick={onRefresh}
-                disabled={refreshing}
+                disabled={refreshing || batchActive}
               >
                 {t(refreshing ? "refreshing" : "renewal.checkAgain")}
               </button>
@@ -284,13 +301,18 @@ function ConnectionDetails({
               <Icon name="external" size={13} />
             </a>
           )}
-          <button type="button" className={`${link} min-h-9 bg-surface-2 px-3`} onClick={onReplace}>
+          <button
+            type="button"
+            className={`${link} min-h-9 bg-surface-2 px-3 disabled:cursor-not-allowed disabled:opacity-55`}
+            onClick={onReplace}
+            disabled={batchActive || refreshing}
+          >
             {t("renewal.useNewId")}
           </button>
         </div>
       </div>
       <Products item={item} />
-      <LinkedDestinations item={item} />
+      <LinkedDestinations item={item} progress={progress} />
     </div>
   );
 }
@@ -305,7 +327,13 @@ export function PluggyConnections({ initial, from }: { initial: ConnectionsLoad;
   const [updated, setUpdated] = useState<PluggyConnectionsDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [replacement, setReplacement] = useState<ConnectionItem | null>(null);
+  const batch = usePluggyBatchSync(() => {
+    setUpdated(null);
+    router.refresh();
+  });
   const data = updated ?? (initial.ok ? initial.data : null);
+  const batchTargets = data?.items.filter((item) => item.links.length > 0).map(({ id }) => ({ itemId: id })) ?? [];
+  const batchActive = batch.run?.active ?? false;
   const institutions = new Map<string, { name: string | null; items: ConnectionItem[] }>();
   for (const item of data?.items ?? []) {
     const name = item.institution;
@@ -316,7 +344,7 @@ export function PluggyConnections({ initial, from }: { initial: ConnectionsLoad;
   }
 
   async function refresh() {
-    if (inFlight.current) return;
+    if (inFlight.current || batch.inFlight.current) return;
     inFlight.current = true;
     setRefreshing(true);
     setError(null);
@@ -338,10 +366,17 @@ export function PluggyConnections({ initial, from }: { initial: ConnectionsLoad;
 
   function finishReplacement() {
     setReplacement(null);
+    batch.clear();
     setUpdated(null);
     setError(null);
     router.refresh();
     toast(t("renewal.replaced"));
+  }
+
+  function startBatch(targets: Parameters<typeof batch.start>[0], retry = false) {
+    if (inFlight.current || replacement) return;
+    setError(null);
+    void batch.start(targets, retry);
   }
 
   return (
@@ -354,9 +389,25 @@ export function PluggyConnections({ initial, from }: { initial: ConnectionsLoad;
           {t(`back.${from}`)}
         </Link>
         {data?.enabled && data.configured && (
-          <button type="button" className={btnAccent} disabled={refreshing} onClick={() => void refresh()}>
+          <button
+            type="button"
+            className={batchTargets.length ? btn : btnAccent}
+            disabled={refreshing || batchActive}
+            onClick={() => void refresh()}
+          >
             <Icon name="refresh" size={15} />
             {t(refreshing ? "refreshing" : "refresh")}
+          </button>
+        )}
+        {batchTargets.length > 0 && (
+          <button
+            type="button"
+            className={btnAccent}
+            disabled={refreshing || batchActive}
+            onClick={() => startBatch(batchTargets)}
+          >
+            <Icon name="arrow-down" size={15} />
+            {t(batchActive ? "batch.runningButton" : "batch.fetchAll")}
           </button>
         )}
       </PageHeader>
@@ -381,6 +432,13 @@ export function PluggyConnections({ initial, from }: { initial: ConnectionsLoad;
               <p role="alert" className="rounded-field bg-neg-soft p-3 text-sm text-neg">
                 {error}
               </p>
+            )}
+            {batch.run && (
+              <PluggyBatchSummary
+                run={batch.run}
+                blocked={refreshing || replacement !== null}
+                onRetry={(targets) => startBatch(targets, true)}
+              />
             )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               {data.configured && (
@@ -427,6 +485,8 @@ export function PluggyConnections({ initial, from }: { initial: ConnectionsLoad;
                     item={item}
                     index={items.length > 1 ? index : undefined}
                     refreshing={refreshing}
+                    progress={batch.run?.items[item.id]}
+                    batchActive={batchActive}
                     onRefresh={() => void refresh()}
                     onReplace={() => setReplacement(item)}
                   />

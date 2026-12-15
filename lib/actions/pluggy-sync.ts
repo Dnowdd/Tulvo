@@ -9,7 +9,7 @@ import { guessMerchant } from "@/lib/merchants/match";
 import { latestBankBalance, providerBankBalance } from "@/lib/pluggy/bank-balance";
 import { loadPluggyCardSnapshot } from "@/lib/pluggy/card-details";
 import { PluggyError, pluggyItem, pluggyTransactions } from "@/lib/pluggy/client";
-import { PLUGGY_MAX_DAYS } from "@/lib/pluggy/config";
+import { PLUGGY_MAX_DAYS, UUID_PATTERN } from "@/lib/pluggy/config";
 import {
   getPluggyConnection,
   getPluggySources,
@@ -60,11 +60,22 @@ const MANUAL_INTERVAL = 30 * 1000;
 const BANK_OVERLAP_DAYS = 7;
 const CARD_OVERLAP_DAYS = 45;
 const AUTO_CONCURRENCY = 4;
+const CONNECTION_CONCURRENCY = 2;
+const RETRY_RUN_STATUSES = ["failed", "partial", "blocked"];
+const MAX_BATCH_RETRY_LINKS = 500;
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 type SyncUser = NonNullable<Awaited<ReturnType<typeof pluggyAllowedUser>>>;
 type SyncLink = Prisma.PluggyLinkGetPayload<Record<string, never>>;
 type Connection = Awaited<ReturnType<typeof getPluggyConnection>>;
+export type PluggyBatchLinkResult =
+  | { id: string; status: "success" | "partial"; added: number; review: number; alreadyPresent: number }
+  | { id: string; status: "failed"; error: string }
+  | { id: string; status: "skipped"; error: string };
+
+type PluggyBatchResult =
+  | { ok: true; data: { links: PluggyBatchLinkResult[]; retryLinkIds: string[]; retryAt: string | null } }
+  | { ok: false; error: string; retryable?: false };
 type SyncErrorKey =
   | "unavailable"
   | "reconnect"
@@ -170,27 +181,48 @@ async function bankDataState(apiKey: string, itemId: string) {
   };
 }
 
+function readSyncProvider(apiKey: string, itemId: string) {
+  return Promise.allSettled([bankDataState(apiKey, itemId), getPluggySources({ apiKey, itemIds: [itemId] })]);
+}
+
+type SyncOptions = {
+  coverageRange?: PluggySyncRange;
+  readProvider?: typeof readSyncProvider;
+  retryAttempt?: Date;
+};
+
 async function syncLink(
   user: SyncUser,
   link: SyncLink,
   trigger: PluggySyncTrigger,
   connection: () => Promise<Connection>,
-  coverageRange?: PluggySyncRange,
-): Promise<(PluggySyncSummary & { blocked: boolean; complete: boolean }) | null> {
+  { coverageRange, readProvider = readSyncProvider, retryAttempt }: SyncOptions = {},
+): Promise<(PluggySyncSummary & { blocked: boolean; complete: boolean; existingReview?: true }) | null> {
   const auto = trigger === "automatic";
   const initialReview = hasInitialBankReview(link.pendingReview);
   if (initialReview && !coverageRange) {
     const pending = readReview(link.pendingReview, "bank");
-    if (pending.length) return auto ? null : { added: 0, review: pending.length, blocked: false, complete: false };
+    if (pending.length) {
+      return auto ? null : { added: 0, review: pending.length, blocked: false, complete: false, existingReview: true };
+    }
   }
 
   const attemptAt = new Date();
   const window = auto ? AUTO_INTERVAL : MANUAL_INTERVAL;
   const scope = { ...linkFilter(user.id, link.id), itemId: link.itemId, providerAccountId: link.providerAccountId };
   const { firstDay, lastDay } = coverageRange ?? dateWindow(link, attemptAt);
+  const retryScope: Prisma.PluggyLinkWhereInput = retryAttempt
+    ? {
+        lastAttemptAt: retryAttempt,
+        syncRuns: { some: { userId: user.id, startedAt: retryAttempt, status: { in: RETRY_RUN_STATUSES } } },
+      }
+    : {};
   const run = await prisma.$transaction(async (tx) => {
     const claim = await tx.pluggyLink.updateMany({
-      where: { AND: [scope, dueFilter(new Date(attemptAt.getTime() - window))], ...(auto ? { autoSync: true } : {}) },
+      where: {
+        AND: [scope, dueFilter(new Date(attemptAt.getTime() - window)), retryScope],
+        ...(auto ? { autoSync: true } : {}),
+      },
       data: { lastAttemptAt: attemptAt },
     });
     if (!claim.count) return null;
@@ -222,10 +254,7 @@ async function syncLink(
   try {
     const conn = await connection();
     if (!conn?.itemIds.includes(link.itemId)) throw new SyncError("unavailable");
-    const [bank, sources] = await Promise.allSettled([
-      bankDataState(conn.apiKey, link.itemId),
-      getPluggySources({ apiKey: conn.apiKey, itemIds: [link.itemId] }),
-    ]);
+    const [bank, sources] = await readProvider(conn.apiKey, link.itemId);
     if (bank.status === "rejected") throw bank.reason;
     issue = bank.value.issue;
     providerUpdatedAt = bank.value.providerUpdatedAt;
@@ -505,6 +534,12 @@ async function syncLink(
   }
 }
 
+function manualTrigger(link: SyncLink, initialOnly = false): PluggySyncTrigger {
+  return initialOnly || hasInitialBankReview(link.pendingReview) || (link.creditCardId && !link.lastSyncedAt)
+    ? "initial"
+    : "manual";
+}
+
 async function syncManual(id: string, initialOnly: boolean): Promise<Result<PluggySyncSummary>> {
   const user = await pluggyAllowedUser();
   if (!user) return pluggyOff();
@@ -515,11 +550,7 @@ async function syncManual(id: string, initialOnly: boolean): Promise<Result<Plug
     if (initialOnly && !hasInitialBankReview(link.pendingReview)) {
       return { ok: true, data: { added: 0, review: readReview(link.pendingReview, "bank").length } };
     }
-    const trigger =
-      initialOnly || hasInitialBankReview(link.pendingReview) || (link.creditCardId && !link.lastSyncedAt)
-        ? "initial"
-        : "manual";
-    const result = await syncLink(user, link, trigger, () => getPluggyConnection(user.id));
+    const result = await syncLink(user, link, manualTrigger(link, initialOnly), () => getPluggyConnection(user.id));
     if (!result) throw new SyncError("busy");
     if (result.blocked) throw new SyncError("tooManyRows");
     const { added, review, alreadyPresent } = result;
@@ -533,6 +564,124 @@ async function syncManual(id: string, initialOnly: boolean): Promise<Result<Plug
 
 export async function syncPluggyLink(id: string): Promise<Result<PluggySyncSummary>> {
   return syncManual(id, false);
+}
+
+function batchRetryAttempt(link: SyncLink & { syncRuns: { startedAt: Date; status: string }[] }) {
+  const [run] = link.syncRuns;
+  return run && RETRY_RUN_STATUSES.includes(run.status) && run.startedAt.getTime() === link.lastAttemptAt?.getTime()
+    ? run.startedAt
+    : undefined;
+}
+
+const latestRun = (userId: string) =>
+  ({
+    where: { userId },
+    orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+    take: 1,
+    select: { startedAt: true, status: true },
+  }) satisfies Prisma.PluggySyncRunFindManyArgs;
+
+export async function syncPluggyConnectionBatch(input: {
+  itemId: string;
+  retryLinkIds?: string[];
+}): Promise<PluggyBatchResult> {
+  const user = await pluggyAllowedUser();
+  if (!user) return { ...(await pluggyOff()), retryable: false };
+  try {
+    const itemId = input?.itemId;
+    const retryIds = input?.retryLinkIds;
+    const unavailable = async () => ({
+      ...(await syncFailure(new SyncError("unavailable"))),
+      retryable: false as const,
+    });
+    if (
+      typeof itemId !== "string" ||
+      !UUID_PATTERN.test(itemId) ||
+      (retryIds !== undefined &&
+        (!Array.isArray(retryIds) ||
+          !retryIds.length ||
+          retryIds.length > MAX_BATCH_RETRY_LINKS ||
+          !retryIds.every(validId) ||
+          retryIds.length !== new Set(retryIds).size))
+    ) {
+      return unavailable();
+    }
+    const settings = await prisma.pluggySettings.findUnique({ where: { userId: user.id }, select: { itemIds: true } });
+    const configured = settings?.itemIds.find((id) => id.toLowerCase() === itemId.toLowerCase());
+    if (!configured) return unavailable();
+
+    const scope = { ...linkFilter(user.id), itemId: configured };
+    const include = { syncRuns: latestRun(user.id) };
+    const links = await prisma.pluggyLink.findMany({
+      where: { ...scope, ...(retryIds ? { id: { in: retryIds } } : {}) },
+      include,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    });
+    if (retryIds && (links.length !== retryIds.length || links.some((link) => !batchRetryAttempt(link)))) {
+      return unavailable();
+    }
+
+    let connection: Promise<Connection> | undefined;
+    let provider: ReturnType<typeof readSyncProvider> | undefined;
+    const getConnection = () => (connection ??= getPluggyConnection(user.id));
+    const readProvider: typeof readSyncProvider = (apiKey) => (provider ??= readSyncProvider(apiKey, configured));
+    const results: PluggyBatchLinkResult[] = [];
+    const retryCandidates: string[] = [];
+
+    try {
+      for (let start = 0; start < links.length; start += CONNECTION_CONCURRENCY) {
+        const batch = await Promise.all(
+          links.slice(start, start + CONNECTION_CONCURRENCY).map(async (link) => {
+            try {
+              const result = await syncLink(user, link, manualTrigger(link), getConnection, {
+                readProvider,
+                retryAttempt: retryIds ? batchRetryAttempt(link) : undefined,
+              });
+              if (!result) throw new SyncError("busy");
+              if (result.blocked) throw new SyncError("tooManyRows");
+              const status = result.complete || result.existingReview ? "success" : "partial";
+              return {
+                id: link.id,
+                status,
+                added: result.added,
+                review: result.review,
+                alreadyPresent: result.alreadyPresent ?? 0,
+              } satisfies PluggyBatchLinkResult;
+            } catch (error) {
+              const failure = await syncFailure(error);
+              return {
+                id: link.id,
+                status: error instanceof SyncError && error.key === "busy" ? "skipped" : "failed",
+                error: failure.error,
+              } satisfies PluggyBatchLinkResult;
+            }
+          }),
+        );
+        results.push(...batch);
+        retryCandidates.push(...batch.filter(({ status }) => status !== "success").map(({ id }) => id));
+      }
+
+      const failed = retryCandidates.length
+        ? await prisma.pluggyLink.findMany({ where: { ...scope, id: { in: retryCandidates } }, include })
+        : [];
+      const retryLinkIds: string[] = [];
+      let retryAt = 0;
+      for (const link of failed) {
+        const attempt = batchRetryAttempt(link);
+        if (!attempt) continue;
+        retryLinkIds.push(link.id);
+        retryAt = Math.max(retryAt, attempt.getTime() + MANUAL_INTERVAL);
+      }
+      return {
+        ok: true,
+        data: { links: results, retryLinkIds, retryAt: retryAt ? new Date(retryAt).toISOString() : null },
+      };
+    } finally {
+      if (links.length) revalidatePath("/", "layout");
+    }
+  } catch (error) {
+    return syncFailure(error);
+  }
 }
 
 export async function stagePluggyLinkHistory(id: string): Promise<Result<PluggySyncSummary>> {
@@ -558,7 +707,7 @@ export async function stagePluggyCoverageRange(input: {
       where: { id: input.id, userId: user.id, bankAccount: { is: { userId: user.id, archivedAt: null } } },
     });
     if (!link?.bankAccountId) throw new SyncError("unavailable");
-    const result = await syncLink(user, link, "manual", () => getPluggyConnection(user.id), range);
+    const result = await syncLink(user, link, "manual", () => getPluggyConnection(user.id), { coverageRange: range });
     if (!result) throw new SyncError("busy");
     if (result.blocked) throw new SyncError("tooManyRows");
     return {

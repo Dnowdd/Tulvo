@@ -23,6 +23,31 @@
   "unknownDate": "Data não informada",
   "providerUpdated": "Dados do banco de",
   "consentExpires": "Vencimento da autorização",
+  "batch": {
+    "fetchAll": "Buscar em todas as conexões",
+    "runningButton": "Buscando dados…",
+    "running": "Busca em andamento",
+    "finished": "Busca concluída",
+    "finishedWithIssues": "Busca concluída com avisos",
+    "progress": "{completed} de {total} {total, plural, =1 {conexão processada} other {conexões processadas}}",
+    "progressLabel": "Progresso da busca nas conexões",
+    "connectionsWithIssues": "{count, plural, =1 {# conexão precisa de atenção} other {# conexões precisam de atenção}}",
+    "retryFailed": "Repetir apenas as buscas com falha",
+    "retryAvailable": "Nova tentativa disponível às {time}.",
+    "failedRequest": "Não foi possível concluir a busca desta conexão. Tente novamente.",
+    "connection": {
+      "queued": "Na fila da busca",
+      "syncing": "Buscando nesta conexão…",
+      "complete": "Busca concluída",
+      "failed": "Falha na busca desta conexão",
+      "needsAttention": "Busca com avisos",
+      "needsReview": "Aguardando revisão"
+    },
+    "partial": "{count, plural, =0 {Busca parcial} =1 {Busca parcial, # lançamento incluído} other {Busca parcial, # lançamentos incluídos}}",
+    "added": "{count, plural, =0 {Nenhum lançamento incluído} =1 {# lançamento incluído} other {# lançamentos incluídos}}",
+    "review": "{count, plural, =1 {# para revisar} other {# para revisar}}",
+    "alreadyPresent": "{count, plural, =1 {# já presente} other {# já presentes}}"
+  },
   "renewal": {
     "expired": "Autorização vencida",
     "expiring": "{days, plural, =0 {A autorização vence hoje} =1 {A autorização vence amanhã} other {A autorização vence em # dias}}",
