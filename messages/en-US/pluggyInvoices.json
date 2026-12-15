@@ -128,5 +128,12 @@
     "feeChoice": "Existing fee",
     "newFee": "Record a new fee",
     "chooseFee": "Link the existing fee or record a new one."
+  },
+  "origins": {
+    "title": "Card used",
+    "last4": "Card ending in {last4}",
+    "unknown": "Card not reported",
+    "all": "All cards",
+    "count": "{count, plural, one {# item} other {# items}}"
   }
 }

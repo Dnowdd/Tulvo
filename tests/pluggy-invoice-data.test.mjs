@@ -218,6 +218,31 @@ test("collects pending and posted purchases on the same card without mixing bill
   );
 });
 
+test("persists the terminal only and leaves conflicting card origins unidentified", async () => {
+  const fullNumber = "4111111111110123";
+  const withOrigin = {
+    ...expense,
+    id: "origin",
+    creditCardMetadata: { billId: bill.id, cardNumber: fullNumber },
+  };
+  const conflicting = { ...withOrigin, id: "unknown-origin" };
+  fixture({
+    extra: [
+      withOrigin,
+      conflicting,
+      { ...conflicting, creditCardMetadata: { billId: bill.id, cardNumber: "**** 9998" } },
+    ],
+  });
+  const evidence = await fetchPluggyInvoiceEvidence("fixture-api-key", accountId, new AbortController().signal, true);
+  const scope = { itemId, providerAccountId: accountId };
+  const snapshot = pluggyInvoiceCache(scope, evidence);
+  assert.equal(JSON.stringify(snapshot).includes(fullNumber), false);
+  assert.equal(snapshot.complete, true);
+  const cached = readPluggyInvoiceEvidence(snapshot, scope);
+  assert.equal(cached.rows.find(({ sourcePluggyId }) => sourcePluggyId === withOrigin.id).cardLast4, "0123");
+  assert.equal(cached.rows.find(({ sourcePluggyId }) => sourcePluggyId === conflicting.id).cardLast4, undefined);
+});
+
 test("claims before collecting and declines publishing evidence after a source race", async () => {
   const racing = fixture({ changed: true });
   assert.deepEqual(await refreshPluggyInvoiceData({ cardId: "card" }), { ok: false, error: "unavailable" });

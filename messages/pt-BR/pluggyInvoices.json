@@ -128,5 +128,12 @@
     "feeChoice": "Tarifa existente",
     "newFee": "Registrar nova tarifa",
     "chooseFee": "Vincule a tarifa existente ou registre uma nova."
+  },
+  "origins": {
+    "title": "Cartão usado",
+    "last4": "Cartão final {last4}",
+    "unknown": "Cartão não informado",
+    "all": "Todos os cartões",
+    "count": "{count, plural, one {# lançamento} other {# lançamentos}}"
   }
 }

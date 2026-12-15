@@ -1,4 +1,5 @@
 import { normalizeText } from "@/lib/merchants/match";
+import { pluggyReportedCardLast4, readPluggyCardLast4 } from "./card-origin";
 import { cardSourceVersion } from "./card-source-version";
 import { pluggyDay, pluggyToday } from "./statement";
 import { cardReviewRows, possibleInvoicePayment } from "./sync-review";
@@ -37,6 +38,7 @@ export type PluggyInvoiceLine = {
   billPostDate: string | null;
   description: string;
   amountCents: number | null;
+  cardLast4?: string;
   kind: "purchase" | "adjustment";
   adjustmentKind?: "refund" | "fee";
   sourceVersion?: string;
@@ -54,6 +56,7 @@ export type PluggyCardAuthorization = {
   date: string;
   description: string;
   amountCents: number;
+  cardLast4?: string;
 };
 
 export type PluggyAuthorizationEvidence = {
@@ -267,6 +270,7 @@ function installmentMetadata(metadata: Record<string, unknown> | null, cached: b
 function invoiceLine<BillId extends string | null>(value: unknown, billId: BillId, cached = false) {
   const row = invoiceRecord(value);
   const metadata = invoiceRecord(row?.creditCardMetadata);
+  const cardLast4 = cached ? readPluggyCardLast4(row?.cardLast4) : pluggyReportedCardLast4(metadata?.cardNumber);
   const sourcePluggyId = identifier(cached ? row?.sourcePluggyId : row?.id, 248);
   const providerId = identifier(row?.providerId, 246);
   const date = typeof row?.date === "string" ? (cached ? day(row.date) : pluggyDay(row.date)) : null;
@@ -345,6 +349,7 @@ function invoiceLine<BillId extends string | null>(value: unknown, billId: BillI
     billPostDate: day(cached ? row.billPostDate : metadata?.billPostDate),
     description,
     amountCents,
+    ...(cardLast4 ? { cardLast4 } : {}),
     kind,
     ...(adjustmentKind ? { adjustmentKind } : {}),
     ...(sourceVersion ? { sourceVersion } : {}),
@@ -360,8 +365,19 @@ function unbilledInstallment(value: unknown, cached = false): PluggyUnbilledInst
 function cardAuthorization(value: unknown, cached = false): PluggyCardAuthorization | null {
   const line = invoiceLine(value, null, cached);
   if (line?.kind !== "purchase" || line.amountCents === null || line.amountCents <= 0) return null;
-  const { sourcePluggyId, externalId, date, description, amountCents } = line;
-  return { sourcePluggyId, externalId, date, description, amountCents };
+  const { sourcePluggyId, externalId, date, description, amountCents, cardLast4 } = line;
+  return { sourcePluggyId, externalId, date, description, amountCents, ...(cardLast4 ? { cardLast4 } : {}) };
+}
+
+function acceptInvoiceDuplicate<T extends { cardLast4?: string }>(previous: T | undefined, current: T) {
+  if (!previous) return current;
+  const { cardLast4: previousCard, ...previousFields } = previous;
+  const { cardLast4: currentCard, ...currentFields } = current;
+  if (JSON.stringify(previousFields) !== JSON.stringify(currentFields)) return null;
+  if (previousCard === currentCard) return current;
+  const merged = { ...current };
+  delete merged.cardLast4;
+  return merged;
 }
 
 export function readPluggyCardAuthorization(value: unknown): PluggyCardAuthorization | null {
@@ -373,9 +389,9 @@ function collectAuthorizations(authorizations: PluggyCardAuthorization[], limit:
   const conflicts = new Set<string>();
   for (const authorization of authorizations) {
     const { externalId } = authorization;
-    const existing = entries.get(externalId);
-    if (existing && JSON.stringify(existing) !== JSON.stringify(authorization)) conflicts.add(externalId);
-    entries.set(externalId, authorization);
+    const duplicate = acceptInvoiceDuplicate(entries.get(externalId), authorization);
+    if (duplicate) entries.set(externalId, duplicate);
+    else conflicts.add(externalId);
   }
   const sorted = [...entries.values()]
     .filter(({ externalId }) => !conflicts.has(externalId))
@@ -476,11 +492,9 @@ export function normalizePluggyInvoiceRows(values: unknown[], providerAccountId:
     if (rawBillId == null && row.status === "POSTED" && row.type === "DEBIT") {
       const installment = unbilledInstallment(value);
       if (installment) {
-        const existing = unbilled.get(installment.sourcePluggyId);
-        if (existing && JSON.stringify(existing) !== JSON.stringify(installment)) {
-          unbilledConflicts.add(installment.sourcePluggyId);
-        }
-        unbilled.set(installment.sourcePluggyId, installment);
+        const duplicate = acceptInvoiceDuplicate(unbilled.get(installment.sourcePluggyId), installment);
+        if (duplicate) unbilled.set(installment.sourcePluggyId, duplicate);
+        else unbilledConflicts.add(installment.sourcePluggyId);
       }
     }
     if (!billId || (row.type !== "DEBIT" && row.type !== "CREDIT")) {
@@ -499,9 +513,9 @@ export function normalizePluggyInvoiceRows(values: unknown[], providerAccountId:
       complete = false;
       continue;
     }
-    const existing = rows.get(line.sourcePluggyId);
-    if (existing && JSON.stringify(existing) !== JSON.stringify(line)) conflict.add(line.sourcePluggyId);
-    rows.set(line.sourcePluggyId, line);
+    const duplicate = acceptInvoiceDuplicate(rows.get(line.sourcePluggyId), line);
+    if (duplicate) rows.set(line.sourcePluggyId, duplicate);
+    else conflict.add(line.sourcePluggyId);
   }
   const ordered = [...rows.values()]
     .filter(({ sourcePluggyId }) => !conflict.has(sourcePluggyId))

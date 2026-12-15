@@ -28,6 +28,7 @@ type PendingCardRow = {
   amountCents: number;
   lastSeenDay: string;
   status: State;
+  cardLast4?: string;
   posted: { description: string; day: string; amountCents: number; billId: string | null } | null;
 };
 export type PendingCardView = { status: "unavailable" | "partial" | "complete"; rows: PendingCardRow[] };
@@ -102,7 +103,11 @@ function stableCandidates(row: PluggyCardAuthorization, values: PluggyCardAuthor
 }
 
 function plausible(a: PluggyCardAuthorization, b: PluggyCardAuthorization) {
-  if (a.amountCents !== b.amountCents || Math.abs(Date.parse(a.date) - Date.parse(b.date)) > POSSIBLE_DAYS * DAY_MS)
+  if (
+    a.amountCents !== b.amountCents ||
+    (a.cardLast4 && b.cardLast4 && a.cardLast4 !== b.cardLast4) ||
+    Math.abs(Date.parse(a.date) - Date.parse(b.date)) > POSSIBLE_DAYS * DAY_MS
+  )
     return false;
   const normalized = normalizeCardDescription(a.description);
   return normalized.length >= 4 && normalized === normalizeCardDescription(b.description);
@@ -212,6 +217,7 @@ export function buildPendingCard(
       amountCents: authorization.amountCents,
       lastSeenDay,
       status,
+      ...(authorization.cardLast4 ? { cardLast4: authorization.cardLast4 } : {}),
       posted: posted && {
         description: posted.description,
         day: posted.date,

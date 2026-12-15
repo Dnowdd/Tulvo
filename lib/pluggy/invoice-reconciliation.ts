@@ -46,9 +46,11 @@ export type PluggyInvoiceComparison = {
     status: PluggyInvoiceLineStatus;
     adjustmentKind?: PluggyInvoiceLine["adjustmentKind"];
     sourceExternalId?: string;
+    cardLast4?: string;
     local: InvoiceLocalExpense | null;
     differenceCents: number | null;
   }[];
+  cardOrigins: { cardLast4: string | null; lineCount: number; reportedCents: number | null }[];
   cycle: {
     startAfterDay: string;
     endDay: string;
@@ -261,6 +263,7 @@ function invoiceLines(
       status,
       ...(line.adjustmentKind ? { adjustmentKind: line.adjustmentKind } : {}),
       ...(line.adjustmentKind && line.sourceVersion ? { sourceExternalId: line.externalId } : {}),
+      ...(line.cardLast4 && /^\d{4}$/.test(line.cardLast4) ? { cardLast4: line.cardLast4 } : {}),
       local: counterpart && {
         id: counterpart.id,
         day: counterpart.day,
@@ -270,6 +273,23 @@ function invoiceLines(
       differenceCents: status === "linked" || status === "differentAmount" ? delta : null,
     };
   });
+}
+
+function cardOrigins(lines: PluggyInvoiceComparison["lines"]): PluggyInvoiceComparison["cardOrigins"] {
+  const groups = new Map<string | null, PluggyInvoiceComparison["lines"]>();
+
+  for (const line of lines) append(groups, line.cardLast4 ?? null, line);
+  if (groups.size === 0 || (groups.size === 1 && groups.has(null))) return [];
+
+  return [...groups.entries()]
+    .sort(([left], [right]) => (left === null ? 1 : right === null ? -1 : left.localeCompare(right)))
+    .map(([cardLast4, group]) => ({
+      cardLast4,
+      lineCount: group.length,
+      reportedCents: group.every(({ amountCents, status }) => amountCents !== null && status !== "ambiguous")
+        ? safeSum(group.map(({ amountCents }) => amountCents!))
+        : null,
+    }));
 }
 
 export function reconcilePluggyInvoice({
@@ -306,6 +326,7 @@ export function reconcilePluggyInvoice({
     linkedLocalCents,
     linkedDifferenceCents,
     lines,
+    cardOrigins: cardOrigins(lines),
     cycle,
     payment: invoicePayment(bill, evidence),
   };

@@ -106,3 +106,43 @@ test("the estimated date window requires consecutive statements with previous an
   assert.deepEqual(invoiceCandidateRanges([], cycle), [{ fromDay: "2026-10-03", toDay: "2026-11-02" }]);
   assert.equal(invoiceComparisonCycle(bills[0], [bills[0]]), null);
 });
+
+test("groups only the selected statement by reported last four digits and keeps signed adjustments", () => {
+  const result = compare({
+    rows: [
+      purchase("main", { cardLast4: "0011" }),
+      purchase("extra", { cardLast4: "2222", amountCents: 1_000 }),
+      purchase("refund", { cardLast4: "2222", amountCents: -200, kind: "adjustment" }),
+      purchase("unknown"),
+      purchase("other", { cardLast4: "3333", billId: previous.id }),
+    ],
+  });
+  assert.deepEqual(result.cardOrigins, [
+    { cardLast4: "0011", lineCount: 1, reportedCents: 700 },
+    { cardLast4: "2222", lineCount: 2, reportedCents: 800 },
+    { cardLast4: null, lineCount: 1, reportedCents: 700 },
+  ]);
+  assert.deepEqual(
+    result.lines.map(({ cardLast4 }) => cardLast4),
+    ["0011", "2222", "2222", undefined],
+  );
+  assert.equal(result.providerLineTotalCents, 2_200);
+});
+
+test("suppress card totals with unknown amounts or duplicate identities and omit an all-unknown breakdown", () => {
+  const duplicate = purchase("shared", { cardLast4: "0011" });
+  const result = compare({
+    rows: [
+      duplicate,
+      { ...duplicate, sourcePluggyId: "duplicate" },
+      purchase("unknown-amount", { cardLast4: "2222", amountCents: null }),
+      purchase("invalid", { cardLast4: "12345678" }),
+    ],
+  });
+  assert.deepEqual(result.cardOrigins, [
+    { cardLast4: "0011", lineCount: 2, reportedCents: null },
+    { cardLast4: "2222", lineCount: 1, reportedCents: null },
+    { cardLast4: null, lineCount: 1, reportedCents: 700 },
+  ]);
+  assert.deepEqual(compare({ rows: [purchase("unknown")] }).cardOrigins, []);
+});

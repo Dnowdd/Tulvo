@@ -54,6 +54,7 @@ function LineGroup({
 }) {
   const t = useTranslations("pluggyInvoices.lines");
   const adjust = useTranslations("pluggyInvoices.adjustments");
+  const origins = useTranslations("pluggyInvoices.origins");
   const format = useFormatter();
   if (!lines.length) return null;
 
@@ -80,6 +81,7 @@ function LineGroup({
                 <span className={`rounded-full px-2 py-0.5 font-medium ${lineColors[line.status]}`}>
                   {t(`status.${line.status}`)}
                 </span>
+                {line.cardLast4 && <span>{origins("last4", { last4: line.cardLast4 })}</span>}
               </p>
               {line.status === "adjustment" && line.sourceExternalId && onAdjustment && (
                 <button
@@ -175,9 +177,12 @@ function InvoiceDetails({ selected, cardId }: { selected: Comparison; cardId: st
   const router = useRouter();
   const toast = useToast();
   const [adjustment, setAdjustment] = useState<string | null>(null);
+  const [origin, setOrigin] = useState<string | null>(null);
   const { cycle, payment, lines } = selected;
+  const hasOrigin = selected.cardOrigins.some(({ cardLast4 }) => (cardLast4 ?? "") === origin);
+  const filtered = origin !== null && hasOrigin ? lines.filter(({ cardLast4 }) => (cardLast4 ?? "") === origin) : lines;
   const grouped = { unresolved: [] as Line[], matched: [] as Line[], other: [] as Line[] };
-  for (const line of lines) {
+  for (const line of filtered) {
     if (line.status === "linked") grouped.matched.push(line);
     else if (line.status === "ignored" || (line.status === "adjustment" && !line.sourceExternalId))
       grouped.other.push(line);
@@ -193,6 +198,33 @@ function InvoiceDetails({ selected, cardId }: { selected: Comparison; cardId: st
           <h2 className="font-semibold">{t("lines.title")}</h2>
           {!lines.length && <p className="mt-1 text-sm text-muted">{t("lines.empty")}</p>}
         </div>
+        {selected.cardOrigins.length > 0 && (
+          <div className="grid min-w-0 gap-2">
+            <h3 className="text-sm font-semibold">{t("origins.title")}</h3>
+            <div role="group" aria-label={t("origins.title")} className="flex min-w-0 flex-wrap gap-2">
+              <button type="button" className={btn} aria-pressed={!hasOrigin} onClick={() => setOrigin(null)}>
+                {t("origins.all")}
+              </button>
+              {selected.cardOrigins.map(({ cardLast4, lineCount, reportedCents }) => {
+                const key = cardLast4 ?? "";
+                const label = cardLast4 ? t("origins.last4", { last4: cardLast4 }) : t("origins.unknown");
+                return (
+                  <button
+                    type="button"
+                    key={key}
+                    className={`${btn} !h-auto flex-wrap !py-2 aria-pressed:!bg-accent-soft`}
+                    aria-pressed={origin === key}
+                    onClick={() => setOrigin(key)}
+                  >
+                    <span>{label}</span>
+                    <span className="text-xs text-muted">{t("origins.count", { count: lineCount })}</span>
+                    {reportedCents !== null && <Amount cents={reportedCents} />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <LineGroup group="unresolved" lines={grouped.unresolved} onAdjustment={setAdjustment} open />
         <LineGroup group="matched" lines={grouped.matched} />
         <LineGroup group="other" lines={grouped.other} />
@@ -249,6 +281,7 @@ function InvoiceDetails({ selected, cardId }: { selected: Comparison; cardId: st
 
 function PendingPurchases({ data, cardId }: { data: PendingData; cardId: string }) {
   const t = useTranslations("pluggyInvoices.pendingPurchases");
+  const origins = useTranslations("pluggyInvoices.origins");
   const format = useFormatter();
   const [visible, setVisible] = useState(12);
   const date = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium", timeZone: "UTC" });
@@ -271,6 +304,7 @@ function PendingPurchases({ data, cardId }: { data: PendingData; cardId: string 
                 <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted">
                   <time dateTime={row.day}>{date(row.day)}</time>
                   <span>{t(`status.${row.status}`, { date: date(row.lastSeenDay) })}</span>
+                  {row.cardLast4 && <span>{origins("last4", { last4: row.cardLast4 })}</span>}
                 </p>
                 {row.posted && (
                   <>
