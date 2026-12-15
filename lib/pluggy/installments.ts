@@ -114,10 +114,8 @@ function makeBillGroups(rows: BillRow[]) {
     else if (cluster.length) groups.push(groupFrom(cluster, purchaseDay, confidence));
   }
 
-  if (
-    byPurchaseDay.size === 1 &&
-    unknown.every((row) => rows.every((other) => other.amountCents === row.amountCents))
-  ) {
+  const sameAmount = new Set(rows.map(({ amountCents }) => amountCents)).size === 1;
+  if (byPurchaseDay.size === 1 && (!unknown.length || sameAmount)) {
     const [[day, dated]] = byPurchaseDay;
     add([...dated, ...unknown], day, unknown.length ? "billingPattern" : "purchaseDate");
   } else {
@@ -143,16 +141,23 @@ function makeBillGroups(rows: BillRow[]) {
 }
 
 function addUnbilled(groups: Group[], rows: UnbilledRow[]) {
+  const groupsByFamily = new Map<string, Group[]>();
+  for (const group of groups) append(groupsByFamily, group.familyKey, group);
   const byPurchase = new Map<string, UnbilledRow[]>();
-  for (const row of rows) append(byPurchase, JSON.stringify([row.productKey, row.purchaseDay]), row);
+  for (const row of rows) {
+    const key = row.purchaseDay ? JSON.stringify([row.familyKey, row.purchaseDay]) : row.productKey;
+    append(byPurchase, key, row);
+  }
   const unattached: Group[] = [];
   for (const rows of byPurchase.values()) {
     const [first] = rows;
-    const related = groups.filter((group) => {
+    const related = (groupsByFamily.get(first.familyKey) ?? []).filter((group) => {
       const sameDate = Boolean(first.purchaseDay && group.purchaseDay === first.purchaseDay);
-      const closeAmount = group.observed.some(({ amountCents }) => Math.abs(amountCents - first.amountCents) <= 1);
+      const closeAmount = rows.every((row) =>
+        group.observed.some(({ amountCents }) => Math.abs(amountCents - row.amountCents) <= 1),
+      );
       return (
-        (group.productKey === first.productKey || (sameDate && closeAmount && group.familyKey === first.familyKey)) &&
+        (rows.every(({ productKey }) => group.productKey === productKey) || (sameDate && closeAmount)) &&
         (!first.purchaseDay || !group.purchaseDay || sameDate)
       );
     });
