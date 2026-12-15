@@ -3,12 +3,13 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { isoDay, parseDay } from "@/lib/dates";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { matchImportRules, type ImportRule } from "@/lib/import-rules/match";
 import { incrementAccountBalances } from "@/lib/ledger-write";
 import { guessMerchant, type MerchantCandidate } from "@/lib/merchants/match";
 import { parseStatementCsv } from "@/lib/statement-csv";
 import { identifyStatementRows } from "@/lib/statement-identity";
 import { MAX_STATEMENT_BYTES, MAX_STATEMENT_ROWS, statementDescription } from "@/lib/statement-import-types";
-import { matchStatementRows } from "@/lib/statement-match";
+import { matchStatementRows, recordedStatementDescription } from "@/lib/statement-match";
 import { pluggyAmountInBrl, pluggyStatementCsv, type PluggyTransaction } from "./statement";
 import { needsBankReview, strongBankOverlapMatches } from "./bank-reconciliation";
 import { bankReviewCsv, mergeReview, possibleInvoicePayment, readReview, type BankReviewRow } from "./sync-review";
@@ -82,6 +83,7 @@ export async function syncBankLedger(
     previousReview: unknown;
     transactions: PluggyTransaction[];
     merchants: MerchantCandidate[];
+    rules?: ImportRule[];
     stageOnly?: boolean;
     holdFetchedForReview?: boolean;
     holdPreviousForReview?: boolean;
@@ -94,6 +96,7 @@ export async function syncBankLedger(
     previousReview,
     transactions,
     merchants,
+    rules = [],
     stageOnly,
     holdFetchedForReview,
     holdPreviousForReview,
@@ -185,7 +188,9 @@ export async function syncBankLedger(
         amount: true,
         kind: true,
         cofrinhoMovement: { select: { id: true } },
-        statementImportIdentities: { select: { externalId: true, origin: true, sourceBalanceCents: true } },
+        statementImportIdentities: {
+          select: { externalId: true, origin: true, sourceBalanceCents: true, sourceDescription: true },
+        },
       },
     }),
     tx.category.findMany({ where: { userId: user.id }, select: { id: true, name: true, kind: true } }),
@@ -200,6 +205,7 @@ export async function syncBankLedger(
     accountId: entry.accountId,
     date: isoDay(entry.date),
     description: entry.description,
+    comparisonDescription: recordedStatementDescription(entry.statementImportIdentities),
     categoryId: entry.categoryId,
     amountCents: Math.round(entry.amount.toNumber() * 100),
     isTransfer: entry.kind === "MOVIMENTACAO" || Boolean(entry.cofrinhoMovement),
@@ -258,7 +264,14 @@ export async function syncBankLedger(
       return;
     }
 
-    const description = statementDescription(row);
+    const originalDescription = statementDescription(row);
+    const defaults = matchImportRules(rules, {
+      scope: "bank",
+      description: row.description,
+      detail: row.detail,
+      kind: row.amountCents > 0 ? "RECEITA" : "DESPESA",
+    });
+    const description = defaults.description ?? originalDescription;
     const id = randomUUID();
     changed.push({ ...historyDetails({ ...row, externalId: row.externalId }), status: "created", transactionId: id });
     entries.push({
@@ -269,8 +282,8 @@ export async function syncBankLedger(
       date: parseDay(row.date),
       amount: row.amountCents / 100,
       kind: row.amountCents > 0 ? "ENTRADA" : "SAIDA",
-      categoryId: match.suggestedCategoryId,
-      merchantId: guessMerchant(description, merchants)?.id ?? null,
+      categoryId: defaults.categoryId ?? match.suggestedCategoryId,
+      merchantId: defaults.merchantId ?? guessMerchant(originalDescription, merchants)?.id ?? null,
       importOrigin: "pluggy",
     });
     newIdentities.push({
@@ -281,6 +294,7 @@ export async function syncBankLedger(
       origin: "pluggy",
       matchReason: "created",
       sourceBalanceCents: row.balanceCents === null ? null : BigInt(row.balanceCents),
+      sourceDescription: description === originalDescription ? null : originalDescription,
     });
     balanceDelta += row.amountCents;
   });

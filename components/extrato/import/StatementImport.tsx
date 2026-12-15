@@ -22,6 +22,7 @@ import { ImportMapping } from "./ImportMapping";
 import { PluggySetup, PluggySource } from "./PluggySource";
 import type { PluggyMode } from "@/lib/pluggy/config";
 import {
+  chosenImportDescription,
   hasSelectedPendingTransfer,
   initialChoices,
   pendingReviews,
@@ -340,6 +341,7 @@ export function StatementImport({
     const decisions: ImportDecision[] = [];
     for (const row of preview.rows) {
       const choice = choices[row.line];
+      const description = chosenImportDescription(row, choice).trim();
       if (row.existingId || choice.action === "skip") continue;
       if (choice.transfer && !choice.transferAccountId) {
         setSummaryOpen(false);
@@ -351,7 +353,7 @@ export function StatementImport({
         setError(t("errors.existingEntry", { line: row.line }));
         return;
       }
-      if (choice.action === "import" && !choice.description.trim()) {
+      if (choice.action === "import" && !description) {
         setSummaryOpen(false);
         setError(t("errors.description", { line: row.line }));
         return;
@@ -361,8 +363,9 @@ export function StatementImport({
         action: choice.action === "split" ? "split" : choice.action,
         transactionId: choice.action === "match" || choice.action === "split" ? choice.transactionId : undefined,
         divide: choice.action === "split" ? choice.divide : undefined,
-        description: choice.action === "import" ? choice.description.trim() : undefined,
-        categoryId: choice.action === "import" && !choice.transfer ? choice.categoryId || undefined : undefined,
+        description: choice.action === "import" ? description : undefined,
+        categoryId: choice.action === "import" && !choice.transfer ? choice.categoryId : undefined,
+        merchantId: choice.action === "import" && !choice.transfer ? choice.merchantId : undefined,
         transferAccountId: choice.transfer ? choice.transferAccountId : undefined,
         counterpartTransactionId: choice.transfer ? choice.counterpartTransactionId : undefined,
         confirmPendingTransfer: hasSelectedPendingTransfer(row, choice) ? row.pendingTransferExternalId : undefined,

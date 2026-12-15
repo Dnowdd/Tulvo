@@ -9,6 +9,9 @@ const stubs = {
   "next-intl/server": "export const getTranslations = async () => key => key;",
   "@/lib/prisma": "export const prisma = new Proxy({}, { get: (_, key) => globalThis.batchFixture.prisma[key] });",
   "@/lib/merchants/data": "export const loadMerchantCandidates = async () => [];",
+  "@/lib/import-rules/data": `
+    export const loadImportRules = (...args) => globalThis.batchFixture.rules(...args);
+  `,
   "@/lib/pluggy/client": `
     export class PluggyError extends Error {}
     export const pluggyItem = (...args) => globalThis.batchFixture.item(...args);
@@ -30,7 +33,8 @@ const stubs = {
 const { outputFiles } = await build({
   stdin: {
     contents: `
-      export { syncPluggyConnectionBatch, syncPluggyLink, stagePluggyCoverageRange, stagePluggyHistoryPreview } from "@/lib/actions/pluggy-sync";
+      export { loadPluggyCardReview, savePluggyCardReview, syncPluggyConnectionBatch, syncPluggyLink, stagePluggyCoverageRange, stagePluggyHistoryPreview } from "@/lib/actions/pluggy-sync";
+      export { cardReviewVersion } from "@/lib/pluggy/sync-card";
       export { pluggyHistoryDigest, pluggyHistoryRows } from "@/lib/pluggy/history-preview";
       export { pluggyToday } from "@/lib/pluggy/statement";
     `,
@@ -53,9 +57,12 @@ const { outputFiles } = await build({
   ],
 });
 const {
+  cardReviewVersion,
+  loadPluggyCardReview,
   pluggyHistoryDigest,
   pluggyHistoryRows,
   pluggyToday,
+  savePluggyCardReview,
   stagePluggyCoverageRange,
   stagePluggyHistoryPreview,
   syncPluggyConnectionBatch,
@@ -67,7 +74,13 @@ const otherItemId = "11000000-0000-4000-8000-000000000002";
 const foreignItemId = "11000000-0000-4000-8000-000000000003";
 const userId = "owner";
 
-function fixture({ providerStatus = "UPDATED", beforeTransactions, providerRows = [] } = {}) {
+function fixture({
+  providerStatus = "UPDATED",
+  beforeTransactions,
+  providerRows = [],
+  importRules = [],
+  cardCandidates = [],
+} = {}) {
   const configured = [itemId, otherItemId];
   const links = Array.from(["main", "secondary", "review", "other", "foreign"], (id) => ({
     id,
@@ -87,6 +100,9 @@ function fixture({ providerStatus = "UPDATED", beforeTransactions, providerRows 
   const applied = [];
   const stageFlags = [];
   const claims = [];
+  const ruleReads = [];
+  const cardExpenses = [];
+  const cardIdentities = [];
   const revalidations = [];
   const failed = new Set(["provider-secondary"]);
 
@@ -152,7 +168,7 @@ function fixture({ providerStatus = "UPDATED", beforeTransactions, providerRows 
       },
       update({ where, data }) {
         const link = links.find(({ id }) => id === where.id);
-        assert.equal(where.lastAttemptAt, link.lastAttemptAt);
+        if (where.lastAttemptAt) assert.equal(where.lastAttemptAt, link.lastAttemptAt);
         Object.assign(link, Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)));
       },
     },
@@ -174,12 +190,29 @@ function fixture({ providerStatus = "UPDATED", beforeTransactions, providerRows 
         this.update(args);
       },
     },
-    pluggyCardTransaction: { findMany: async () => [] },
+    pluggyCardTransaction: {
+      findMany: async () => [],
+      create: async ({ data }) => cardIdentities.push(data),
+    },
+    cardExpense: {
+      findMany: async () => cardCandidates,
+      findFirst: async () => null,
+      create: async ({ data }) => {
+        cardExpenses.push(data);
+        return { id: `card-expense-${cardExpenses.length}` };
+      },
+    },
     $transaction: (fn) => fn(prisma),
   };
   globalThis.batchFixture = {
     user: { id: userId },
     prisma,
+    rules(owner, tx) {
+      assert.equal(owner, userId);
+      if (tx) assert.equal(tx, prisma);
+      ruleReads.push(tx ? "transaction" : "preview");
+      return importRules;
+    },
     authorize(owner) {
       assert.equal(owner, userId);
       requests.push("auth");
@@ -218,7 +251,19 @@ function fixture({ providerStatus = "UPDATED", beforeTransactions, providerRows 
     },
     revalidate: (...params) => revalidations.push(params),
   };
-  return { links, runs, requests, claims, applied, failed, revalidations, stageFlags };
+  return {
+    links,
+    runs,
+    requests,
+    claims,
+    applied,
+    failed,
+    revalidations,
+    stageFlags,
+    ruleReads,
+    cardExpenses,
+    cardIdentities,
+  };
 }
 
 test("a connection batch shares authorization and reads once, retaining separate failures and initial reviews", async () => {
@@ -339,6 +384,90 @@ test("an empty complete initial sync clears each review gate while older card pu
   assert.deepEqual(staged, { ok: true, data: { added: 0, review: 1, alreadyPresent: 0, coverageConfirmed: true } });
   assert.equal(cardHistory.pendingReview.rows[0].sourcePluggyId, "posted-purchase");
   assert.equal(cardHistory.lastResult.windowAnchorAt, "2026-01-01T00:00:00.000Z");
+});
+
+const cardRule = {
+  id: "rule",
+  scope: "card",
+  operator: "exact",
+  pattern: "Coffee shop",
+  normalizedPattern: "coffee shop",
+  enabled: true,
+  description: "Breakfast",
+  merchantId: "coffee-merchant",
+  merchantName: "Coffeehouse",
+  categoryId: "coffee-category",
+  categoryName: "Food",
+  categoryKind: "DESPESA",
+};
+
+test("card rules enrich new purchases while preserving preview identity and explicit matches", async () => {
+  const today = pluggyToday();
+  const row = (externalId) => ({ externalId, date: today, description: "Coffee shop", amountCents: 1_200 });
+  const matchId = "existing";
+  const { links, ruleReads, cardExpenses, cardIdentities } = fixture({
+    importRules: [cardRule],
+    cardCandidates: [
+      {
+        id: matchId,
+        description: "My wording",
+        date: new Date(today),
+        amount: { toNumber: () => 12 },
+        pluggyTransaction: null,
+      },
+    ],
+  });
+  const card = links[0];
+  card.bankAccountId = null;
+  card.creditCardId = "local-card";
+  card.pendingReview = { kind: "card", rows: [row("new"), row("match")] };
+  const preview = await loadPluggyCardReview("main");
+  assert.ok(preview.ok);
+  assert.equal(preview.data.rows[0].description, "Coffee shop");
+  assert.equal(preview.data.rows[0].version, cardReviewVersion(row("new")));
+  assert.deepEqual(preview.data.rows[0].importDefaults, {
+    description: "Breakfast",
+    merchant: "Coffeehouse",
+    category: "Food",
+  });
+  const summary = await savePluggyCardReview("main", [
+    { externalId: "new", version: preview.data.rows[0].version, action: "import" },
+    { externalId: "match", version: preview.data.rows[1].version, action: "match", expenseId: matchId },
+  ]);
+  assert.deepEqual(summary, { ok: true, data: { added: 1, alreadyPresent: 1, review: 0 } });
+  assert.deepEqual(ruleReads, ["preview", "transaction"]);
+  assert.equal(cardExpenses.length, 1);
+  assert.equal(cardExpenses[0].description, "Breakfast");
+  assert.equal(cardExpenses[0].merchantId, "coffee-merchant");
+  assert.equal(cardExpenses[0].categoryId, "coffee-category");
+  assert.equal(cardIdentities[0].externalId, "new");
+  assert.equal(cardIdentities[1].cardExpenseId, matchId);
+});
+
+test("an eligible automatic card creation uses the same rule without rewriting the provider identity", async () => {
+  const today = pluggyToday();
+  const providerRows = [
+    {
+      id: "new-posting",
+      date: today,
+      description: "Coffee shop",
+      amount: 12,
+      type: "DEBIT",
+      status: "POSTED",
+      creditCardMetadata: { paymentType: "SINGLE" },
+    },
+  ];
+  const { links, ruleReads, cardExpenses, cardIdentities } = fixture({ providerRows, importRules: [cardRule] });
+  const card = links[0];
+  card.bankAccountId = null;
+  card.creditCardId = "local-card";
+  card.importMode = "automatic";
+  card.pendingReview = { kind: "card", initialReviewed: "2025-01-01", rows: [] };
+  assert.deepEqual(await syncPluggyLink("main"), { ok: true, data: { added: 1, alreadyPresent: 0, review: 0 } });
+  assert.deepEqual(ruleReads, ["transaction"]);
+  assert.equal(cardExpenses[0].description, cardRule.description);
+  assert.equal(cardExpenses[0].categoryId, cardRule.categoryId);
+  assert.equal(cardIdentities[0].externalId, "pluggy:new-posting");
 });
 
 test("review mode holds fetched bank entries and a concurrent change to consult aborts ledger processing", async () => {

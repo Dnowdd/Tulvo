@@ -86,6 +86,7 @@
     "checkTransferAccounts": "Confira as contas da transferência na linha {line}.",
     "counterpartInTransfer": "A contrapartida escolhida na linha {line} já faz parte de uma movimentação.",
     "invalidCategory": "Escolha uma categoria válida na linha {line}.",
+    "invalidMerchant": "Escolha um estabelecimento disponível na linha {line}.",
     "invalidAction": "Escolha uma ação válida na linha {line}.",
     "splitMismatch": "As linhas {lines} não somam mais o lançamento escolhido. Revise o extrato.",
     "accountsUnavailable": "Uma das contas selecionadas não está disponível.",
@@ -326,6 +327,7 @@
       "review": "Revisar"
     },
     "row": {
+      "ruleApplied": "Regra de importação aplicada",
       "inStatementAs": "No extrato como “{description}”",
       "pluggyMatchedEntry": "Será vinculado a “{description}” no Tulvo ({date}, {amount}).",
       "pluggyPossibleEntry": "Possível correspondência no Tulvo · “{description}” ({date}, {amount})",
@@ -356,6 +358,8 @@
     "fields": {
       "category": "Categoria",
       "noCategory": "Sem categoria",
+      "merchant": "Estabelecimento",
+      "noMerchant": "Sem estabelecimento",
       "description": "Descrição"
     },
     "transfer": {

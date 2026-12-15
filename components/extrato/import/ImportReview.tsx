@@ -32,7 +32,9 @@ export interface ReviewChoice {
   transactionId?: string;
   divide: boolean;
   description: string;
+  descriptionEdited?: boolean;
   categoryId: string;
+  merchantId?: string;
   transfer: boolean;
   transferAccountId?: string;
   counterpartTransactionId?: string;
@@ -51,6 +53,10 @@ export function hasSelectedPendingTransfer(row: ImportPreviewRow, choice: Review
     choice.transferAccountId === row.pendingTransferAccountId &&
     !choice.counterpartTransactionId
   );
+}
+
+export function chosenImportDescription(row: ImportPreviewRow, choice: ReviewChoice) {
+  return choice.transfer && !choice.descriptionEdited ? statementDescription(row) : choice.description;
 }
 
 function reviewGroups(rows: ImportPreviewRow[]) {
@@ -122,8 +128,9 @@ export function initialChoices(rows: ImportPreviewRow[]) {
     choices[entry.line] = {
       action,
       transactionId,
-      description: statementDescription(entry),
-      categoryId: entry.suggestedCategoryId ?? "",
+      description: entry.ruleSuggestion?.description ?? statementDescription(entry),
+      categoryId: entry.ruleSuggestion?.categoryId ?? entry.suggestedCategoryId ?? "",
+      merchantId: entry.ruleSuggestion?.merchant?.id,
       transfer: Boolean(pairedAccount) || ownTransfer,
       transferAccountId: pairedAccount ?? ownCounterpart?.accountId,
       counterpartTransactionId: ownCounterpart?.id,
@@ -558,8 +565,15 @@ function ReviewRow({
   ];
   const selectedOption = choice.action === "match" ? "match:" + choice.transactionId : choice.action;
   const toggleLabel = expanded ? t("toggle.close") : row.existingId ? t("toggle.details") : t("toggle.review");
-  const changedDescription =
-    choice.action === "import" && choice.description && choice.description !== statementDescription(row);
+  const description = chosenImportDescription(row, choice);
+  const changedDescription = choice.action === "import" && description && description !== statementDescription(row);
+  const rule = row.ruleSuggestion;
+  const ruleApplied =
+    choice.action === "import" &&
+    !choice.transfer &&
+    ((rule?.description && rule.description === description) ||
+      (rule?.categoryId && rule.categoryId === choice.categoryId) ||
+      (rule?.merchant && rule.merchant.id === choice.merchantId));
   return (
     <>
       <tr
@@ -601,11 +615,12 @@ function ReviewRow({
             </span>
           )}
           <div className="text-base leading-snug font-semibold wrap-anywhere">
-            {changedDescription ? choice.description : row.description}
+            {changedDescription ? description : row.description}
           </div>
           {row.detail && !changedDescription && (
             <div className="mt-0.5 text-sm leading-snug wrap-anywhere text-muted">{row.detail}</div>
           )}
+          {ruleApplied && <p className="mt-1 text-xs font-medium text-muted">{t("row.ruleApplied")}</p>}
           {pluggyReason && <p className="mt-1 text-sm leading-snug text-muted">{t(`pluggyReasons.${pluggyReason}`)}</p>}
           {pluggyReason && visibleCandidate && (
             <p
@@ -774,8 +789,23 @@ function ReviewRow({
                       <ImportInput
                         maxLength={80}
                         disabled={disabled}
-                        value={choice.description}
-                        onChange={(event) => onChange({ description: event.currentTarget.value })}
+                        value={description}
+                        onChange={(event) =>
+                          onChange({ description: event.currentTarget.value, descriptionEdited: true })
+                        }
+                      />
+                    </ImportField>
+                  )}
+                  {choice.action === "import" && !choice.transfer && row.ruleSuggestion?.merchant && (
+                    <ImportField label={t("fields.merchant")}>
+                      <ImportSelect
+                        disabled={disabled}
+                        value={choice.merchantId ?? ""}
+                        options={[
+                          { value: "", label: t("fields.noMerchant") },
+                          { value: row.ruleSuggestion.merchant.id, label: row.ruleSuggestion.merchant.name },
+                        ]}
+                        onValueChange={(merchantId) => onChange({ merchantId })}
                       />
                     </ImportField>
                   )}

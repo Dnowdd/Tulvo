@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { isoDay, parseDay } from "@/lib/dates";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { loadImportRules } from "@/lib/import-rules/data";
+import { matchImportRules, type ImportRule } from "@/lib/import-rules/match";
 import { loadMerchantCandidates } from "@/lib/merchants/data";
 import { guessMerchant } from "@/lib/merchants/match";
 import { latestBankBalance, providerBankBalance } from "@/lib/pluggy/bank-balance";
@@ -65,6 +67,9 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 type SyncUser = NonNullable<Awaited<ReturnType<typeof pluggyAllowedUser>>>;
 type SyncLink = Prisma.PluggyLinkGetPayload<Record<string, never>>;
 type Connection = Awaited<ReturnType<typeof getPluggyConnection>>;
+type CardReviewWithRules = PluggyCardReviewEntry & {
+  importDefaults?: { description?: string; merchant?: string; category?: string };
+};
 export type PluggyBatchLinkResult =
   | { id: string; status: "success" | "partial"; added: number; review: number; alreadyPresent: number }
   | { id: string; status: "failed"; error: string }
@@ -133,20 +138,27 @@ async function importCardPurchase(
   cardId: string,
   row: CardReviewRow,
   merchants: Awaited<ReturnType<typeof loadMerchantCandidates>>,
+  rules: ImportRule[],
 ) {
+  const defaults = cardRuleDefaults(row, rules);
   const expense = await tx.cardExpense.create({
     data: {
       userId,
       cardId,
-      description: row.description,
+      description: defaults.description ?? row.description,
       date: parseDay(row.date),
       amount: row.amountCents / 100,
       importOrigin: "pluggy",
-      merchantId: guessMerchant(row.description, merchants)?.id ?? null,
+      merchantId: defaults.merchantId ?? guessMerchant(row.description, merchants)?.id ?? null,
+      categoryId: defaults.categoryId ?? null,
     },
     select: { id: true },
   });
   return expense.id;
+}
+
+function cardRuleDefaults(row: CardReviewRow, rules: ImportRule[]) {
+  return matchImportRules(rules, { scope: "card", kind: "DESPESA", description: row.description });
 }
 
 function dateWindow(link: SyncLink, now: Date) {
@@ -361,6 +373,11 @@ async function syncLink(
       let blocked = false;
       let entries: PluggySyncStoredEntry[];
       if (current.bankAccountId) {
+        const holdForReview = stageOnly || mode === "review" || Boolean(coverageRange);
+        const rules =
+          !holdForReview && (bankRows.length || readReview(current.pendingReview, "bank").length)
+            ? await loadImportRules(user.id, tx)
+            : [];
         const result = await syncBankLedger(tx, {
           accountId: current.bankAccountId,
           user,
@@ -368,7 +385,8 @@ async function syncLink(
           previousReview: current.pendingReview,
           transactions,
           merchants,
-          stageOnly: stageOnly || mode === "review" || Boolean(coverageRange),
+          rules,
+          stageOnly: holdForReview,
           holdFetchedForReview: mode === "review" || Boolean(coverageRange),
           holdPreviousForReview: mode === "review",
         });
@@ -473,8 +491,9 @@ async function syncLink(
               data: { sourceVersion: cardSourceVersion(row), sourcePluggyId: row.sourcePluggyId },
             });
           }
+          const rules = plan.automatic.some(({ expenseId }) => !expenseId) ? await loadImportRules(user.id, tx) : [];
           for (const { row, expenseId } of plan.automatic) {
-            const cardExpenseId = expenseId ?? (await importCardPurchase(tx, user.id, cardId, row, merchants));
+            const cardExpenseId = expenseId ?? (await importCardPurchase(tx, user.id, cardId, row, merchants, rules));
             await tx.pluggyCardTransaction.create({
               data: {
                 creditCardId: cardId,
@@ -846,7 +865,7 @@ export async function loadPluggyBankReview(
   }
 }
 
-export async function loadPluggyCardReview(id: string): Promise<Result<{ rows: PluggyCardReviewEntry[] }>> {
+export async function loadPluggyCardReview(id: string): Promise<Result<{ rows: CardReviewWithRules[] }>> {
   const user = await pluggyAllowedUser();
   if (!user) return pluggyOff();
   try {
@@ -854,8 +873,30 @@ export async function loadPluggyCardReview(id: string): Promise<Result<{ rows: P
     const link = await prisma.pluggyLink.findFirst({ where: linkFilter(user.id, id) });
     if (!link?.creditCardId) throw new SyncError("unavailable");
     const rows = readReview(link.pendingReview, "card");
-    const candidates = await getCardReviewCandidates(prisma, user.id, link.creditCardId, rows);
-    return { ok: true, data: { rows: rows.map((row) => cardReviewEntry(row, candidates)) } };
+    const [candidates, rules] = await Promise.all([
+      getCardReviewCandidates(prisma, user.id, link.creditCardId, rows),
+      rows.some(({ issue }) => !issue) ? loadImportRules(user.id) : [],
+    ]);
+    const merchantNames = new Map(rules.map(({ merchantId, merchantName }) => [merchantId, merchantName]));
+    const categoryNames = new Map(rules.map(({ categoryId, categoryName }) => [categoryId, categoryName]));
+    return {
+      ok: true,
+      data: {
+        rows: rows.map((row) => {
+          const entry = cardReviewEntry(row, candidates);
+          if (row.issue) return entry;
+          const defaults = cardRuleDefaults(row, rules);
+          return {
+            ...entry,
+            importDefaults: {
+              description: defaults.description,
+              merchant: defaults.merchantId ? (merchantNames.get(defaults.merchantId) ?? undefined) : undefined,
+              category: defaults.categoryId ? (categoryNames.get(defaults.categoryId) ?? undefined) : undefined,
+            },
+          };
+        }),
+      },
+    };
   } catch (error) {
     return syncFailure(error);
   }
@@ -913,6 +954,7 @@ export async function savePluggyCardReview(
         },
       });
       const expenses = new Map(existing.map((entry) => [entry.id, entry]));
+      const rules = decisions.some(({ action }) => action === "import") ? await loadImportRules(user.id, tx) : [];
       let added = 0;
       let alreadyPresent = 0;
       for (const decision of decisions) {
@@ -948,7 +990,7 @@ export async function savePluggyCardReview(
           matchReason = "manual";
           alreadyPresent++;
         } else if (decision.action === "import") {
-          cardExpenseId = await importCardPurchase(tx, user.id, cardId, row, merchants);
+          cardExpenseId = await importCardPurchase(tx, user.id, cardId, row, merchants, rules);
           matchReason = "created";
           added++;
         }

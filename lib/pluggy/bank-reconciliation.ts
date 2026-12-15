@@ -47,10 +47,9 @@ export function safeBankMatch(
   if (!candidate || alternative || candidateUses.get(candidate.id) !== 1 || match.split) return null;
   if (match.transferCandidates.some(({ reasons }) => reasons.some(({ code }) => code === "oppositeSameDate")))
     return null;
-  if (sameStatementMemo(row, candidate.description)) return candidate;
-  return invoicePayment && possibleInvoicePayment(candidate.description) && isCloseBankDate(candidate)
-    ? candidate
-    : null;
+  const description = candidate.comparisonDescription ?? candidate.description;
+  if (sameStatementMemo(row, description)) return candidate;
+  return invoicePayment && possibleInvoicePayment(description) && isCloseBankDate(candidate) ? candidate : null;
 }
 
 function isCloseBankDate({ reasons }: ImportCandidate) {
@@ -115,7 +114,12 @@ export function shiftedBankDayMatches(
     const targetDay = pairs[0].candidate.date;
     if (Math.abs(Date.parse(day) - Date.parse(targetDay)) !== DAY_MS) continue;
     if (pairs.some(({ candidate }) => candidate.date !== targetDay)) continue;
-    if (!pairs.some(({ row, candidate }) => sameStatementMemo(row, candidate.description))) continue;
+    if (
+      !pairs.some(({ row, candidate }) =>
+        sameStatementMemo(row, candidate.comparisonDescription ?? candidate.description),
+      )
+    )
+      continue;
     const targetEntries = accountLedger.filter((entry) => entry.date === targetDay);
     if (targetEntries.length !== group.length || targetEntries.some((entry) => !amounts.has(entry.amountCents)))
       continue;

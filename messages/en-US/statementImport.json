@@ -86,6 +86,7 @@
     "checkTransferAccounts": "Check the transfer accounts on line {line}.",
     "counterpartInTransfer": "The counterpart chosen on line {line} is already part of a transfer.",
     "invalidCategory": "Choose a valid category on line {line}.",
+    "invalidMerchant": "Choose an available merchant on line {line}.",
     "invalidAction": "Choose a valid action on line {line}.",
     "splitMismatch": "Lines {lines} no longer add up to the chosen transaction. Review the statement.",
     "accountsUnavailable": "One of the selected accounts isn't available.",
@@ -326,6 +327,7 @@
       "review": "Review"
     },
     "row": {
+      "ruleApplied": "Import rule applied",
       "inStatementAs": "In your statement as “{description}”",
       "pluggyMatchedEntry": "Will link to “{description}” in Tulvo ({date}, {amount}).",
       "pluggyPossibleEntry": "Possible match in Tulvo · “{description}” ({date}, {amount})",
@@ -356,6 +358,8 @@
     "fields": {
       "category": "Category",
       "noCategory": "No category",
+      "merchant": "Merchant",
+      "noMerchant": "No merchant",
       "description": "Description"
     },
     "transfer": {

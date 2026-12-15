@@ -16,10 +16,15 @@ export interface MatchTransaction {
   accountId: string;
   date: string;
   description: string;
+  comparisonDescription?: string;
   amountCents: number;
   categoryId: string | null;
   isTransfer: boolean;
   hasStatementIdentity: boolean;
+}
+
+export function recordedStatementDescription(identities: { sourceDescription?: string | null }[]) {
+  return identities.find(({ sourceDescription }) => sourceDescription)?.sourceDescription ?? undefined;
 }
 
 export interface MatchCategory {
@@ -260,6 +265,7 @@ function displayCandidate(
     accountId: transaction.accountId,
     date: transaction.date,
     description: transaction.description,
+    ...(transaction.comparisonDescription ? { comparisonDescription: transaction.comparisonDescription } : {}),
     confidence,
     reasons,
     categoryId: transaction.categoryId,
@@ -362,7 +368,7 @@ function historyFor(transactions: MatchTransaction[]) {
   const phrases = new Map<string, Map<string, number>>();
   for (const transaction of transactions) {
     if (!transaction.categoryId || transaction.isTransfer) continue;
-    const { phrase } = memo(transaction.description);
+    const { phrase } = memo(transaction.comparisonDescription ?? transaction.description);
     if (!phrase) continue;
     const votes = phrases.get(phrase) ?? new Map<string, number>();
     votes.set(transaction.categoryId, (votes.get(transaction.categoryId) ?? 0) + 1);
@@ -454,7 +460,7 @@ export function matchStatementRows(
   const prepare = (transaction: MatchTransaction, position: number): PreparedTransaction => ({
     ...transaction,
     day: dayNumber(transaction.date),
-    memo: memo(transaction.description),
+    memo: memo(transaction.comparisonDescription ?? transaction.description),
     position,
   });
   const ledger = transactions.filter((transaction) => transaction.accountId === selectedAccountId).map(prepare);

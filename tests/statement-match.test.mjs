@@ -10,7 +10,7 @@ const { outputText } = ts.transpileModule(source, {
 });
 const exports = {};
 vm.runInNewContext(outputText, { exports }, { filename: "statement-match.ts" });
-const { matchStatementRows } = exports;
+const { matchStatementRows, recordedStatementDescription } = exports;
 
 function row(overrides = {}) {
   return {
@@ -38,6 +38,21 @@ function transaction(id, overrides = {}) {
     ...overrides,
   };
 }
+
+test("matching keeps the source description as evidence after the import was renamed", () => {
+  const comparisonDescription = recordedStatementDescription([
+    { sourceDescription: null },
+    { sourceDescription: "LOJA DO BAIRRO PEDIDO" },
+  ]);
+  const [result] = matchStatementRows(
+    [row({ description: "LOJA DO BAIRRO PEDIDO" })],
+    [transaction("saved", { description: "Banana para semana", comparisonDescription })],
+    [],
+    "bank",
+  );
+  assert.equal(result.candidates[0].description, "Banana para semana");
+  assert.ok(result.candidates[0].reasons.some(({ code }) => code === "similarDescription"));
+});
 
 test("suggests only a unique match and keeps plausible alternatives for review", () => {
   const [result] = matchStatementRows(

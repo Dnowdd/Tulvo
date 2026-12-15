@@ -21,6 +21,7 @@ export interface ImportCandidate {
   accountId: string;
   date: string;
   description: string;
+  comparisonDescription?: string;
   confidence: number;
   reasons: ImportReason[];
   categoryId: string | null;
@@ -51,6 +52,7 @@ export interface ImportPreviewRow extends CsvRow {
   pendingTransferAccountId?: string;
   pendingTransferExternalId?: string;
   pluggyReviewReason?: PluggyBankReviewReason;
+  ruleSuggestion?: { description?: string; categoryId?: string; merchant?: { id: string; name: string } };
 }
 
 export interface ImportPreview {
@@ -67,6 +69,7 @@ export interface ImportDecision {
   divide?: boolean;
   description?: string;
   categoryId?: string;
+  merchantId?: string;
   transferAccountId?: string;
   counterpartTransactionId?: string;
   confirmPendingTransfer?: string;

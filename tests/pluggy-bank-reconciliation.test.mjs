@@ -177,6 +177,51 @@ test("review mode keeps both prior and newly fetched rows manual after switching
   assert.equal(fixture.balanceChanges(), 0);
 });
 
+test("bank import rules enrich only new entries and retain source text for cross-source matching", async () => {
+  const fixture = bankFixture();
+  const purchase = pix("pluggy-source", -23, "Padaria Bom Pão");
+  const rows = parsePluggyBankRows([purchase], "2026-12-01", "2026-12-11");
+  const rules = [
+    {
+      id: "personal",
+      scope: "bank",
+      operator: "exact",
+      pattern: "Padaria Bom Pão",
+      normalizedPattern: "padaria bom pao",
+      enabled: true,
+      description: "Breakfast",
+      merchantId: "bakery-merchant",
+      categoryId: "food-category",
+      categoryKind: "DESPESA",
+    },
+  ];
+  const request = {
+    accountId: "bank",
+    user: { id: "user", name: "Ana da Silva" },
+    rows,
+    previousReview: null,
+    transactions: [purchase],
+    merchants: [],
+    rules,
+  };
+  const imported = await syncBankLedger(fixture.tx, request);
+  assert.equal(imported.added, 1);
+  assert.equal(fixture.entries[0].description, "Breakfast");
+  assert.equal(fixture.entries[0].merchantId, "bakery-merchant");
+  assert.equal(fixture.entries[0].categoryId, "food-category");
+  assert.match(fixture.identities[0].sourceDescription, /Padaria Bom Pão/);
+  assert.equal(fixture.identities[0].externalId, "pluggy-source");
+
+  const csvEntry = existing("csv-entry", "Breakfast", -23, "2026-12-11");
+  csvEntry.statementImportIdentities[0].sourceDescription = fixture.identities[0].sourceDescription;
+  const overlap = bankFixture([csvEntry]);
+  const matched = await syncBankLedger(overlap.tx, request);
+  assert.equal(matched.added, 0);
+  assert.deepEqual(matched.rows, []);
+  assert.equal(overlap.identities[0].transactionId, "csv-entry");
+  assert.equal(overlap.entries.length, 0);
+});
+
 test("stages the whole first batch without writing balances, entries or identities", async () => {
   const fixture = bankFixture([existing("csv-entry", "Padaria Bom Pão", -25, "2026-12-09")]);
   const result = await sync(

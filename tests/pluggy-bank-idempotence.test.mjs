@@ -33,7 +33,7 @@ const user = { id: "user", email: "test@example.org", name: "Ana da Silva" };
 const decimal = (value) => ({ toNumber: () => value });
 const statement = (lines, header = "Date;Description;Amount;Balance") => [header, ...lines].join("\n");
 
-function fixture() {
+function fixture(rules = []) {
   let beforeTransaction;
   let state = {
     balances: { bank: 1000, other: 1000 },
@@ -77,6 +77,7 @@ function fixture() {
         findMany: async () => [],
         createMany: async ({ data }) => assert.deepEqual(data, []),
       },
+      importRule: { findMany: async () => rules },
       statementImportIdentity: {
         findMany: async ({ where }) =>
           current.identities
@@ -234,6 +235,38 @@ async function commit(actions, accountId, csv, decisions, linkId) {
   assert.equal(result.ok, true, result.error);
   return result.data;
 }
+
+test("a personal description can change a CSV entry without breaking its Pluggy reconciliation", async () => {
+  const { actions, state } = fixture([
+    {
+      id: "grocery-rule",
+      userId: user.id,
+      enabled: true,
+      scope: "all",
+      operator: "exact",
+      pattern: "GROCERY NORTH",
+      normalizedPattern: "grocery north",
+      description: "Weekly groceries",
+      merchant: null,
+      category: null,
+    },
+  ]);
+  const csv = statement(["2026-12-11;GROCERY NORTH;-19.63;980.37"]);
+  const [row] = await preview(actions, "bank", csv);
+  assert.equal(row.ruleSuggestion.description, "Weekly groceries");
+  await commit(actions, "bank", csv, [
+    { line: row.line, action: "import", description: row.ruleSuggestion.description },
+  ]);
+  const synced = await actions.sync([debit("fixture-pluggy-rule", "GROCERY NORTH", 19.63)]);
+  assert.equal(synced.alreadyPresent, 1);
+  assert.equal(state().ledger.length, 1);
+  assert.equal(state().ledger[0].description, "Weekly groceries");
+  assert.equal(state().identities[0].sourceDescription, "GROCERY NORTH");
+  assert.deepEqual(
+    state().identities.map(({ origin }) => origin),
+    ["csv", "pluggy"],
+  );
+});
 
 test("CSV with running balance followed by Pluggy stays idempotent for shifted Pix and bill payment", async () => {
   const { actions, state } = fixture();

@@ -104,6 +104,7 @@ export function PluggyCardReview({ id, onClose }: { id: string; onClose: () => v
           const candidate = row.issue
             ? undefined
             : (row.candidates.find(({ id }) => id === choice) ?? row.candidates[0]);
+          const defaults = !choice || choice === "import" ? row.importDefaults : undefined;
           return (
             <label className="grid gap-2 rounded-field border border-border p-3" key={row.externalId}>
               <span className="flex items-baseline justify-between gap-3">
@@ -121,6 +122,16 @@ export function PluggyCardReview({ id, onClose }: { id: string; onClose: () => v
                     date: dateLabel(candidate.date),
                     amount: fmt(row.amount),
                   })}
+                </span>
+              )}
+              {defaults && (defaults.description || defaults.merchant || defaults.category) && (
+                <span className="grid gap-1 rounded-field bg-surface-2 p-2.5 text-xs wrap-anywhere text-muted">
+                  <span className="font-semibold text-text">{t("reviewImportRule")}</span>
+                  {defaults.description && (
+                    <span>{t("reviewImportDescription", { description: defaults.description })}</span>
+                  )}
+                  {defaults.merchant && <span>{t("reviewImportMerchant", { merchant: defaults.merchant })}</span>}
+                  {defaults.category && <span>{t("reviewImportCategory", { category: defaults.category })}</span>}
                 </span>
               )}
               <select

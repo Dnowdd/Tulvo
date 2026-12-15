@@ -40,6 +40,7 @@ model User {
   pluggySettings      PluggySettings?
   pluggySyncRuns      PluggySyncRun[]
   merchants           Merchant[]
+  importRules         ImportRule[]
 
   @@unique([email])
   @@map("user")
@@ -100,6 +101,7 @@ model Category {
   cardExpenses CardExpense[]
 
   subscriptions Subscription[]
+  importRules   ImportRule[]
 
   @@unique([userId, name])
   @@index([userId])
@@ -386,6 +388,7 @@ model StatementImportIdentity {
   linkedAt           DateTime?   @default(now())
   matchReason        String?
   sourceBalanceCents BigInt?
+  sourceDescription  String?
   transactionId      String
   transaction        Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
 
@@ -637,7 +640,43 @@ model Merchant {
   transactions  Transaction[]
   subscriptions Subscription[]
   cardExpenses  CardExpense[]
+  importRules   ImportRule[]
 
   @@index([userId, name])
   @@map("merchant")
+}
+
+enum ImportRuleScope {
+  all
+  bank
+  card
+}
+
+enum ImportRuleOperator {
+  exact
+  contains
+}
+
+model ImportRule {
+  id                String             @id @default(cuid())
+  userId            String
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scope             ImportRuleScope    @default(all)
+  operator          ImportRuleOperator @default(exact)
+  pattern           String
+  normalizedPattern String
+  enabled           Boolean            @default(true)
+  description       String?
+  categoryId        String?
+  category          Category?          @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  merchantId        String?
+  merchant          Merchant?          @relation(fields: [merchantId], references: [id], onDelete: SetNull)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@unique([userId, scope, operator, normalizedPattern])
+  @@index([userId, enabled])
+  @@index([categoryId])
+  @@index([merchantId])
+  @@map("import_rule")
 }

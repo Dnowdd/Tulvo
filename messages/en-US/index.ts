@@ -13,6 +13,7 @@ import pluggyConnections from "./pluggyConnections.json";
 import merchants from "./merchants.json";
 import extrato from "./extrato.json";
 import statementImport from "./statementImport.json";
+import importRules from "./importRules.json";
 import categories from "./categories.json";
 import dashboard from "./dashboard.json";
 import accounts from "./accounts.json";
@@ -40,6 +41,7 @@ const messages: typeof ptBR = {
   merchants,
   extrato,
   statementImport,
+  importRules,
   categories,
   dashboard,
   accounts,

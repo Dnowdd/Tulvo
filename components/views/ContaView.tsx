@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { AiSettingsForm } from "@/components/ai/AiSettingsForm";
@@ -280,6 +281,7 @@ export function ContaView({
 }) {
   const t = useTranslations("account");
   const tCommon = useTranslations("common");
+  const importRules = useTranslations("importRules");
   const locale = useLocale();
   const [deleting, setDeleting] = useState(false);
   const since = new Date(createdAt).toLocaleDateString(locale, { month: "long", year: "numeric" });
@@ -325,6 +327,13 @@ export function ContaView({
 
       <Section title={t("merchants.title")} description={t("merchants.description")}>
         <MerchantManager merchants={merchants} />
+      </Section>
+
+      <Section title={importRules("title")} description={importRules("accountDescription")}>
+        <Link id="import-rules" href="/import-rules" className={btn}>
+          <Icon name="filter" size={15} />
+          {importRules("manage")}
+        </Link>
       </Section>
 
       <Section title={t("data.title")} description={t("data.description")}>

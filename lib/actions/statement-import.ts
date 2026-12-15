@@ -6,6 +6,8 @@ import { getTranslations } from "next-intl/server";
 import { isoDay, parseDay } from "@/lib/dates";
 import { isDemoEmail } from "@/lib/demo-config";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { loadImportRules } from "@/lib/import-rules/data";
+import { matchImportRules } from "@/lib/import-rules/match";
 import { incrementAccountBalances, transferEntries } from "@/lib/ledger-write";
 import { loadMerchantCandidates } from "@/lib/merchants/data";
 import { guessMerchant } from "@/lib/merchants/match";
@@ -31,7 +33,7 @@ import {
   type ImportPreview,
   type ImportResult,
 } from "@/lib/statement-import-types";
-import { matchStatementRows } from "@/lib/statement-match";
+import { matchStatementRows, recordedStatementDescription } from "@/lib/statement-match";
 
 const MATCH_WINDOW_DAYS = 3;
 const DAY_MS = 86_400_000;
@@ -47,7 +49,9 @@ const ledgerSelection = {
   kind: true,
   transferGroupId: true,
   cofrinhoMovement: { select: { id: true } },
-  statementImportIdentities: { select: { externalId: true, origin: true, sourceBalanceCents: true } },
+  statementImportIdentities: {
+    select: { externalId: true, origin: true, sourceBalanceCents: true, sourceDescription: true },
+  },
 } satisfies Prisma.TransactionSelect;
 
 type LedgerEntry = Prisma.TransactionGetPayload<{ select: typeof ledgerSelection }>;
@@ -80,6 +84,7 @@ type ImportErrorKey =
   | "checkTransferAccounts"
   | "counterpartInTransfer"
   | "invalidCategory"
+  | "invalidMerchant"
   | "invalidAction"
   | "splitMismatch"
   | "accountsUnavailable"
@@ -187,6 +192,7 @@ function readDecisions(formData: FormData, allowEmpty: boolean) {
       "transactionId",
       "description",
       "categoryId",
+      "merchantId",
       "transferAccountId",
       "counterpartTransactionId",
       "confirmPendingTransfer",
@@ -200,7 +206,7 @@ function readDecisions(formData: FormData, allowEmpty: boolean) {
     }
     if (
       (decision.action !== "import") !== Boolean(decision.transactionId) ||
-      (decision.action === "split" && (decision.transferAccountId || decision.categoryId)) ||
+      (decision.action === "split" && (decision.transferAccountId || decision.categoryId || decision.merchantId)) ||
       ((decision.counterpartTransactionId || decision.confirmPendingTransfer) && !decision.transferAccountId)
     ) {
       throw new ImportError("checkSelectedEntries", { line: item.line });
@@ -299,7 +305,7 @@ export async function previewStatementImport(formData: FormData): Promise<Result
     if (!rows.length) return { ok: true, data: { rows: [], issues, balanceCents, closingBalanceCents } };
 
     const days = rows.map((row) => parseDay(row.date).getTime());
-    const [identities, ledger, categories, pendingTransfers] = await Promise.all([
+    const [identities, ledger, categories, pendingTransfers, rules] = await Promise.all([
       loadIdentities(prisma, user.id, accountId, rows),
       prisma.transaction.findMany({
         where: {
@@ -315,7 +321,9 @@ export async function previewStatementImport(formData: FormData): Promise<Result
       }),
       prisma.category.findMany({ where: { userId: user.id }, select: { id: true, name: true, kind: true } }),
       loadPendingBankTransfers(prisma, user.id, accountId, user.name, pluggyReview?.pending ?? []),
+      loadImportRules(user.id),
     ]);
+    const merchantNames = new Map(rules.map(({ merchantId, merchantName }) => [merchantId, merchantName]));
     const byFingerprint = new Map(identities.map((identity) => [identity.fingerprint, identity]));
     const prepared = rows.map(({ fingerprint, ...row }) => {
       const identity = byFingerprint.get(fingerprint);
@@ -333,6 +341,7 @@ export async function previewStatementImport(formData: FormData): Promise<Result
     const matchingLedger = ledger.map((entry) => ({
       id: entry.id,
       description: entry.description,
+      comparisonDescription: recordedStatementDescription(entry.statementImportIdentities),
       accountId: entry.accountId,
       amountCents: amountCents(entry.amount),
       date: isoDay(entry.date),
@@ -411,11 +420,29 @@ export async function previewStatementImport(formData: FormData): Promise<Result
               ? { ...candidate, reasons: [...candidate.reasons, { code: "conflictingBankIdentity" as const }] }
               : candidate,
           );
+          const rule = row.existingId
+            ? {}
+            : matchImportRules(rules, {
+                scope: "bank",
+                description: row.description,
+                detail: row.detail,
+                kind: row.amountCents > 0 ? "RECEITA" : "DESPESA",
+              });
+          const merchantName = rule.merchantId ? merchantNames.get(rule.merchantId) : undefined;
+          const ruleSuggestion =
+            rule.description || rule.categoryId || merchantName
+              ? {
+                  description: rule.description,
+                  categoryId: rule.categoryId,
+                  merchant: rule.merchantId && merchantName ? { id: rule.merchantId, name: merchantName } : undefined,
+                }
+              : undefined;
           return {
             ...row,
             ...match,
             candidates,
             transferCandidates,
+            ruleSuggestion,
             pluggyReviewReason:
               statement.isPluggy && !row.existingId
                 ? bankReviewReason(match, invoicePayments.has(row.line), initialBatch)
@@ -501,16 +528,18 @@ async function saveStatement(
   const accountIds = new Set([accountId]);
   const entryIds = new Set<string>();
   const categoryIds = new Set<string>();
-  for (const { transferAccountId, transactionId, counterpartTransactionId, categoryId } of selections) {
+  const merchantIds = new Set<string>();
+  for (const { transferAccountId, transactionId, counterpartTransactionId, categoryId, merchantId } of selections) {
     if (transferAccountId) accountIds.add(transferAccountId);
     if (transactionId) entryIds.add(transactionId);
     if (counterpartTransactionId) entryIds.add(counterpartTransactionId);
     if (categoryId) categoryIds.add(categoryId);
+    if (merchantId) merchantIds.add(merchantId);
   }
 
   return prisma.$transaction(
     async (tx) => {
-      const [accounts, ledger, categories, previous, pluggyReview] = await Promise.all([
+      const [accounts, ledger, categories, previous, pluggyReview, rules, selectedMerchants] = await Promise.all([
         tx.bankAccount.findMany({
           where: { id: { in: [...accountIds] }, userId, archivedAt: null },
           select: { id: true, name: true, balance: true },
@@ -525,10 +554,18 @@ async function saveStatement(
         }),
         loadIdentities(tx, userId, accountId, rows),
         loadPluggyReview(tx, userId, statement),
+        loadImportRules(userId, tx),
+        merchantIds.size
+          ? tx.merchant.findMany({
+              where: { id: { in: [...merchantIds] }, OR: [{ userId }, { userId: null }] },
+              select: { id: true },
+            })
+          : [],
       ]);
       const accountById = new Map(accounts.map((item) => [item.id, item]));
       const ledgerById = new Map(ledger.map((item) => [item.id, item]));
       const categoryById = new Map(categories.map((item) => [item.id, item]));
+      const allowedMerchants = new Set(selectedMerchants.map(({ id }) => id));
       const saved = new Map(previous.map((item) => [item.fingerprint, item]));
       const account = accountById.get(accountId);
       if (!account) throw new ImportError("accountUnavailable");
@@ -542,6 +579,7 @@ async function saveStatement(
       const used = new Set(previous.map((item) => item.transactionId));
       const balanceChanges = new Map<string, bigint>();
       const newEntries: Prisma.TransactionCreateManyInput[] = [];
+      const originalNames = new Map<string, { source: string; forMerchantGuess: boolean }>();
       const identities: Prisma.StatementImportIdentityCreateManyInput[] = [];
       const conversions = new Map<string, string>();
       const splits = new Map<string, { rows: IdentifiedStatementRow[]; divide: boolean }>();
@@ -571,6 +609,7 @@ async function saveStatement(
         transactionId: string,
         matchReason: "created" | "manual" | "transfer" | "split",
         destination = accountId,
+        sourceDescription?: string,
       ) {
         identities.push({
           accountId: destination,
@@ -580,6 +619,7 @@ async function saveStatement(
           origin,
           matchReason,
           sourceBalanceCents: row.balanceCents === null ? null : BigInt(row.balanceCents),
+          sourceDescription,
         });
       }
 
@@ -613,7 +653,8 @@ async function saveStatement(
         if (picked && conflictingBankIdentity(row, origin, picked.statementImportIdentities)) {
           throw new ImportError("alreadyLinked", { line: row.line });
         }
-        const description = decision.description || statementDescription(row);
+        const sourceDescription = statementDescription(row);
+        let description = decision.description || sourceDescription;
         const date = parseDay(row.date);
         let transactionId = picked?.id;
         if (decision.transferAccountId) {
@@ -708,18 +749,50 @@ async function saveStatement(
           }
         } else if (!picked) {
           const kind = row.amountCents > 0 ? "ENTRADA" : "SAIDA";
+          const categoryKind = kind === "ENTRADA" ? "RECEITA" : "DESPESA";
+          const rule = matchImportRules(rules, {
+            scope: "bank",
+            description: row.description,
+            detail: row.detail,
+            kind: categoryKind,
+          });
           const category = decision.categoryId ? categoryById.get(decision.categoryId) : null;
-          if (decision.categoryId && (!category || category.kind !== (kind === "ENTRADA" ? "RECEITA" : "DESPESA"))) {
+          if (decision.categoryId && (!category || category.kind !== categoryKind)) {
             throw new ImportError("invalidCategory", { line: row.line });
           }
+          if (decision.merchantId && !allowedMerchants.has(decision.merchantId)) {
+            throw new ImportError("invalidMerchant", { line: row.line });
+          }
+          if (decision.description === undefined) description = rule.description ?? sourceDescription;
           transactionId = addEntry(
-            { userId, accountId, date, description, kind, amount: row.amountCents / 100, categoryId: category?.id },
+            {
+              userId,
+              accountId,
+              date,
+              description,
+              kind,
+              amount: row.amountCents / 100,
+              categoryId: decision.categoryId === undefined ? rule.categoryId : category?.id,
+              merchantId: decision.merchantId === undefined ? rule.merchantId : decision.merchantId || null,
+            },
             row.amountCents,
           );
+          if (description !== sourceDescription) {
+            originalNames.set(transactionId, {
+              source: sourceDescription,
+              forMerchantGuess: description === rule.description,
+            });
+          }
         }
 
         if (!transactionId) throw new ImportError("invalidAction", { line: row.line });
-        linkIdentity(row, transactionId, decision.transferAccountId ? "transfer" : picked ? "manual" : "created");
+        linkIdentity(
+          row,
+          transactionId,
+          decision.transferAccountId ? "transfer" : picked ? "manual" : "created",
+          accountId,
+          originalNames.get(transactionId)?.source,
+        );
         if (picked) {
           matched++;
           if (nameOptions.renameMatched) queueName(picked.id, row);
@@ -787,8 +860,10 @@ async function saveStatement(
       if (newEntries.length) {
         const candidates = await loadMerchantCandidates(userId);
         for (const entry of newEntries) {
-          if (entry.kind === "MOVIMENTACAO" || entry.merchantId) continue;
-          entry.merchantId = guessMerchant(entry.description, candidates)?.id ?? null;
+          if (entry.kind === "MOVIMENTACAO" || entry.merchantId !== undefined) continue;
+          const original = entry.id ? originalNames.get(entry.id) : undefined;
+          const source = original?.forMerchantGuess ? original.source : entry.description;
+          entry.merchantId = guessMerchant(source, candidates)?.id ?? null;
         }
         await tx.transaction.createMany({ data: newEntries });
       }
