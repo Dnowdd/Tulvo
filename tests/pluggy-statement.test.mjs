@@ -34,6 +34,10 @@ const { cardNoticeVersion, cardReviewVersion, planCardSync } = await import(
     code
       .replace('import "server-only";', "")
       .replace("@/lib/dates", moduleUrl("../lib/dates.ts"))
+      .replaceAll(
+        "./card-source-version",
+        moduleUrl("../lib/pluggy/card-source-version.ts", (source) => source.replace("./sync-review", reviewUrl)),
+      )
       .replace("./sync-review", reviewUrl),
   )
 );

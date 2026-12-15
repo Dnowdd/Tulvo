@@ -10,6 +10,7 @@ const { outputFiles } = buildSync({
     resolveDir: fileURLToPath(new URL("..", import.meta.url)),
   },
   bundle: true,
+  platform: "node",
   write: false,
   format: "esm",
 });

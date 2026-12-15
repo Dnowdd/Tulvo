@@ -29,6 +29,7 @@ const { outputFiles } = await build({
     resolveDir: fileURLToPath(new URL("..", import.meta.url)),
   },
   bundle: true,
+  platform: "node",
   write: false,
   format: "esm",
   plugins: [

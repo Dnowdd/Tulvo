@@ -163,29 +163,40 @@ model CreditCard {
   @@map("credit_card")
 }
 
+enum CardAdjustmentKind {
+  refund
+  fee
+}
+
 model CardExpense {
-  id           String     @id @default(cuid())
-  userId       String
-  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  cardId       String
-  card         CreditCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
-  categoryId   String?
-  category     Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  description  String
-  importOrigin String?    @default("manual")
-  amount       Decimal    @db.Decimal(14, 2)
-  date         DateTime   @db.Date
-  paidAt       DateTime?
-  merchantId   String?
-  merchant     Merchant?  @relation(fields: [merchantId], references: [id], onDelete: SetNull)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  id                String              @id @default(cuid())
+  userId            String
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardId            String
+  card              CreditCard          @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  categoryId        String?
+  category          Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  description       String
+  importOrigin      String?             @default("manual")
+  amount            Decimal             @db.Decimal(14, 2)
+  adjustmentKind    CardAdjustmentKind?
+  originalExpenseId String?
+  originalExpense   CardExpense?        @relation("CardExpenseAdjustments", fields: [originalExpenseId, userId, cardId], references: [id, userId, cardId], onDelete: NoAction)
+  adjustments       CardExpense[]       @relation("CardExpenseAdjustments")
+  date              DateTime            @db.Date
+  paidAt            DateTime?
+  merchantId        String?
+  merchant          Merchant?           @relation(fields: [merchantId], references: [id], onDelete: SetNull)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
 
   subscriptionCharge SubscriptionCharge?
   pluggyTransaction  PluggyCardTransaction?
 
+  @@unique([id, userId, cardId])
   @@index([userId])
   @@index([cardId, paidAt])
+  @@index([originalExpenseId])
   @@map("card_expense")
 }
 

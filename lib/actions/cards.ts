@@ -124,11 +124,27 @@ export async function createCardExpense(input: CardExpenseInput) {
 export async function deleteCardExpense(id: string) {
   const user = await requireUser();
   const t = await getTranslations("cards.errors");
-  const expense = await prisma.cardExpense.findFirst({ where: { id, userId: user.id } });
+  const expense = await prisma.cardExpense.findFirst({
+    where: { id, userId: user.id },
+    select: { paidAt: true, _count: { select: { adjustments: true } } },
+  });
   if (!expense) throw new Error(t("expenseNotFound"));
   if (expense.paidAt) throw new Error(t("expensePaid"));
-  const deleted = await prisma.cardExpense.deleteMany({ where: { id, userId: user.id, paidAt: null } });
-  if (!deleted.count) throw new Error(t("expensePaid"));
+  if (expense._count.adjustments) throw new Error(t("expenseHasAdjustments"));
+  try {
+    const deleted = await prisma.cardExpense.deleteMany({
+      where: { id, userId: user.id, paidAt: null, adjustments: { none: {} } },
+    });
+    if (!deleted.count) {
+      const dependent = await prisma.cardExpense.count({ where: { userId: user.id, originalExpenseId: id } });
+      throw new Error(t(dependent ? "expenseHasAdjustments" : "expensePaid"));
+    }
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2003") {
+      throw new Error(t("expenseHasAdjustments"));
+    }
+    throw error;
+  }
   revalidatePath("/", "layout");
 }
 

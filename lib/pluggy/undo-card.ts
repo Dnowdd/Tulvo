@@ -28,6 +28,7 @@ export async function inspectCardUndo(
           updatedAt: true,
           paidAt: true,
           subscriptionCharge: { select: { id: true } },
+          _count: { select: { adjustments: true } },
           pluggyTransaction: { select: { externalId: true, sourceVersion: true, sourcePluggyId: true } },
         },
       },
@@ -51,7 +52,7 @@ export async function inspectCardUndo(
       reason = "identity_changed";
     } else if (entry.status === "created") {
       if (expense.paidAt) reason = "paid";
-      else if (expense.subscriptionCharge) reason = "dependent";
+      else if (expense.subscriptionCharge || expense._count.adjustments) reason = "dependent";
       else if (
         !inRun(expense.createdAt, run) ||
         !inRun(expense.updatedAt, run) ||
@@ -68,6 +69,7 @@ export async function inspectCardUndo(
       expense.updatedAt,
       expense.paidAt,
       expense.subscriptionCharge?.id,
+      expense._count.adjustments,
       identity?.externalId,
       identity?.sourceVersion,
       identity?.sourcePluggyId,
@@ -104,7 +106,14 @@ export async function applyCardUndo(
   const removeIds = entries.filter(({ status }) => status === "created").map(({ id }) => id);
   if (!removeIds.length) return;
   const removed = await tx.cardExpense.deleteMany({
-    where: { id: { in: removeIds }, userId, cardId, paidAt: null, subscriptionCharge: { is: null } },
+    where: {
+      id: { in: removeIds },
+      userId,
+      cardId,
+      paidAt: null,
+      subscriptionCharge: { is: null },
+      adjustments: { none: {} },
+    },
   });
   if (removed.count !== removeIds.length) throw new Error("Card purchase changed");
 }

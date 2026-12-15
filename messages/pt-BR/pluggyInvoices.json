@@ -68,7 +68,12 @@
     "unavailable": "Esta fatura ou este cartão não está disponível para conferência.",
     "reconnect": "Renove a autorização do Meu Pluggy para atualizar os dados deste cartão.",
     "busy": "Uma consulta a este cartão já está em andamento ou foi feita há pouco. Aguarde a próxima tentativa.",
-    "fetchFailed": "Não foi possível consultar os dados da fatura no banco. Tente novamente."
+    "fetchFailed": "Não foi possível consultar os dados da fatura no banco. Tente novamente.",
+    "adjustmentChanged": "Atualize os dados do banco e abra o ajuste de novo.",
+    "adjustmentUnavailable": "Esse ajuste do cartão está indisponível.",
+    "adjustmentOriginal": "Escolha um lançamento elegível deste cartão.",
+    "adjustmentExceeds": "O estorno excede o valor disponível na compra original.",
+    "adjustmentFailed": "Não foi possível salvar o ajuste do cartão. Tente novamente."
   },
   "installments": {
     "title": "Compras parceladas",
@@ -102,5 +107,26 @@
     "posted": "{name} · {date}",
     "openBill": "Ver lançamentos da fatura",
     "showMore": "Ver mais compras"
+  },
+  "adjustments": {
+    "title": "Conciliar ajuste",
+    "loading": "Carregando ajuste…",
+    "alreadyLinked": "Já vinculado no Tulvo.",
+    "original": "Compra original",
+    "suggested": "Sugerida",
+    "remainingRefund": "Este estorno cobre todo o valor que ainda pode ser devolvido.",
+    "partialRefund": "Este estorno cobre parte do valor que ainda pode ser devolvido.",
+    "chooseOriginal": "Escolha a compra que recebeu este estorno.",
+    "noEligiblePurchase": "Nenhuma compra elegível foi encontrada neste cartão.",
+    "feeHelp": "A tarifa será adicionada a este cartão.",
+    "close": "Fechar",
+    "approve": "Confirmar ajuste",
+    "saving": "Salvando…",
+    "openRefund": "Conciliar estorno",
+    "openFee": "Conciliar tarifa",
+    "saved": "Ajuste salvo.",
+    "feeChoice": "Tarifa existente",
+    "newFee": "Registrar nova tarifa",
+    "chooseFee": "Vincule a tarifa existente ou registre uma nova."
   }
 }

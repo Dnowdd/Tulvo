@@ -34,7 +34,8 @@
     "deleteDescription": "The expense “{description}” will be removed from the bill.",
     "addFirst": "Add your first card",
     "addAnother": "Add another card",
-    "addHint": "Limit, closing and due dates are up to you"
+    "addHint": "Limit, closing and due dates are up to you",
+    "invoiceCredit": "Credit on card"
   },
   "modal": {
     "titleEdit": "Edit card",
@@ -120,6 +121,7 @@
     "expenseNotFound": "Entry not found.",
     "expensePaid": "This entry is already part of a paid bill.",
     "invoiceChanged": "The invoice total changed. Check the new total and try again.",
-    "emptyInvoice": "This card's bill is at zero."
+    "emptyInvoice": "This card's bill is at zero.",
+    "expenseHasAdjustments": "This purchase has linked refunds."
   }
 }

@@ -34,7 +34,8 @@
     "deleteDescription": "O gasto “{description}” será excluído da fatura.",
     "addFirst": "Adicionar seu primeiro cartão",
     "addAnother": "Adicionar outro cartão",
-    "addHint": "Limite, fechamento e vencimento ficam por sua conta"
+    "addHint": "Limite, fechamento e vencimento ficam por sua conta",
+    "invoiceCredit": "Crédito no cartão"
   },
   "modal": {
     "titleEdit": "Editar cartão",
@@ -120,6 +121,7 @@
     "expenseNotFound": "Lançamento não encontrado.",
     "expensePaid": "Esse lançamento já entrou numa fatura paga.",
     "invoiceChanged": "O valor da fatura mudou. Confira o novo total e tente novamente.",
-    "emptyInvoice": "A fatura desse cartão está zerada."
+    "emptyInvoice": "A fatura desse cartão está zerada.",
+    "expenseHasAdjustments": "Esta compra tem estornos vinculados."
   }
 }

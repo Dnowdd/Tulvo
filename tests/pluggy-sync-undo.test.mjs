@@ -92,6 +92,7 @@ function expense(entry, extras = {}) {
     updatedAt: finishedAt,
     paidAt: null,
     subscriptionCharge: null,
+    _count: { adjustments: 0 },
     pluggyTransaction: {
       externalId: entry.externalId,
       sourcePluggyId: entry.id,
@@ -109,8 +110,9 @@ test("card undo protects paid, edited and dependent expenses and keeps local mat
     historyRow("created", "edited"),
     historyRow("created", "changed-id"),
     historyRow("matched", "paid-match"),
+    historyRow("created", "refunded"),
   ];
-  const { entries } = readUndoEntries(stored(rows), "card", 5);
+  const { entries } = readUndoEntries(stored(rows), "card", 6);
   const tx = {
     creditCard: {
       async findFirst(args) {
@@ -123,6 +125,7 @@ test("card undo protects paid, edited and dependent expenses and keeps local mat
             expense(entries[3], { updatedAt: after }),
             expense(entries[4], { pluggyTransaction: null }),
             expense(entries[5], { paidAt: after, updatedAt: after }),
+            expense(entries[6], { _count: { adjustments: 1 } }),
           ],
         };
       },
@@ -131,7 +134,7 @@ test("card undo protects paid, edited and dependent expenses and keeps local mat
   const inspected = await inspectCardUndo(tx, "owner", "card", entries, { startedAt, finishedAt });
   assert.deepEqual(
     [...inspected.values()].map(({ reason }) => reason),
-    [null, "paid", "dependent", "changed", "identity_changed", null],
+    [null, "paid", "dependent", "changed", "identity_changed", null, "dependent"],
   );
 
   const operations = [];
@@ -149,6 +152,7 @@ test("card undo protects paid, edited and dependent expenses and keeps local mat
         async deleteMany({ where }) {
           assert.equal(where.paidAt, null);
           assert.deepEqual(where.subscriptionCharge, { is: null });
+          assert.deepEqual(where.adjustments, { none: {} });
           operations.push(...where.id.in.map((id) => `remove:${id}`));
           return { count: where.id.in.length };
         },

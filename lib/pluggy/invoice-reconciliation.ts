@@ -44,6 +44,8 @@ export type PluggyInvoiceComparison = {
     description: string;
     amountCents: number | null;
     status: PluggyInvoiceLineStatus;
+    adjustmentKind?: PluggyInvoiceLine["adjustmentKind"];
+    sourceExternalId?: string;
     local: InvoiceLocalExpense | null;
     differenceCents: number | null;
   }[];
@@ -242,8 +244,9 @@ function invoiceLines(
       linked && line.amountCents !== null && !conflictingLine ? difference(line.amountCents, linked.amountCents) : null;
     let status: PluggyInvoiceLineStatus;
     if (conflictingLine) status = "ambiguous";
-    else if (line.kind === "adjustment") status = "adjustment";
+    else if (line.kind === "adjustment" && !line.adjustmentKind) status = "adjustment";
     else if (linked && delta !== null) status = delta === 0 ? "linked" : "differentAmount";
+    else if (line.kind === "adjustment") status = "adjustment";
     else if (previous && !previous.cardExpenseId && !previous.matchReason) status = "ignored";
     else if (line.amountCents === null) status = "unverified";
     else if (candidate) status = "possibleMatch";
@@ -256,6 +259,8 @@ function invoiceLines(
       description: line.description,
       amountCents: line.amountCents,
       status,
+      ...(line.adjustmentKind ? { adjustmentKind: line.adjustmentKind } : {}),
+      ...(line.adjustmentKind && line.sourceVersion ? { sourceExternalId: line.externalId } : {}),
       local: counterpart && {
         id: counterpart.id,
         day: counterpart.day,

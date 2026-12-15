@@ -4,6 +4,7 @@ import { useEffect, useId, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
+import { PluggyCardAdjustmentReview } from "@/components/pluggy/PluggyCardAdjustmentReview";
 import { FieldSelect } from "@/components/ui/FieldSelect";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
@@ -44,12 +45,15 @@ function LineGroup({
   group,
   lines,
   open = false,
+  onAdjustment,
 }: {
   group: "unresolved" | "matched" | "other";
   lines: Line[];
   open?: boolean;
+  onAdjustment?: (externalId: string) => void;
 }) {
   const t = useTranslations("pluggyInvoices.lines");
+  const adjust = useTranslations("pluggyInvoices.adjustments");
   const format = useFormatter();
   if (!lines.length) return null;
 
@@ -77,6 +81,15 @@ function LineGroup({
                   {t(`status.${line.status}`)}
                 </span>
               </p>
+              {line.status === "adjustment" && line.sourceExternalId && onAdjustment && (
+                <button
+                  type="button"
+                  className={`${btn} mt-2 !h-8 !px-2.5 !text-xs`}
+                  onClick={() => onAdjustment(line.sourceExternalId!)}
+                >
+                  {adjust(line.adjustmentKind === "refund" ? "openRefund" : "openFee")}
+                </button>
+              )}
             </div>
             <dl className="flex min-w-0 flex-wrap gap-x-4 gap-y-2 text-xs sm:justify-end">
               <div>
@@ -156,14 +169,18 @@ function Fact({ label, cents }: { label: string; cents: number | null }) {
   );
 }
 
-function InvoiceDetails({ selected }: { selected: Comparison }) {
+function InvoiceDetails({ selected, cardId }: { selected: Comparison; cardId: string }) {
   const t = useTranslations("pluggyInvoices");
   const format = useFormatter();
+  const router = useRouter();
+  const toast = useToast();
+  const [adjustment, setAdjustment] = useState<string | null>(null);
   const { cycle, payment, lines } = selected;
   const grouped = { unresolved: [] as Line[], matched: [] as Line[], other: [] as Line[] };
   for (const line of lines) {
     if (line.status === "linked") grouped.matched.push(line);
-    else if (line.status === "ignored" || line.status === "adjustment") grouped.other.push(line);
+    else if (line.status === "ignored" || (line.status === "adjustment" && !line.sourceExternalId))
+      grouped.other.push(line);
     else grouped.unresolved.push(line);
   }
   const day = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium", timeZone: "UTC" });
@@ -176,7 +193,7 @@ function InvoiceDetails({ selected }: { selected: Comparison }) {
           <h2 className="font-semibold">{t("lines.title")}</h2>
           {!lines.length && <p className="mt-1 text-sm text-muted">{t("lines.empty")}</p>}
         </div>
-        <LineGroup group="unresolved" lines={grouped.unresolved} open />
+        <LineGroup group="unresolved" lines={grouped.unresolved} onAdjustment={setAdjustment} open />
         <LineGroup group="matched" lines={grouped.matched} />
         <LineGroup group="other" lines={grouped.other} />
       </section>
@@ -215,6 +232,17 @@ function InvoiceDetails({ selected }: { selected: Comparison }) {
           )}
         </section>
       </div>
+      {adjustment && (
+        <PluggyCardAdjustmentReview
+          input={{ cardId, billId: selected.bill.id, externalId: adjustment }}
+          onClose={() => setAdjustment(null)}
+          onApproved={() => {
+            setAdjustment(null);
+            toast(t("adjustments.saved"));
+            router.refresh();
+          }}
+        />
+      )}
     </>
   );
 }
@@ -509,7 +537,9 @@ export function PluggyInvoiceReconciliation({ result, cardId }: { result: Result
               <p className="text-sm text-muted">{t("noBills")}</p>
             )}
           </section>
-          {data.selected && <InvoiceDetails selected={data.selected} />}
+          {data.selected && (
+            <InvoiceDetails key={data.selected.bill.id} selected={data.selected} cardId={currentCardId} />
+          )}
           {data.collectedAt && <PendingPurchases data={data.pendingPurchases} cardId={currentCardId} />}
           {data.collectedAt && <Installments data={data.installments} selectedBillId={data.selected?.bill.id} />}
         </>

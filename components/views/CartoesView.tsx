@@ -65,7 +65,7 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
   const destinations = cards
     .filter((card) => !connected.has(card.id))
     .map(({ id, name, brand }) => ({ id, name, detail: brand }));
-  const totalOpen = cards.reduce((s, c) => s + c.openAmount, 0);
+  const totalOpen = cards.reduce((s, c) => s + Math.max(0, c.openAmount), 0);
   const totalLimit = cards.reduce((s, c) => s + c.creditLimit, 0);
   const available = totalLimit - totalOpen;
   const nextDue = nextDueLabel(cards);
@@ -111,7 +111,8 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
 
         {cards.map((card) => {
           const connection = connected.get(card.id);
-          const pct = card.creditLimit > 0 ? (card.openAmount / card.creditLimit) * 100 : 0;
+          const used = Math.max(0, card.openAmount);
+          const pct = card.creditLimit > 0 ? (used / card.creditLimit) * 100 : 0;
           return (
             <section className={`${cardCls} col-span-12 scroll-mt-24`} id={`cartao-${card.id}`} key={card.id}>
               <div className="grid gap-4">
@@ -142,9 +143,9 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex gap-7.5">
                       <div>
-                        <div className={label}>{t("currentInvoice")}</div>
+                        <div className={label}>{t(card.openAmount < 0 ? "invoiceCredit" : "currentInvoice")}</div>
                         <div className="mt-1.75">
-                          <Money value={card.openAmount} size={26} weight={450} display dimOpacity={0.45} />
+                          <Money value={Math.abs(card.openAmount)} size={26} weight={450} display dimOpacity={0.45} />
                         </div>
                       </div>
                       <div>
@@ -176,7 +177,7 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
                     <div className="mb-2 flex justify-between">
                       <span className="text-[12.5px] text-muted">{t("limitUsed", { pct: Math.round(pct) })}</span>
                       <span className={`${num} text-[12.5px] text-faint`}>
-                        {t("usedOf", { used: fmt0(card.openAmount), limit: fmt0(card.creditLimit) })}
+                        {t("usedOf", { used: fmt0(used), limit: fmt0(card.creditLimit) })}
                       </span>
                     </div>
                     <Bar pct={pct} color={pct > 70 ? "var(--neg)" : "var(--accent)"} height={8} />

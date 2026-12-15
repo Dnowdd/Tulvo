@@ -1,6 +1,7 @@
 import { normalizeText } from "@/lib/merchants/match";
+import { cardSourceVersion } from "./card-source-version";
 import { pluggyDay, pluggyToday } from "./statement";
-import { possibleInvoicePayment } from "./sync-review";
+import { cardReviewRows, possibleInvoicePayment } from "./sync-review";
 
 export const MAX_INVOICE_BILLS = 24;
 export const MAX_INVOICE_ROWS = 2_000;
@@ -37,6 +38,8 @@ export type PluggyInvoiceLine = {
   description: string;
   amountCents: number | null;
   kind: "purchase" | "adjustment";
+  adjustmentKind?: "refund" | "fee";
+  sourceVersion?: string;
   installment?: PluggyInstallmentMetadata;
 };
 
@@ -222,6 +225,27 @@ function chargeKind(type: unknown, operation: unknown, feeType: unknown): Pluggy
     : "purchase";
 }
 
+function providerAdjustmentKind(
+  type: unknown,
+  operation: unknown,
+  feeType: unknown,
+  description: string,
+): PluggyInvoiceLine["adjustmentKind"] {
+  if (operation === "CASHBACK" || operation === "OPERACOES_CREDITO_CONTRATADAS_CARTAO") return undefined;
+  if (
+    type === "CREDIT" &&
+    (operation === "ESTORNO" || /\b(?:estorno|reembolso|devolucao|refund)\b/.test(normalizeText(description)))
+  )
+    return "refund";
+  const fee = typeof feeType === "string" ? normalizeText(feeType) : "";
+  if (
+    type === "DEBIT" &&
+    (operation === "TARIFA" || (fee && !["na", "n a", "none", "not applicable", "sem tarifa"].includes(fee)))
+  )
+    return "fee";
+  return undefined;
+}
+
 function installmentMetadata(metadata: Record<string, unknown> | null, cached: boolean) {
   const number = cached ? metadata?.number : metadata?.installmentNumber;
   const total = cached ? metadata?.total : metadata?.totalInstallments;
@@ -273,6 +297,44 @@ function invoiceLine<BillId extends string | null>(value: unknown, billId: BillI
       ? "adjustment"
       : "purchase"
     : chargeKind(row.type, row.operationType, metadata?.feeType);
+  const adjustmentKind =
+    kind !== "adjustment"
+      ? undefined
+      : cached
+        ? row.adjustmentKind === "refund" || row.adjustmentKind === "fee"
+          ? row.adjustmentKind
+          : undefined
+        : providerAdjustmentKind(row.type, row.operationType, metadata?.feeType, description);
+  let sourceVersion: string | undefined;
+  if (adjustmentKind && amountCents !== null) {
+    if (cached) {
+      if (typeof row.sourceVersion === "string" && /^[\w-]{43}$/.test(row.sourceVersion))
+        sourceVersion = row.sourceVersion;
+    } else {
+      const [review] = cardReviewRows(
+        [
+          {
+            id: sourcePluggyId,
+            providerId,
+            date,
+            description: typeof row.description === "string" ? row.description : description,
+            amount: amountCents / 100,
+            currencyCode: "BRL",
+            type: row.type === "CREDIT" ? "CREDIT" : "DEBIT",
+            operationType: typeof row.operationType === "string" ? row.operationType : null,
+            creditCardMetadata: {
+              paymentType: typeof metadata?.paymentType === "string" ? metadata.paymentType : null,
+              installmentNumber: typeof metadata?.installmentNumber === "number" ? metadata.installmentNumber : null,
+              totalInstallments: typeof metadata?.totalInstallments === "number" ? metadata.totalInstallments : null,
+            },
+          },
+        ],
+        date,
+        date,
+      );
+      if (review) sourceVersion = cardSourceVersion(review);
+    }
+  }
   const installment =
     kind === "purchase" ? installmentMetadata(cached ? invoiceRecord(row.installment) : metadata, cached) : undefined;
   return {
@@ -284,6 +346,8 @@ function invoiceLine<BillId extends string | null>(value: unknown, billId: BillI
     description,
     amountCents,
     kind,
+    ...(adjustmentKind ? { adjustmentKind } : {}),
+    ...(sourceVersion ? { sourceVersion } : {}),
     ...(installment ? { installment } : {}),
   };
 }

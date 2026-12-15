@@ -68,7 +68,12 @@
     "unavailable": "This statement or card isn’t available for comparison.",
     "reconnect": "Renew your Meu Pluggy authorization to refresh this card.",
     "busy": "A check for this card is in progress or just finished. Wait before trying again.",
-    "fetchFailed": "Couldn’t fetch statement data from the bank. Try again."
+    "fetchFailed": "Couldn’t fetch statement data from the bank. Try again.",
+    "adjustmentChanged": "Refresh the bank data and open the adjustment again.",
+    "adjustmentUnavailable": "This card adjustment is unavailable.",
+    "adjustmentOriginal": "Choose an eligible entry on this card.",
+    "adjustmentExceeds": "The refund exceeds the amount available on the original purchase.",
+    "adjustmentFailed": "Couldn’t save the card adjustment. Try again."
   },
   "installments": {
     "title": "Installment purchases",
@@ -102,5 +107,26 @@
     "posted": "{name} · {date}",
     "openBill": "View statement transactions",
     "showMore": "Show more purchases"
+  },
+  "adjustments": {
+    "title": "Reconcile adjustment",
+    "loading": "Loading adjustment…",
+    "alreadyLinked": "Already linked in Tulvo.",
+    "original": "Original purchase",
+    "suggested": "Suggested",
+    "remainingRefund": "This refund covers the amount still refundable.",
+    "partialRefund": "This refund covers part of the remaining amount.",
+    "chooseOriginal": "Choose the purchase that received this refund.",
+    "noEligiblePurchase": "No eligible purchase was found on this card.",
+    "feeHelp": "The fee will be added to this card.",
+    "close": "Close",
+    "approve": "Approve adjustment",
+    "saving": "Saving…",
+    "openRefund": "Reconcile refund",
+    "openFee": "Reconcile fee",
+    "saved": "Adjustment saved.",
+    "feeChoice": "Existing fee",
+    "newFee": "Record a new fee",
+    "chooseFee": "Link the existing fee or record a new one."
   }
 }

@@ -3,7 +3,10 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { isoDay, parseDay } from "@/lib/dates";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { cardSourceVersion } from "./card-source-version";
 import { normalizeCardDescription, type CardReviewRow, type FetchedCardRow } from "./sync-review";
+
+export { cardSourceVersion } from "./card-source-version";
 
 const DAY = 86_400_000;
 
@@ -25,23 +28,6 @@ export function isCardNoticeVersion(value: string | null) {
 
 export function cardNoticeVersion(row: CardReviewRow) {
   return NOTICE_VERSION_PREFIX + cardSourceVersion(row);
-}
-
-export function cardSourceVersion(row: CardReviewRow & { installment?: boolean }) {
-  return (
-    row.sourceVersion ??
-    createHash("sha256")
-      .update(
-        JSON.stringify([
-          row.date,
-          row.amountCents,
-          normalizeCardDescription(row.description),
-          row.issue === "refund",
-          row.installment === true,
-        ]),
-      )
-      .digest("base64url")
-  );
 }
 
 export function isCardReviewMatch(row: CardReviewRow, expense: Expense) {
