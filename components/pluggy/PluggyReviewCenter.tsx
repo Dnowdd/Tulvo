@@ -152,7 +152,7 @@ function LinkedReview({
   if (!count) return null;
 
   return (
-    <li className={`${card} gap-3 !p-4`}>
+    <li id={`pluggy-review-${source.id}`} className={`${card} scroll-mt-24 gap-3 !p-4`}>
       <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-2">
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-bold wrap-anywhere">{source.name}</h3>

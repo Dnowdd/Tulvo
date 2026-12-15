@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { isoDay, parseDay } from "@/lib/dates";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { oldPluggyReview, type PluggyOldReview } from "@/lib/pluggy/alerts";
 import { compareBankBalance, providerBankBalance, type PluggyBalanceComparison } from "@/lib/pluggy/bank-balance";
 import { loadPluggyCardSnapshot, readPluggyCardSnapshot } from "@/lib/pluggy/card-details";
 import { pluggyImportModes, resolvePluggyImportMode, type PluggyImportMode } from "@/lib/pluggy/import-mode";
@@ -36,6 +37,7 @@ export interface PluggySourceOption {
 
 export interface PluggyLinkDto {
   id: string;
+  itemId: string;
   providerAccountId: string;
   name: string;
   last4: string | null;
@@ -52,6 +54,7 @@ export interface PluggyLinkDto {
   lastResult: ReturnType<typeof readPluggySyncStatus>["summary"];
   lastSyncIssue: ReturnType<typeof readPluggySyncStatus>["issue"];
   pendingReview: number;
+  oldReview: PluggyOldReview | null;
   initialReview: boolean;
   cardSnapshot: ReturnType<typeof readPluggyCardSnapshot>;
   balanceComparison: PluggyBalanceComparison | null;
@@ -102,8 +105,10 @@ type LinkWithBalance = Prisma.PluggyLinkGetPayload<{ include: ReturnType<typeof 
 function linkDto(link: LinkWithBalance, day: string): PluggyLinkDto {
   const { summary, issue, observedProviderUpdatedAt, bankBalance } = readPluggySyncStatus(link.lastResult);
   const bankRows = readReview(link.pendingReview, "bank");
+  const reviewRows = link.bankAccountId ? bankRows : readReview(link.pendingReview, "card");
   return {
     id: link.id,
+    itemId: link.itemId,
     providerAccountId: link.providerAccountId,
     name: link.name,
     last4: link.last4,
@@ -119,7 +124,8 @@ function linkDto(link: LinkWithBalance, day: string): PluggyLinkDto {
     lastError: link.lastError,
     lastResult: link.lastSyncedAt && summary?.alreadyPresent !== undefined ? summary : null,
     lastSyncIssue: issue,
-    pendingReview: link.bankAccountId ? bankRows.length : readReview(link.pendingReview, "card").length,
+    pendingReview: reviewRows.length,
+    oldReview: oldPluggyReview(reviewRows, day),
     initialReview: link.bankAccountId
       ? hasInitialBankReview(link.pendingReview)
       : cardInitialReviewedThrough(link.pendingReview) === null,

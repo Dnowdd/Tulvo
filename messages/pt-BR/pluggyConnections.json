@@ -23,6 +23,29 @@
   "unknownDate": "Data não informada",
   "providerUpdated": "Dados do banco de",
   "consentExpires": "Vencimento da autorização",
+  "alerts": {
+    "title": "Avisos do Meu Pluggy",
+    "empty": "Nenhum aviso nos dados consultados.",
+    "loadError": "Não foi possível consultar os avisos do Meu Pluggy.",
+    "alertCount": "{count, plural, =1 {# aviso} other {# avisos}}",
+    "group": {
+      "consents": "Autorizações e reconexões",
+      "balances": "Diferenças de saldo",
+      "bills": "Faturas próximas do vencimento",
+      "reviews": "Pendências antigas de revisão"
+    },
+    "consentDate": "Vencimento informado em {date}",
+    "billDue": "Vencimento em {date}",
+    "billTotal": "Total informado",
+    "balanceDifference": "Saldo do banco menos saldo no Tulvo",
+    "reviewCount": "{count, plural, =1 {# pendência antiga} other {# pendências antigas}}",
+    "reviewOldest": "Lançamento mais antigo de {date}",
+    "viewConnection": "Ver conexão",
+    "viewBill": "Ver cartão",
+    "viewBalance": "Conferir saldo",
+    "reviewNow": "Abrir revisão",
+    "actionAria": "{action} de {name}"
+  },
   "batch": {
     "fetchAll": "Buscar em todas as conexões",
     "runningButton": "Buscando dados…",

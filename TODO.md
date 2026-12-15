@@ -77,7 +77,7 @@ Lista viva do relançamento. Cada item vira um commit quando fica pronto.
 - [x] **Sincronização em lote.** Buscar todas as conexões com progresso individual e repetir apenas as que falharam. Manter a busca automática local com o app aberto.
 - [x] **Controles por conta e cartão.** Oferecer modos de consulta, revisão e importação automática dos casos seguros, com pausa e prévia de períodos anteriores.
 - [x] **Regras pessoais.** Salvar correções de estabelecimento, categoria e descrição, com prévia dos lançamentos que seriam afetados.
-- [ ] **Avisos agrupados.** Reunir reconexões, diferenças de saldo, faturas perto do vencimento e pendências antigas.
+- [x] **Avisos agrupados.** Reunir reconexões, diferenças de saldo, faturas perto do vencimento e pendências antigas.
 
 ### P2 · Cartões
 

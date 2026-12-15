@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
+import { PluggyAlerts, type PluggyAlertsResult } from "@/components/pluggy/PluggyAlerts";
 import {
   PluggyBatchConnectionStatus,
   PluggyBatchLinkStatus,
@@ -228,7 +229,11 @@ function ConnectionDetails({
     );
 
   return (
-    <div className="grid min-w-0 gap-4 border-t border-border pt-4">
+    <div
+      id={`pluggy-connection-${item.id}`}
+      tabIndex={-1}
+      className="grid min-w-0 scroll-mt-24 gap-4 border-t border-border pt-4"
+    >
       <div className="grid gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {index !== undefined && (
@@ -317,7 +322,15 @@ function ConnectionDetails({
   );
 }
 
-export function PluggyConnections({ initial, from }: { initial: ConnectionsLoad; from: ConnectionsOrigin }) {
+export function PluggyConnections({
+  initial,
+  from,
+  alerts,
+}: {
+  initial: ConnectionsLoad;
+  from: ConnectionsOrigin;
+  alerts: PluggyAlertsResult;
+}) {
   const t = useTranslations("pluggyConnections");
   const router = useRouter();
   const toast = useToast();
@@ -438,6 +451,13 @@ export function PluggyConnections({ initial, from }: { initial: ConnectionsLoad;
                 run={batch.run}
                 blocked={refreshing || replacement !== null}
                 onRetry={(targets) => startBatch(targets, true)}
+              />
+            )}
+            {data.configured && (
+              <PluggyAlerts
+                result={alerts}
+                retryBlocked={refreshing || retrying || batchActive}
+                onRetry={() => startRetry(() => router.refresh())}
               />
             )}
             <div className="flex flex-wrap items-center justify-between gap-2">

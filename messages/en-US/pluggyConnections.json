@@ -23,6 +23,29 @@
   "unknownDate": "Date unavailable",
   "providerUpdated": "Bank data as of",
   "consentExpires": "Authorization expires",
+  "alerts": {
+    "title": "Meu Pluggy alerts",
+    "empty": "No alerts in the data checked so far.",
+    "loadError": "Couldn’t load Meu Pluggy alerts.",
+    "alertCount": "{count, plural, one {# alert} other {# alerts}}",
+    "group": {
+      "consents": "Authorizations and reconnections",
+      "balances": "Balance differences",
+      "bills": "Upcoming bill due dates",
+      "reviews": "Older items waiting for review"
+    },
+    "consentDate": "Reported expiration on {date}",
+    "billDue": "Due {date}",
+    "billTotal": "Reported total",
+    "balanceDifference": "Bank balance minus Tulvo balance",
+    "reviewCount": "{count, plural, one {# older item} other {# older items}}",
+    "reviewOldest": "Oldest dated {date}",
+    "viewConnection": "View connection",
+    "viewBill": "View card",
+    "viewBalance": "Check balance",
+    "reviewNow": "Open review",
+    "actionAria": "{action} for {name}"
+  },
   "batch": {
     "fetchAll": "Fetch all connections",
     "runningButton": "Fetching data…",
