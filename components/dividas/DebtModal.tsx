@@ -33,11 +33,16 @@ export function DebtModal({ debt, onClose }: DebtModalProps) {
   const [pending, setPending] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const run = async (action: () => Promise<void>) => {
+  const run = async (action: () => Promise<void | { error: string }>) => {
     setError(null);
     setPending(true);
     try {
-      await action();
+      const result = await action();
+      if (result?.error) {
+        setError(result.error);
+        setPending(false);
+        return;
+      }
       router.refresh();
       onClose();
     } catch (e) {

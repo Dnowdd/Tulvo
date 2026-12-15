@@ -7,6 +7,7 @@
     "invalidCounterpart": "Informe quem deve / a quem você deve (até 60 caracteres).",
     "invalidAmount": "Valor inválido.",
     "notFound": "Dívida não encontrada.",
+    "linkedLoan": "Remova o vínculo com o empréstimo antes de alterar para um valor a receber.",
     "accountNotFound": "Conta não encontrada."
   },
   "transactions": {

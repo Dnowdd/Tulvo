@@ -39,7 +39,23 @@ export async function createDebt(input: DebtInput) {
 export async function updateDebt(id: string, input: DebtInput) {
   const user = await requireUser();
   const data = await parseInput(input);
-  await prisma.debt.update({ where: { id, userId: user.id }, data });
+  const where = { id, userId: user.id };
+  if (data.kind === "A_RECEBER") {
+    const t = await getTranslations("debts.errors");
+    const updated = await prisma.$transaction(
+      async (tx) => {
+        const debt = await tx.debt.findUnique({ where, select: { loanLink: { select: { debtId: true } } } });
+        if (!debt) throw new Error(t("notFound"));
+        if (debt.loanLink) return false;
+        await tx.debt.update({ where, data });
+        return true;
+      },
+      { isolationLevel: "Serializable" },
+    );
+    if (!updated) return { error: t("linkedLoan") };
+  } else {
+    await prisma.debt.update({ where, data });
+  }
   revalidatePath("/", "layout");
 }
 

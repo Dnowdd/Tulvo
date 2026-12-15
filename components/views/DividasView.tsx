@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { DebtModal } from "@/components/dividas/DebtModal";
@@ -13,18 +14,20 @@ import { Stat } from "@/components/ui/Stat";
 import { reopenDebt } from "@/lib/actions/debts";
 import type { DebtDTO, DebtsData } from "@/lib/debts";
 import type { AccountOption } from "@/lib/transactions";
-import { card, emptyIc, iconBtn, num, page, statGrid, tag } from "@/lib/ui";
+import { btn, card, emptyIc, iconBtn, num, page, statGrid, tag } from "@/lib/ui";
 
 type ModalState = { type: "new" } | { type: "edit"; debt: DebtDTO } | { type: "settle"; debt: DebtDTO } | null;
 
 interface DividasViewProps {
   data: DebtsData;
   accounts: AccountOption[];
+  pluggyEnabled: boolean;
 }
 
-export function DividasView({ data, accounts }: DividasViewProps) {
+export function DividasView({ data, accounts, pluggyEnabled }: DividasViewProps) {
   const router = useRouter();
   const t = useTranslations("debts.view");
+  const tLoans = useTranslations("pluggyLoans");
   const [modal, setModal] = useState<ModalState>(null);
   const { pending, settled, toReceive, toPay, net } = data;
 
@@ -39,6 +42,11 @@ export function DividasView({ data, accounts }: DividasViewProps) {
   return (
     <div className={page}>
       <PageHeader title={t("title")} sub={t("subtitle")}>
+        {pluggyEnabled && (
+          <Link href="/open-finance/loans" className={btn}>
+            {tLoans("open")}
+          </Link>
+        )}
         <AddBtn onClick={() => setModal({ type: "new" })}>{t("newDebt")}</AddBtn>
       </PageHeader>
 

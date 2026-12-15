@@ -7,6 +7,7 @@
     "invalidCounterpart": "Enter who owes you / whom you owe (up to 60 characters).",
     "invalidAmount": "Invalid amount.",
     "notFound": "Debt not found.",
+    "linkedLoan": "Unlink the bank loan before changing the debt to a receivable.",
     "accountNotFound": "Account not found."
   },
   "transactions": {
