@@ -166,12 +166,12 @@ async function fetchCardAccount(apiKey: string, account: PluggyAccount) {
   return { data: accountDetails(detailed), updatedAt: timestamp(detailed.updatedAt) };
 }
 
-async function fetchCardBills(apiKey: string, accountId: string) {
-  const bills = new Map<string, PluggyReportedBill>();
+export async function fetchPluggyCardBillRecords(apiKey: string, accountId: string, signal?: AbortSignal) {
+  const rows: unknown[] = [];
   let lastPage = 1;
   for (let page = 1; page <= lastPage; page++) {
     const params = new URLSearchParams({ accountId, page: String(page), pageSize: String(BILL_PAGE_SIZE) });
-    const payload = record(await pluggyGet<unknown>(`/bills?${params}`, apiKey));
+    const payload = record(await pluggyGet<unknown>(`/bills?${params}`, apiKey, signal));
     const totalPages = finiteNumber(payload?.totalPages);
     if (
       !payload ||
@@ -180,15 +180,23 @@ async function fetchCardBills(apiKey: string, accountId: string) {
       !Number.isInteger(totalPages) ||
       totalPages < 0 ||
       totalPages > MAX_BILL_PAGES ||
+      (page > 1 && totalPages !== lastPage) ||
+      payload.results.length > BILL_PAGE_SIZE ||
       payload.page !== page
     ) {
       throw new Error("Invalid card bill response");
     }
     lastPage = totalPages;
-    for (const item of payload.results) {
-      const bill = normalizeBill(item);
-      if (bill) bills.set(bill.id, bill);
-    }
+    rows.push(...payload.results);
+  }
+  return rows;
+}
+
+async function fetchCardBills(apiKey: string, accountId: string) {
+  const bills = new Map<string, PluggyReportedBill>();
+  for (const item of await fetchPluggyCardBillRecords(apiKey, accountId)) {
+    const bill = normalizeBill(item);
+    if (bill) bills.set(bill.id, bill);
   }
   return [...bills.values()]
     .sort((a, b) => b.dueDate.localeCompare(a.dueDate) || b.id.localeCompare(a.id))

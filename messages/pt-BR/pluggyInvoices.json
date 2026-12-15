@@ -1,0 +1,73 @@
+{
+  "title": "Conferência de fatura",
+  "open": "Conferir faturas",
+  "openBill": "Conferir fatura com vencimento em {date}",
+  "compare": "Conferir",
+  "back": "Voltar ao cartão",
+  "backToCards": "Voltar aos cartões",
+  "refresh": "Atualizar dados do banco",
+  "refreshing": "Consultando o banco…",
+  "refreshed": "Dados da fatura atualizados.",
+  "retryAvailable": "Nova tentativa disponível às {time}.",
+  "bill": "Fatura do banco",
+  "billOption": "Vencimento em {date}",
+  "closingDay": "Fechamento em {date}",
+  "collectedAt": "Dados coletados em {date}",
+  "cachePartial": "A última consulta trouxe apenas parte dos dados do banco. A comparação pode mudar após uma nova coleta.",
+  "noCached": "O Tulvo ainda não tem dados de conferência para este cartão.",
+  "noBills": "O banco não retornou faturas para este cartão na última consulta.",
+  "metrics": {
+    "official": "Total informado pelo banco",
+    "providerLines": "Total dos itens retornados",
+    "linked": "Gastos vinculados no Tulvo",
+    "difference": "Diferença a conferir",
+    "differenceHelp": "Total do banco menos os gastos vinculados à fatura no Tulvo.",
+    "unavailable": "Indisponível"
+  },
+  "lines": {
+    "title": "Lançamentos da fatura",
+    "empty": "O banco não disponibilizou itens vinculados a esta fatura.",
+    "provider": "Banco",
+    "local": "Tulvo",
+    "matched": "{count, plural, one {# valor conferido} other {# valores conferidos}}",
+    "unresolved": "{count, plural, one {# item para conferir} other {# itens para conferir}}",
+    "other": "{count, plural, one {# outro item} other {# outros itens}}",
+    "candidate": "Correspondência possível no Tulvo",
+    "difference": "Diferença",
+    "status": {
+      "linked": "Vinculado",
+      "differentAmount": "Valor diferente",
+      "missingLocal": "Ausente no Tulvo",
+      "possibleMatch": "Correspondência possível",
+      "ambiguous": "Correspondência ambígua",
+      "unverified": "Sem confirmação",
+      "adjustment": "Ajuste",
+      "ignored": "Ignorado na revisão"
+    }
+  },
+  "cycle": {
+    "title": "Período estimado do cartão",
+    "description": "Estimativa pelas datas de fechamento informadas pelo banco.",
+    "period": "De {from} a {to}",
+    "approximate": "Estimativa do período",
+    "unavailable": "Sem dados para estimar o período local.",
+    "difference": "Diferença no período estimado",
+    "unconfirmedCount": "{count, plural, one {# item está sem vínculo confirmado com esta fatura.} other {# itens estão sem vínculo confirmado com esta fatura.}}"
+  },
+  "payment": {
+    "title": "Pagamento da fatura",
+    "reported": "O banco informou um pagamento no ciclo seguinte.",
+    "partial": "Pagamento parcial confirmado",
+    "balance": "Saldo restante confirmado",
+    "unknown": "O banco ainda não informou um pagamento que possa ser associado a esta fatura.",
+    "settled": "O pagamento informado cobre o valor devido e os encargos identificados.",
+    "amount": "Pagamento informado",
+    "charges": "Encargos identificados"
+  },
+  "errors": {
+    "unavailable": "Esta fatura ou este cartão não está disponível para conferência.",
+    "reconnect": "Renove a autorização do Meu Pluggy para atualizar os dados deste cartão.",
+    "busy": "Uma consulta a este cartão já está em andamento ou foi feita há pouco. Aguarde a próxima tentativa.",
+    "fetchFailed": "Não foi possível consultar os dados da fatura no banco. Tente novamente."
+  }
+}

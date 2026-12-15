@@ -258,6 +258,8 @@ export async function replacePluggyConnection(
               lastError: null,
               lastAttemptAt: null,
               cardSnapshot: Prisma.DbNull,
+              billReconciliationSnapshot: Prisma.DbNull,
+              billReconciliationCheckedAt: null,
               lastResult: {
                 windowAnchorAt:
                   windowAnchorAt === undefined

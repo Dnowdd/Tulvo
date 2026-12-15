@@ -37,7 +37,7 @@ async function call<T>(path: string, init: RequestInit & { apiKey?: string } = {
     response = await fetch(BASE + path, {
       ...rest,
       headers: { "content-type": "application/json", ...(apiKey ? { "X-API-KEY": apiKey } : {}), ...headers },
-      signal: AbortSignal.timeout(20_000),
+      signal: rest.signal ?? AbortSignal.timeout(20_000),
       cache: "no-store",
     });
   } catch {
@@ -57,8 +57,8 @@ async function call<T>(path: string, init: RequestInit & { apiKey?: string } = {
   return (await response.json()) as T;
 }
 
-export function pluggyGet<T>(path: string, apiKey: string) {
-  return call<T>(path, { apiKey });
+export function pluggyGet<T>(path: string, apiKey: string, signal?: AbortSignal) {
+  return call<T>(path, { apiKey, signal });
 }
 
 export async function pluggyApiKey(clientId: string, clientSecret: string) {

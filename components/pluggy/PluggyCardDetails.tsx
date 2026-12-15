@@ -1,23 +1,21 @@
 "use client";
 
+import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import type { PluggyCardSnapshot } from "@/lib/pluggy/card-details";
+import { link } from "@/lib/ui";
 
-export function PluggyCardDetails({ snapshot }: { snapshot: PluggyCardSnapshot | null }) {
+export function PluggyCardDetails({ cardId, snapshot }: { cardId: string; snapshot: PluggyCardSnapshot | null }) {
   const t = useTranslations("cards.pluggy");
+  const tInvoices = useTranslations("pluggyInvoices");
   const format = useFormatter();
   const formatDay = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium", timeZone: "UTC" });
   const formatStamp = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" });
   const account = snapshot?.account;
   const bills = snapshot?.bills;
   const details = account?.data;
-  const paymentLabel = {
-    full: t("billFullPayment"),
-    minimum: t("billMinimumPayment"),
-    reported: t("billPaymentReported"),
-  };
   const metrics = [
     { label: t("network"), value: details?.network },
     {
@@ -35,10 +33,19 @@ export function PluggyCardDetails({ snapshot }: { snapshot: PluggyCardSnapshot |
   return (
     <section className="mt-4 min-w-0 rounded-field border border-border px-4 py-3.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="text-sm font-semibold text-text">{t("title")}</h3>
-        {account?.updatedAt && details && (
-          <p className="text-xs text-muted">{t("accountUpdated", { date: formatStamp(account.updatedAt) })}</p>
-        )}
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold text-text">{t("title")}</h3>
+          {account?.updatedAt && details && (
+            <p className="mt-0.5 text-xs text-muted">{t("accountUpdated", { date: formatStamp(account.updatedAt) })}</p>
+          )}
+        </div>
+        <Link
+          href={{ pathname: "/open-finance/invoices", query: { card: cardId } }}
+          className={`${link} min-h-9 bg-surface-2 px-3 focus-visible:outline-2 focus-visible:outline-accent`}
+        >
+          <Icon name="list" size={14} />
+          {tInvoices("open")}
+        </Link>
       </div>
 
       {!snapshot ? (
@@ -95,11 +102,14 @@ export function PluggyCardDetails({ snapshot }: { snapshot: PluggyCardSnapshot |
                           {t("billMinimum")} <Money value={bill.minimumPayment} size={12} />
                         </span>
                       )}
-                      {bill.payment && (
-                        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted">
-                          {paymentLabel[bill.payment]}
-                        </span>
-                      )}
+                      <Link
+                        href={{ pathname: "/open-finance/invoices", query: { card: cardId, bill: bill.id } }}
+                        className={`${link} min-h-9 focus-visible:outline-2 focus-visible:outline-accent`}
+                        aria-label={tInvoices("openBill", { date: formatDay(bill.dueDate) })}
+                      >
+                        {tInvoices("compare")}
+                        <Icon name="chevron" size={14} />
+                      </Link>
                     </div>
                   </li>
                 ))}

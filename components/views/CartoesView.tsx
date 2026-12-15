@@ -231,7 +231,9 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
                   </div>
                 </div>
               </div>
-              {pluggy.enabled && connection && <PluggyCardDetails snapshot={connection.cardSnapshot} />}
+              {pluggy.enabled && connection && (
+                <PluggyCardDetails cardId={card.id} snapshot={connection.cardSnapshot} />
+              )}
               {pluggy.enabled && (
                 <PluggyLinkRow
                   item={connection}

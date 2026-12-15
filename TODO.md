@@ -81,7 +81,7 @@ Lista viva do relançamento. Cada item vira um commit quando fica pronto.
 
 ### P2 · Cartões
 
-- [ ] **Conferência de fatura.** Comparar a fatura bancária com os gastos locais e destacar compras ausentes, diferenças e pagamentos parciais.
+- [x] **Conferência de fatura.** Comparar a fatura bancária com os gastos locais e destacar compras ausentes, diferenças e pagamentos parciais.
 - [ ] **Parcelamentos.** Agrupar parcelas por compra, mostrar as que já entraram na fatura e projetar as que faltam pagar.
 - [ ] **Compras pendentes.** Mostrar autorizações provisórias e ligá-las ao lançamento confirmado quando houver correspondência.
 - [ ] **Estornos e ajustes.** Sugerir a compra original e oferecer uma ação explícita para conciliar estornos totais, parciais e tarifas.

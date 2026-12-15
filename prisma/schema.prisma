@@ -526,31 +526,33 @@ enum PluggyImportMode {
 }
 
 model PluggyLink {
-  id                String            @id @default(cuid())
-  userId            String
-  settings          PluggySettings    @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  itemId            String
-  providerAccountId String
-  name              String
-  last4             String?
-  bankAccountId     String?           @unique
-  bankAccount       BankAccount?      @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
-  creditCardId      String?           @unique
-  creditCard        CreditCard?       @relation(fields: [creditCardId], references: [id], onDelete: Cascade)
-  autoSync          Boolean           @default(false)
-  autoImportCard    Boolean           @default(false)
-  importMode        PluggyImportMode?
-  importFrom        DateTime          @db.Date
-  lastSyncedAt      DateTime?
-  lastAttemptAt     DateTime?
-  providerUpdatedAt DateTime?
-  lastError         String?
-  lastResult        Json?
-  pendingReview     Json?
-  cardSnapshot      Json?
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
-  syncRuns          PluggySyncRun[]
+  id                          String            @id @default(cuid())
+  userId                      String
+  settings                    PluggySettings    @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  itemId                      String
+  providerAccountId           String
+  name                        String
+  last4                       String?
+  bankAccountId               String?           @unique
+  bankAccount                 BankAccount?      @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+  creditCardId                String?           @unique
+  creditCard                  CreditCard?       @relation(fields: [creditCardId], references: [id], onDelete: Cascade)
+  autoSync                    Boolean           @default(false)
+  autoImportCard              Boolean           @default(false)
+  importMode                  PluggyImportMode?
+  importFrom                  DateTime          @db.Date
+  lastSyncedAt                DateTime?
+  lastAttemptAt               DateTime?
+  providerUpdatedAt           DateTime?
+  lastError                   String?
+  lastResult                  Json?
+  pendingReview               Json?
+  cardSnapshot                Json?
+  billReconciliationSnapshot  Json?
+  billReconciliationCheckedAt DateTime?
+  createdAt                   DateTime          @default(now())
+  updatedAt                   DateTime          @updatedAt
+  syncRuns                    PluggySyncRun[]
 
   @@unique([userId, providerAccountId])
   @@map("pluggy_link")

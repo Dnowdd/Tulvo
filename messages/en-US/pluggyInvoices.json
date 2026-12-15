@@ -1,0 +1,73 @@
+{
+  "title": "Statement comparison",
+  "open": "Compare statements",
+  "openBill": "Compare the statement due {date}",
+  "compare": "Compare",
+  "back": "Back to card",
+  "backToCards": "Back to cards",
+  "refresh": "Refresh from bank",
+  "refreshing": "Checking with the bank…",
+  "refreshed": "Statement data refreshed.",
+  "retryAvailable": "Retry available at {time}.",
+  "bill": "Bank statement",
+  "billOption": "Due {date}",
+  "closingDay": "Closed {date}",
+  "collectedAt": "Data collected on {date}",
+  "cachePartial": "The last check returned only part of the bank data. The comparison may change after another check.",
+  "noCached": "Tulvo has no comparison data for this card yet.",
+  "noBills": "The bank returned no statements for this card in the last check.",
+  "metrics": {
+    "official": "Total reported by bank",
+    "providerLines": "Total of items returned",
+    "linked": "Linked spending in Tulvo",
+    "difference": "Difference to check",
+    "differenceHelp": "The bank total minus spending linked to this statement in Tulvo.",
+    "unavailable": "Unavailable"
+  },
+  "lines": {
+    "title": "Statement transactions",
+    "empty": "The bank returned no items linked to this statement.",
+    "provider": "Bank",
+    "local": "Tulvo",
+    "matched": "{count, plural, one {# amount checked} other {# amounts checked}}",
+    "unresolved": "{count, plural, one {# item to check} other {# items to check}}",
+    "other": "{count, plural, one {# other item} other {# other items}}",
+    "candidate": "Possible match in Tulvo",
+    "difference": "Difference",
+    "status": {
+      "linked": "Linked",
+      "differentAmount": "Amount differs",
+      "missingLocal": "Missing from Tulvo",
+      "possibleMatch": "Possible match",
+      "ambiguous": "Ambiguous match",
+      "unverified": "Unverified",
+      "adjustment": "Adjustment",
+      "ignored": "Dismissed in review"
+    }
+  },
+  "cycle": {
+    "title": "Estimated card cycle",
+    "description": "Estimated from the closing dates reported by the bank.",
+    "period": "From {from} through {to}",
+    "approximate": "Estimated cycle total",
+    "unavailable": "Insufficient data to estimate the local cycle.",
+    "difference": "Difference for the estimated cycle",
+    "unconfirmedCount": "{count, plural, one {# item has no confirmed link to this statement.} other {# items have no confirmed link to this statement.}}"
+  },
+  "payment": {
+    "title": "Statement payment",
+    "reported": "The bank reported a payment in the following billing cycle.",
+    "partial": "Confirmed partial payment",
+    "balance": "Confirmed balance remaining",
+    "unknown": "The bank has yet to report a payment that can be associated with this statement.",
+    "settled": "The payment reported for this statement covers the amount due and identified charges.",
+    "amount": "Reported payment",
+    "charges": "Identified charges"
+  },
+  "errors": {
+    "unavailable": "This statement or card isn’t available for comparison.",
+    "reconnect": "Renew your Meu Pluggy authorization to refresh this card.",
+    "busy": "A check for this card is in progress or just finished. Wait before trying again.",
+    "fetchFailed": "Couldn’t fetch statement data from the bank. Try again."
+  }
+}
