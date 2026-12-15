@@ -136,7 +136,7 @@ test("bank undo reverses only the created entry, detaches exact identities and p
         origin: "pluggy",
       })),
     ],
-    ["deleteTrans", { userId, accountId, id: { in: [created.id] } }],
+    ["deleteTrans", { userId, accountId, id: { in: [created.id] }, investmentMovementMatch: null }],
     ["ignore", [created, matched].map(({ externalId }) => ({ bankAccountId: accountId, externalId }))],
   ]);
 });
@@ -155,6 +155,7 @@ test("bank undo refuses modified or dependent created entries and changed source
     [{ transferGroupId: "transfer" }, {}, "dependent"],
     [{ cofrinhoMovement: { id: "movement" } }, {}, "dependent"],
     [{ subscriptionCharge: { id: "charge" } }, {}, "dependent"],
+    [{ investmentMovementMatch: { transactionId: "transaction" } }, {}, "dependent"],
     [{}, { debtIds: [created.id] }, "dependent"],
     [{ statementImportIdentities: [{ ...own.statementImportIdentities[0], origin: "csv" }] }, {}, "identity_changed"],
     [

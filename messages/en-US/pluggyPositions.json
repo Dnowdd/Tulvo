@@ -35,5 +35,50 @@
     "load": "Unable to load the investment positions."
   },
   "lastChecked": "Last check {stamp}",
-  "stale": "Showing the last bank value available for this position."
+  "stale": "Showing the last bank value available for this position.",
+  "movements": {
+    "open": "Movements",
+    "title": "Investment movements",
+    "help": "Match bank-reported movements to existing transactions in the account statement. Matches leave your balances intact.",
+    "refresh": "Fetch movements",
+    "retry": "Try loading again",
+    "busy": "Working…",
+    "loading": "Loading investment movements…",
+    "partial": "The bank returned incomplete data. Some movements may be missing.",
+    "firstFetch": "Fetch movements to review the history shared by the bank.",
+    "empty": "The bank hasn’t shared any supported movements in the last 12 months.",
+    "account": "Statement account",
+    "linkedAccount": "Linked to the same bank connection",
+    "noAccount": "Add an active bank account to match these movements.",
+    "transaction": "Statement transaction",
+    "noCandidate": "No transaction with a matching date and amount in this account.",
+    "gross": "Gross amount",
+    "missingNet": "The bank didn’t confirm the amount posted to the account.",
+    "link": "Match",
+    "matched": "Matched",
+    "suggested": "Suggested transaction",
+    "matchChanged": "Matched transaction needs review",
+    "matchedHolding": "Matched under {name}",
+    "unlink": "Undo match",
+    "showMore": "Show more movements",
+    "savedMatches": "Earlier matches",
+    "showMoreMatches": "Show more matches",
+    "noSavedMatches": "There are no saved matches for this investment.",
+    "kinds": {
+      "contribution": "Contribution",
+      "redemption": "Redemption",
+      "income": "Investment income",
+      "maturity": "Maturity"
+    },
+    "errors": {
+      "unavailable": "This investment position is unavailable.",
+      "load": "Unable to load investment movements. Try again.",
+      "refresh": "Unable to fetch movements from the bank. Try again.",
+      "busy": "A recent check is already in progress. Try again in a moment.",
+      "reconnect": "Renew authorization in Meu Pluggy and try again.",
+      "save": "Unable to update this match. Try again.",
+      "alreadyMatched": "This movement or statement transaction is already matched.",
+      "changed": "The movement or statement changed. Check the latest details and try again."
+    }
+  }
 }

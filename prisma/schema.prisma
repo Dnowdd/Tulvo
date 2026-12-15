@@ -209,19 +209,20 @@ enum AssetClass {
 }
 
 model Holding {
-  id             String                      @id @default(cuid())
-  userId         String
-  user           User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name           String
-  assetClass     AssetClass
-  invested       Decimal                     @db.Decimal(14, 2)
-  currentValue   Decimal                     @db.Decimal(14, 2)
-  archivedAt     DateTime?
-  createdAt      DateTime                    @default(now())
-  updatedAt      DateTime                    @updatedAt
-  valuations     HoldingValuation[]
-  investmentLink PluggyInvestmentLink?
-  bankValuations PluggyInvestmentValuation[]
+  id                        String                          @id @default(cuid())
+  userId                    String
+  user                      User                            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                      String
+  assetClass                AssetClass
+  invested                  Decimal                         @db.Decimal(14, 2)
+  currentValue              Decimal                         @db.Decimal(14, 2)
+  archivedAt                DateTime?
+  createdAt                 DateTime                        @default(now())
+  updatedAt                 DateTime                        @updatedAt
+  valuations                HoldingValuation[]
+  investmentLink            PluggyInvestmentLink?
+  bankValuations            PluggyInvestmentValuation[]
+  investmentMovementMatches PluggyInvestmentMovementMatch[]
 
   @@unique([id, userId])
   @@index([userId])
@@ -385,8 +386,10 @@ model Transaction {
   cofrinhoMovement          CofrinhoMovement?
   statementImportIdentities StatementImportIdentity[]
 
-  subscriptionCharge SubscriptionCharge?
+  subscriptionCharge      SubscriptionCharge?
+  investmentMovementMatch PluggyInvestmentMovementMatch?
 
+  @@unique([id, userId])
   @@index([userId, date])
   @@index([accountId])
   @@index([transferGroupId])
@@ -537,22 +540,42 @@ model PluggySettings {
 }
 
 model PluggyInvestmentLink {
-  holdingId      String         @id
-  userId         String
-  holding        Holding        @relation(fields: [holdingId, userId], references: [id, userId], onDelete: Cascade)
-  settings       PluggySettings @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  clientId       String
-  itemId         String
-  investmentId   String
-  investmentName String
-  useBankValue   Boolean        @default(false)
-  bankValue      Decimal?       @db.Decimal(14, 2)
-  bankDay        DateTime?      @db.Date
-  bankObservedAt DateTime?
+  holdingId          String         @id
+  userId             String
+  holding            Holding        @relation(fields: [holdingId, userId], references: [id, userId], onDelete: Cascade)
+  settings           PluggySettings @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  clientId           String
+  itemId             String
+  investmentId       String
+  investmentName     String
+  useBankValue       Boolean        @default(false)
+  bankValue          Decimal?       @db.Decimal(14, 2)
+  bankDay            DateTime?      @db.Date
+  bankObservedAt     DateTime?
+  movementsSnapshot  Json?
+  movementsCheckedAt DateTime?
 
   @@unique([holdingId, userId])
   @@unique([userId, itemId, investmentId])
   @@map("pluggy_investment_link")
+}
+
+model PluggyInvestmentMovementMatch {
+  userId        String
+  holdingId     String
+  holding       Holding     @relation(fields: [holdingId, userId], references: [id, userId], onDelete: Cascade)
+  clientId      String
+  itemId        String
+  investmentId  String
+  movementId    String
+  transactionId String      @unique
+  transaction   Transaction @relation(fields: [transactionId, userId], references: [id, userId], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@id([holdingId, clientId, itemId, investmentId, movementId])
+  @@unique([userId, clientId, itemId, investmentId, movementId], map: "pluggy_investment_movement_match_source_key")
+  @@unique([transactionId, userId], map: "pluggy_investment_movement_match_transaction_owner_key")
+  @@map("pluggy_investment_movement_match")
 }
 
 model PluggyInvestmentValuation {

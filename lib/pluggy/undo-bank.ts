@@ -71,6 +71,7 @@ export async function inspectBankUndo(
         updatedAt: true,
         cofrinhoMovement: { select: { id: true } },
         subscriptionCharge: { select: { id: true } },
+        investmentMovementMatch: { select: { transactionId: true } },
         statementImportIdentities: {
           select: { accountId: true, fingerprint: true, externalId: true, origin: true, sourceBalanceCents: true },
         },
@@ -124,6 +125,7 @@ export async function inspectBankUndo(
       transaction.kind === "MOVIMENTACAO" ||
       transaction.cofrinhoMovement ||
       transaction.subscriptionCharge ||
+      transaction.investmentMovementMatch ||
       hasDebt;
     const changed =
       transaction.createdAt < run.startedAt ||
@@ -189,7 +191,12 @@ export async function applyBankUndo(
   if (detached.count !== entries.length) throw new Error("Pluggy bank undo identity changed");
   if (created.length) {
     const removed = await tx.transaction.deleteMany({
-      where: { id: { in: created.map(({ id }) => id) }, userId, accountId: bankAccountId },
+      where: {
+        id: { in: created.map(({ id }) => id) },
+        userId,
+        accountId: bankAccountId,
+        investmentMovementMatch: null,
+      },
     });
     if (removed.count !== created.length) throw new Error("Pluggy bank undo transaction changed");
   }

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { isoDay, parseDay } from "@/lib/dates";
-import type { Prisma } from "@/lib/generated/prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { pluggyAllowedUser } from "@/lib/pluggy/connection";
 import { investmentLinkInScope } from "@/lib/pluggy/holding-value";
 import { readPluggyInvestmentPositions } from "@/lib/pluggy/investment-positions";
@@ -34,6 +34,7 @@ type LinksResult =
         positions: PositionOption[];
         links: LinkView[];
         history: Record<string, ValuationView[]>;
+        holdingsWithMovementMatches: string[];
       };
     }
   | { ok: false; error: string };
@@ -66,7 +67,18 @@ async function serializable<T>(operation: (tx: Prisma.TransactionClient) => Prom
 
 export async function loadPluggyInvestmentLinks(): Promise<LinksResult> {
   const user = await pluggyAllowedUser();
-  if (!user) return { ok: true, data: { configured: false, checkedAt: null, positions: [], links: [], history: {} } };
+  if (!user)
+    return {
+      ok: true,
+      data: {
+        configured: false,
+        checkedAt: null,
+        positions: [],
+        links: [],
+        history: {},
+        holdingsWithMovementMatches: [],
+      },
+    };
   try {
     const [settings, holdings] = await Promise.all([
       prisma.pluggySettings.findUnique({
@@ -84,6 +96,7 @@ export async function loadPluggyInvestmentLinks(): Promise<LinksResult> {
           id: true,
           investmentLink: true,
           bankValuations: { orderBy: [{ date: "desc" }, { investmentId: "asc" }], take: HISTORY_LIMIT },
+          _count: { select: { investmentMovementMatches: true } },
         },
       }),
     ]);
@@ -131,6 +144,9 @@ export async function loadPluggyInvestmentLinks(): Promise<LinksResult> {
         positions,
         links,
         history,
+        holdingsWithMovementMatches: holdings
+          .filter(({ _count }) => _count.investmentMovementMatches > 0)
+          .map(({ id }) => id),
       },
     };
   } catch {
@@ -215,6 +231,7 @@ export async function updatePluggyInvestmentLink(input: {
         clientId: settings.clientId,
         investmentName: position.name,
         useBankValue: preference,
+        ...(sameSource ? {} : { movementsSnapshot: Prisma.DbNull, movementsCheckedAt: null }),
         ...value,
       };
 

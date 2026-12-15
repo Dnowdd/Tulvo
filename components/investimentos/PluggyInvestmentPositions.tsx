@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { PluggyInvestmentMovements } from "@/components/investimentos/PluggyInvestmentMovements";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { Money } from "@/components/ui/Money";
@@ -116,9 +117,12 @@ export function PluggyInvestmentPositions({ result, holdings }: { result: Result
   const [error, setError] = useState<string | null>(null);
   const [busy, startUpdate] = useTransition();
   const [editing, setEditing] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState<string | null>(null);
   const data = result.ok ? result.data : null;
   const links = new Map(data?.links.map((link) => [link.holdingId, link]));
+  const withMovementMatches = new Set(data?.holdingsWithMovementMatches);
   const selected = holdings.find(({ id }) => id === editing);
+  const selectedForReview = holdings.find(({ id }) => id === reviewing);
   const day = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium", timeZone: "UTC" });
 
   function refresh() {
@@ -186,84 +190,98 @@ export function PluggyInvestmentPositions({ result, holdings }: { result: Result
           })}
         </p>
       )}
-      {data?.configured &&
-        holdings.map((holding) => {
-          const link = links.get(holding.id);
-          const history = data.history[holding.id] ?? [];
-          return (
-            <section key={holding.id} className={`${card} min-w-0 gap-3`}>
-              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <h2 className="font-semibold wrap-anywhere">{holding.name}</h2>
-                  {link && <p className="mt-0.5 text-sm wrap-anywhere text-muted">{link.investmentName}</p>}
+      {data &&
+        holdings
+          .filter(({ id }) => data.configured || withMovementMatches.has(id))
+          .map((holding) => {
+            const link = links.get(holding.id);
+            const history = data.history[holding.id] ?? [];
+            return (
+              <section key={holding.id} className={`${card} min-w-0 gap-3`}>
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h2 className="font-semibold wrap-anywhere">{holding.name}</h2>
+                    {link && <p className="mt-0.5 text-sm wrap-anywhere text-muted">{link.investmentName}</p>}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {(link?.active || withMovementMatches.has(holding.id)) && (
+                      <button className={btn} type="button" disabled={busy} onClick={() => setReviewing(holding.id)}>
+                        {t("movements.open")}
+                      </button>
+                    )}
+                    {data.configured && (
+                      <button className={btn} type="button" disabled={busy} onClick={() => setEditing(holding.id)}>
+                        {t(link ? "changeLink" : "choosePosition")}
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <button className={btn} type="button" disabled={busy} onClick={() => setEditing(holding.id)}>
-                  {t(link ? "changeLink" : "choosePosition")}
-                </button>
-              </div>
-              <dl className="grid grid-cols-2 gap-3">
-                <div>
-                  <dt className="text-xs text-muted">{t("manual")}</dt>
-                  <dd>
-                    <Money value={holding.manualValue} size={16} />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">{t("bank")}</dt>
-                  <dd>
-                    <BankValue cents={link?.bankValueCents ?? null} />
-                  </dd>
-                  {link?.bankDay && (
+                <dl className="grid grid-cols-2 gap-3">
+                  <div>
+                    <dt className="text-xs text-muted">{t("manual")}</dt>
                     <dd>
-                      <time className="text-xs text-muted" dateTime={link.bankDay}>
-                        {day(link.bankDay)}
-                      </time>
+                      <Money value={holding.manualValue} size={16} />
                     </dd>
-                  )}
-                </div>
-              </dl>
-              {link?.active && link.bankValueCents !== null && (
-                <fieldset className="flex flex-wrap gap-3" disabled={busy}>
-                  <legend className="mb-2 text-xs text-muted">{t("useValue")}</legend>
-                  {(["local", "bank"] as const).map((source) => (
-                    <label className="flex items-center gap-1.5 text-sm" key={source}>
-                      <input
-                        type="radio"
-                        className="accent-accent"
-                        name={`value-${holding.id}`}
-                        checked={holding.valueSource === source}
-                        onChange={() => changeSource(holding.id, source === "bank")}
-                      />
-                      {t(source === "local" ? "manual" : "bank")}
-                    </label>
-                  ))}
-                </fieldset>
-              )}
-              {link && !link.active && <p className="text-xs text-muted">{t("inactive")}</p>}
-              {link?.active &&
-                link.bankObservedAt &&
-                data.checkedAt &&
-                Date.parse(link.bankObservedAt) < Date.parse(data.checkedAt) && (
-                  <p className="text-xs text-muted">{t("stale")}</p>
-                )}
-              {history.length > 0 && (
-                <details className="group rounded-field border border-border">
-                  <summary className="cursor-pointer p-3 text-sm font-semibold">{t("history")}</summary>
-                  <ul className="max-h-52 divide-y divide-border overflow-y-auto border-t border-border px-3">
-                    {history.map(({ day: recordedDay, investmentId, valueCents }) => (
-                      <li key={`${investmentId}-${recordedDay}`} className="flex flex-wrap justify-between gap-2 py-2">
-                        <time className="text-sm text-muted" dateTime={recordedDay}>
-                          {day(recordedDay)}
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted">{t("bank")}</dt>
+                    <dd>
+                      <BankValue cents={link?.bankValueCents ?? null} />
+                    </dd>
+                    {link?.bankDay && (
+                      <dd>
+                        <time className="text-xs text-muted" dateTime={link.bankDay}>
+                          {day(link.bankDay)}
                         </time>
-                        <BankValue cents={valueCents} />
-                      </li>
+                      </dd>
+                    )}
+                  </div>
+                </dl>
+                {link?.active && link.bankValueCents !== null && (
+                  <fieldset className="flex flex-wrap gap-3" disabled={busy}>
+                    <legend className="mb-2 text-xs text-muted">{t("useValue")}</legend>
+                    {(["local", "bank"] as const).map((source) => (
+                      <label className="flex items-center gap-1.5 text-sm" key={source}>
+                        <input
+                          type="radio"
+                          className="accent-accent"
+                          name={`value-${holding.id}`}
+                          checked={holding.valueSource === source}
+                          onChange={() => changeSource(holding.id, source === "bank")}
+                        />
+                        {t(source === "local" ? "manual" : "bank")}
+                      </label>
                     ))}
-                  </ul>
-                </details>
-              )}
-            </section>
-          );
-        })}
+                  </fieldset>
+                )}
+                {link && !link.active && <p className="text-xs text-muted">{t("inactive")}</p>}
+                {link?.active &&
+                  link.bankObservedAt &&
+                  data.checkedAt &&
+                  Date.parse(link.bankObservedAt) < Date.parse(data.checkedAt) && (
+                    <p className="text-xs text-muted">{t("stale")}</p>
+                  )}
+                {history.length > 0 && (
+                  <details className="group rounded-field border border-border">
+                    <summary className="cursor-pointer p-3 text-sm font-semibold">{t("history")}</summary>
+                    <ul className="max-h-52 divide-y divide-border overflow-y-auto border-t border-border px-3">
+                      {history.map(({ day: recordedDay, investmentId, valueCents }) => (
+                        <li
+                          key={`${investmentId}-${recordedDay}`}
+                          className="flex flex-wrap justify-between gap-2 py-2"
+                        >
+                          <time className="text-sm text-muted" dateTime={recordedDay}>
+                            {day(recordedDay)}
+                          </time>
+                          <BankValue cents={valueCents} />
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </section>
+            );
+          })}
       {data && selected && (
         <PositionPicker
           key={selected.id}
@@ -274,6 +292,17 @@ export function PluggyInvestmentPositions({ result, holdings }: { result: Result
           onSaved={() => {
             setEditing(null);
             toast(t("saved"));
+            router.refresh();
+          }}
+        />
+      )}
+      {selectedForReview && (
+        <PluggyInvestmentMovements
+          key={selectedForReview.id}
+          holdingId={selectedForReview.id}
+          name={selectedForReview.name}
+          onClose={() => {
+            setReviewing(null);
             router.refresh();
           }}
         />

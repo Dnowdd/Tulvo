@@ -220,7 +220,7 @@ export async function listChargeCandidates(id: string): Promise<ChargeCandidate[
   const date = { gte: new Date(center - CANDIDATE_WINDOW_MS), lte: new Date(center + CANDIDATE_WINDOW_MS) };
   const [transactions, expenses] = await Promise.all([
     prisma.transaction.findMany({
-      where: { userId: user.id, kind: "SAIDA", subscriptionCharge: null, date },
+      where: { userId: user.id, kind: "SAIDA", subscriptionCharge: null, investmentMovementMatch: null, date },
       select: { id: true, description: true, amount: true, date: true, account: { select: { name: true } } },
       take: 200,
     }),
@@ -266,47 +266,50 @@ export async function listChargeCandidates(id: string): Promise<ChargeCandidate[
 export async function recordCharge(id: string, input: ChargeInput) {
   const user = await requireUser();
   const t = await getTranslations("subscriptions.errors");
-  await prisma.$transaction(async (tx) => {
-    const subscription = await findOwned(tx, user.id, id);
-    if (subscription.status !== "ACTIVE") throw new Error(t("reactivateToCharge"));
-    const amount = money(input.amount, t("chargedAmountRequired"), true);
-    let transactionId: string | null = null;
-    let cardExpenseId: string | null = null;
-    if (input.link?.kind === "transaction") {
-      const row = await tx.transaction.findFirst({
-        where: { id: input.link.id, userId: user.id, subscriptionCharge: null },
-        select: { id: true },
+  await prisma.$transaction(
+    async (tx) => {
+      const subscription = await findOwned(tx, user.id, id);
+      if (subscription.status !== "ACTIVE") throw new Error(t("reactivateToCharge"));
+      const amount = money(input.amount, t("chargedAmountRequired"), true);
+      let transactionId: string | null = null;
+      let cardExpenseId: string | null = null;
+      if (input.link?.kind === "transaction") {
+        const row = await tx.transaction.findFirst({
+          where: { id: input.link.id, userId: user.id, subscriptionCharge: null, investmentMovementMatch: null },
+          select: { id: true },
+        });
+        if (!row) throw new Error(t("transactionUnavailable"));
+        transactionId = row.id;
+      } else if (input.link?.kind === "card") {
+        const row = await tx.cardExpense.findFirst({
+          where: { id: input.link.id, userId: user.id, subscriptionCharge: null },
+          select: { id: true },
+        });
+        if (!row) throw new Error(t("cardExpenseUnavailable"));
+        cardExpenseId = row.id;
+      }
+      const plan = schedule(subscription);
+      await tx.subscriptionCharge.create({
+        data: {
+          userId: user.id,
+          subscriptionId: id,
+          dueDate: subscription.nextChargeDate,
+          amount,
+          transactionId,
+          cardExpenseId,
+        },
       });
-      if (!row) throw new Error(t("transactionUnavailable"));
-      transactionId = row.id;
-    } else if (input.link?.kind === "card") {
-      const row = await tx.cardExpense.findFirst({
-        where: { id: input.link.id, userId: user.id, subscriptionCharge: null },
-        select: { id: true },
+      await tx.subscription.update({
+        where: { id },
+        data: {
+          nextChargeDate: parseDay(
+            addInterval(plan.nextChargeDate, plan.intervalUnit, plan.intervalCount, plan.billingDay),
+          ),
+        },
       });
-      if (!row) throw new Error(t("cardExpenseUnavailable"));
-      cardExpenseId = row.id;
-    }
-    const plan = schedule(subscription);
-    await tx.subscriptionCharge.create({
-      data: {
-        userId: user.id,
-        subscriptionId: id,
-        dueDate: subscription.nextChargeDate,
-        amount,
-        transactionId,
-        cardExpenseId,
-      },
-    });
-    await tx.subscription.update({
-      where: { id },
-      data: {
-        nextChargeDate: parseDay(
-          addInterval(plan.nextChargeDate, plan.intervalUnit, plan.intervalCount, plan.billingDay),
-        ),
-      },
-    });
-  });
+    },
+    { isolationLevel: "Serializable" },
+  );
   done();
 }
 

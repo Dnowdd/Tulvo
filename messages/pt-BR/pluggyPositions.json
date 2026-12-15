@@ -35,5 +35,50 @@
     "load": "Não foi possível carregar as posições de investimento."
   },
   "lastChecked": "Última consulta em {stamp}",
-  "stale": "Mostrando o último valor disponível do banco para esta posição."
+  "stale": "Mostrando o último valor disponível do banco para esta posição.",
+  "movements": {
+    "open": "Movimentos",
+    "title": "Movimentos de investimento",
+    "help": "Concilie os movimentos informados pelo banco com lançamentos do extrato. O vínculo mantém seus saldos intactos.",
+    "refresh": "Consultar movimentos",
+    "retry": "Tentar carregar novamente",
+    "busy": "Aguarde…",
+    "loading": "Carregando movimentos de investimento…",
+    "partial": "O banco retornou dados incompletos. Alguns movimentos podem estar faltando.",
+    "firstFetch": "Consulte os movimentos para revisar o histórico compartilhado pelo banco.",
+    "empty": "O banco não compartilhou movimentos compatíveis nos últimos 12 meses.",
+    "account": "Conta do extrato",
+    "linkedAccount": "Vinculada à mesma conexão bancária",
+    "noAccount": "Cadastre uma conta bancária ativa para conciliar estes movimentos.",
+    "transaction": "Lançamento do extrato",
+    "noCandidate": "Nenhum lançamento desta conta corresponde à data e ao valor do movimento.",
+    "gross": "Valor bruto",
+    "missingNet": "O banco não confirmou o valor que entrou ou saiu da conta.",
+    "link": "Conciliar",
+    "matched": "Conciliado",
+    "suggested": "Lançamento sugerido",
+    "matchChanged": "Conciliação precisa de revisão",
+    "matchedHolding": "Conciliado em {name}",
+    "unlink": "Desfazer conciliação",
+    "showMore": "Mostrar mais movimentos",
+    "savedMatches": "Conciliações anteriores",
+    "showMoreMatches": "Mostrar mais conciliações",
+    "noSavedMatches": "Este investimento não tem conciliações salvas.",
+    "kinds": {
+      "contribution": "Aporte",
+      "redemption": "Resgate",
+      "income": "Rendimento",
+      "maturity": "Vencimento"
+    },
+    "errors": {
+      "unavailable": "Esta posição de investimento está indisponível.",
+      "load": "Não foi possível carregar os movimentos de investimento. Tente novamente.",
+      "refresh": "Não foi possível consultar os movimentos no banco. Tente novamente.",
+      "busy": "Já existe uma consulta recente. Tente novamente em instantes.",
+      "reconnect": "Renove a autorização no Meu Pluggy e tente novamente.",
+      "save": "Não foi possível atualizar esta conciliação. Tente novamente.",
+      "alreadyMatched": "Este movimento ou lançamento já está conciliado.",
+      "changed": "O movimento ou lançamento mudou. Confira os dados atualizados e tente novamente."
+    }
+  }
 }
