@@ -5,6 +5,7 @@ import { getBankAccounts } from "@/lib/bank-accounts";
 import { getCategories } from "@/lib/categories";
 import { getStatementOptions } from "@/lib/statement-options";
 import { requireUser } from "@/lib/session";
+import { getSubscriptionRecurrences } from "@/lib/subscription-recurrence-data";
 import { getSubscriptions } from "@/lib/subscriptions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,15 +15,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AssinaturasPage() {
   const user = await requireUser();
-  const [data, categories, accounts, options] = await Promise.all([
+  const [data, categories, accounts, options, recurrences] = await Promise.all([
     getSubscriptions(user.id),
     getCategories(user.id),
     getBankAccounts(user.id),
     getStatementOptions(user.id),
+    getSubscriptionRecurrences(user.id),
   ]);
   return (
     <AssinaturasView
       data={data}
+      recurrences={recurrences}
       categories={categories
         .filter((category) => category.kind === "DESPESA")
         .map((category) => ({ id: category.id, name: category.name, hue: category.hue }))}

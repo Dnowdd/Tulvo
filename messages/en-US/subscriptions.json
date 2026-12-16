@@ -9,6 +9,22 @@
     "paidUntil": "Paid until {date}",
     "priceUntil": "{price} until {date}"
   },
+  "recurrence": {
+    "title": "Suggestions from your statement",
+    "description": "Review recurring charges and observed prices before adding or updating a subscription.",
+    "priceChanges": "Possible price changes",
+    "priceCompared": "Saved price {previous} · Charged {observed} on {date}",
+    "reviewPrice": "Review price",
+    "latestAmount": "Latest charge",
+    "previousAmount": "Previously {value}",
+    "estimatedNext": "Estimated next charge",
+    "evidence": "{count, plural, one {# charge} other {# charges}}",
+    "review": "Review",
+    "reviewNamed": "Review {name}",
+    "more": "Show more suggestions",
+    "reviewDraft": "Review the details and the estimated charge date before saving.",
+    "reviewPriceDraft": "The observed amount is prefilled. Review it before saving."
+  },
   "view": {
     "title": "Subscriptions",
     "subtitle": "Recurring charges, free trials and renewals.",

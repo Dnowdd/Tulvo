@@ -17,6 +17,7 @@ export interface SubscriptionInput {
   intervalUnit: IntervalUnit;
   intervalCount: number;
   nextChargeDate: string;
+  billingDay?: number;
   introKind: IntroKind | null;
   introAmount: number | null;
   introEndsAt: string | null;
@@ -75,6 +76,19 @@ async function parseInput(tx: Prisma.TransactionClient, userId: string, input: S
   }
   const nextChargeDate =
     introKind === "FREE" || introKind === "PREPAID" ? introEndsAt! : parseDay(input.nextChargeDate);
+  const chargeDay = nextChargeDate.getUTCDate();
+  const lastDayOfMonth = new Date(
+    Date.UTC(nextChargeDate.getUTCFullYear(), nextChargeDate.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  const preferredBillingDay = input.billingDay ?? chargeDay;
+  const billingDay =
+    input.intervalUnit !== "WEEK" &&
+    chargeDay === lastDayOfMonth &&
+    Number.isInteger(preferredBillingDay) &&
+    preferredBillingDay >= chargeDay &&
+    preferredBillingDay <= 31
+      ? preferredBillingDay
+      : chargeDay;
 
   let categoryId: string | null = null;
   if (input.categoryId) {
@@ -110,7 +124,7 @@ async function parseInput(tx: Prisma.TransactionClient, userId: string, input: S
     amount,
     intervalUnit: input.intervalUnit,
     intervalCount: input.intervalCount,
-    billingDay: nextChargeDate.getUTCDate(),
+    billingDay,
     nextChargeDate,
     introKind,
     introAmount,

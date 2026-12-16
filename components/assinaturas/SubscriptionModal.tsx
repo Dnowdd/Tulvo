@@ -21,6 +21,7 @@ import { todayIso } from "@/lib/dates";
 import { fmt } from "@/lib/format";
 import type { MerchantDTO } from "@/lib/merchants/types";
 import type { CardOption } from "@/lib/statement-options";
+import type { RecurrenceSuggestion } from "@/lib/subscription-recurrence";
 import { fullDate, intervalLabel, type IntervalUnit, type IntroKind } from "@/lib/subscription-schedule";
 import type { SubscriptionDTO } from "@/lib/subscriptions";
 import { btn, btnAccent, field, fieldLabel, inputWrap } from "@/lib/ui";
@@ -42,6 +43,8 @@ export interface SubscriptionAccount {
 interface SubscriptionModalProps {
   mode: "new" | "edit" | "reactivate";
   subscription: SubscriptionDTO | null;
+  suggestion?: RecurrenceSuggestion & { merchant: MerchantDTO | null };
+  suggestedAmountCents?: number;
   categories: SubscriptionCategory[];
   accounts: SubscriptionAccount[];
   cards: CardOption[];
@@ -57,6 +60,8 @@ function addMonthIso(iso: string) {
 export function SubscriptionModal({
   mode,
   subscription,
+  suggestion,
+  suggestedAmountCents,
   categories,
   accounts,
   cards,
@@ -65,6 +70,7 @@ export function SubscriptionModal({
   const router = useRouter();
   const t = useTranslations("subscriptions.form");
   const ts = useTranslations("subscriptions");
+  const tr = useTranslations("subscriptions.recurrence");
   const tc = useTranslations("common");
   const locale = useLocale() as Locale;
   const unitOptions = [
@@ -86,25 +92,39 @@ export function SubscriptionModal({
   const toast = useToast();
   const today = todayIso();
   const s = subscription;
-  const [name, setName] = useState(s?.name ?? "");
+  const [name, setName] = useState(s?.name ?? suggestion?.name.slice(0, 60) ?? "");
   const [plan, setPlan] = useState(s?.plan ?? "");
-  const [merchant, setMerchant] = useState<MerchantDTO | null>(s?.merchant ?? null);
-  const [amount, setAmount] = useState(s ? s.amount.toFixed(2) : "");
-  const [unit, setUnit] = useState<IntervalUnit>(s?.intervalUnit ?? "MONTH");
-  const [count, setCount] = useState(String(s?.intervalCount ?? 1));
+  const [merchant, setMerchant] = useState<MerchantDTO | null>(s?.merchant ?? suggestion?.merchant ?? null);
+  const suggestedAmount = suggestedAmountCents ?? suggestion?.amountCents;
+  const [amount, setAmount] = useState(
+    suggestedAmount !== undefined ? (suggestedAmount / 100).toFixed(2) : (s?.amount.toFixed(2) ?? ""),
+  );
+  const [unit, setUnit] = useState<IntervalUnit>(s?.intervalUnit ?? suggestion?.intervalUnit ?? "MONTH");
+  const [count, setCount] = useState(String(s?.intervalCount ?? suggestion?.intervalCount ?? 1));
   const keepIntro = mode !== "reactivate" && s?.introKind && s.introEndsAt && s.introEndsAt >= today;
   const [intro, setIntro] = useState<IntroKind | "NONE">(keepIntro ? s!.introKind! : "NONE");
   const [introAmount, setIntroAmount] = useState(keepIntro && s?.introAmount != null ? s.introAmount.toFixed(2) : "");
   const [introEndsAt, setIntroEndsAt] = useState(keepIntro ? s!.introEndsAt! : addMonthIso(today));
   const [nextChargeDate, setNextChargeDate] = useState(
-    s && (mode !== "reactivate" || s.nextChargeDate >= today) ? s.nextChargeDate : today,
+    s && (mode !== "reactivate" || s.nextChargeDate >= today)
+      ? s.nextChargeDate
+      : (suggestion?.estimatedNextDay ?? today),
   );
-  const [categoryId, setCategoryId] = useState(s?.categoryId ?? "");
+  const suggestedCategory = categories.find(({ id }) => id === suggestion?.categoryId);
+  const [categoryId, setCategoryId] = useState(s?.categoryId ?? suggestedCategory?.id ?? "");
+  const suggestedCard = suggestion?.sourceKind === "card" ? suggestion.sourceId : null;
+  const suggestedAccount = suggestion?.sourceKind === "bank" ? suggestion.sourceId : null;
   const [payment, setPayment] = useState<SubscriptionInput["payment"]>(
-    s?.cardId && cards.length ? "card" : s?.accountId && accounts.length ? "account" : cards.length ? "card" : "none",
+    (s?.cardId || suggestedCard) && cards.length
+      ? "card"
+      : (s?.accountId || suggestedAccount) && accounts.length
+        ? "account"
+        : cards.length
+          ? "card"
+          : "none",
   );
-  const [cardId, setCardId] = useState(s?.cardId ?? cards[0]?.id ?? "");
-  const [accountId, setAccountId] = useState(s?.accountId ?? accounts[0]?.id ?? "");
+  const [cardId, setCardId] = useState(s?.cardId ?? suggestedCard ?? cards[0]?.id ?? "");
+  const [accountId, setAccountId] = useState(s?.accountId ?? suggestedAccount ?? accounts[0]?.id ?? "");
   const [cancelReminder, setCancelReminder] = useState(mode === "reactivate" ? false : (s?.cancelReminder ?? false));
   const [notes, setNotes] = useState(s?.notes ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -116,7 +136,13 @@ export function SubscriptionModal({
   const firstCharge = startsLater ? introEndsAt : nextChargeDate;
 
   const title = mode === "new" ? t("titleNew") : mode === "edit" ? t("titleEdit") : t("titleReactivate");
-  const description = mode === "reactivate" ? t("descriptionReactivate") : t("descriptionDefault");
+  const description = suggestion
+    ? tr("reviewDraft")
+    : suggestedAmountCents !== undefined
+      ? tr("reviewPriceDraft")
+      : mode === "reactivate"
+        ? t("descriptionReactivate")
+        : t("descriptionDefault");
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -134,6 +160,12 @@ export function SubscriptionModal({
       intervalUnit: unit,
       intervalCount: countValue,
       nextChargeDate: firstCharge,
+      billingDay:
+        firstCharge === suggestion?.estimatedNextDay
+          ? suggestion.billingDay
+          : firstCharge === s?.nextChargeDate
+            ? s.billingDay
+            : undefined,
       introKind: intro === "NONE" ? null : intro,
       introAmount: intro === "DISCOUNT" ? Number(introAmount.replace(",", ".")) : null,
       introEndsAt: intro === "NONE" ? null : introEndsAt,

@@ -9,6 +9,22 @@
     "paidUntil": "Pago até {date}",
     "priceUntil": "{price} até {date}"
   },
+  "recurrence": {
+    "title": "Sugestões do extrato",
+    "description": "Revise cobranças recorrentes e valores observados antes de cadastrar ou atualizar uma assinatura.",
+    "priceChanges": "Possíveis reajustes",
+    "priceCompared": "Valor cadastrado {previous} · Cobrança de {observed} em {date}",
+    "reviewPrice": "Revisar valor",
+    "latestAmount": "Última cobrança",
+    "previousAmount": "Antes {value}",
+    "estimatedNext": "Próxima cobrança estimada",
+    "evidence": "{count, plural, one {# cobrança} other {# cobranças}}",
+    "review": "Revisar",
+    "reviewNamed": "Revisar {name}",
+    "more": "Mostrar mais sugestões",
+    "reviewDraft": "Confira os detalhes e a data estimada da próxima cobrança antes de salvar.",
+    "reviewPriceDraft": "O valor observado foi preenchido. Confira antes de salvar."
+  },
   "view": {
     "title": "Assinaturas",
     "subtitle": "Cobranças recorrentes, testes grátis e renovações.",

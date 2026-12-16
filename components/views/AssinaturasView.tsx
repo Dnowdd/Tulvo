@@ -7,6 +7,11 @@ import { CancelModal } from "@/components/assinaturas/CancelModal";
 import { ChargeModal } from "@/components/assinaturas/ChargeModal";
 import { SubscriptionDetailModal } from "@/components/assinaturas/SubscriptionDetailModal";
 import {
+  SubscriptionRecurrences,
+  type RecurrencesData,
+  type SubscriptionSuggestion,
+} from "@/components/assinaturas/SubscriptionRecurrences";
+import {
   SubscriptionModal,
   type SubscriptionAccount,
   type SubscriptionCategory,
@@ -31,12 +36,19 @@ import type { SubscriptionDTO, SubscriptionsData } from "@/lib/subscriptions";
 import { card, emptyIc, page, statGrid } from "@/lib/ui";
 
 type ModalState =
-  { type: "new" } | { type: "edit" | "reactivate" | "detail" | "charge" | "cancel" | "delete"; id: string } | null;
+  | { type: "new"; suggestion?: SubscriptionSuggestion }
+  | {
+      type: "edit" | "reactivate" | "detail" | "charge" | "cancel" | "delete";
+      id: string;
+      suggestedAmountCents?: number;
+    }
+  | null;
 
 type ListFilter = "all" | "cancel";
 
 interface AssinaturasViewProps {
   data: SubscriptionsData;
+  recurrences: RecurrencesData;
   categories: SubscriptionCategory[];
   accounts: SubscriptionAccount[];
   cards: CardOption[];
@@ -62,7 +74,7 @@ function Avatar({ name, merchant, faded = false }: { name: string; merchant: Mer
   );
 }
 
-export function AssinaturasView({ data, categories, accounts, cards }: AssinaturasViewProps) {
+export function AssinaturasView({ data, recurrences, categories, accounts, cards }: AssinaturasViewProps) {
   const router = useRouter();
   const t = useTranslations("subscriptions.view");
   const tc = useTranslations("common");
@@ -101,6 +113,13 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
       <PageHeader title={t("title")} sub={t("subtitle")}>
         <AddBtn onClick={() => setModal({ type: "new" })}>{t("new")}</AddBtn>
       </PageHeader>
+
+      <SubscriptionRecurrences
+        data={recurrences}
+        subscriptions={data.active}
+        onReview={(suggestion) => setModal({ type: "new", suggestion })}
+        onReviewPrice={(id, suggestedAmountCents) => setModal({ type: "edit", id, suggestedAmountCents })}
+      />
 
       {isEmpty ? (
         <section className={`${card} col-span-12`}>
@@ -298,6 +317,7 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
         <SubscriptionModal
           mode="new"
           subscription={null}
+          suggestion={modal.suggestion}
           categories={categories}
           accounts={accounts}
           cards={cards}
@@ -308,6 +328,7 @@ export function AssinaturasView({ data, categories, accounts, cards }: Assinatur
         <SubscriptionModal
           mode={modal.type}
           subscription={current}
+          suggestedAmountCents={modal.suggestedAmountCents}
           categories={categories}
           accounts={accounts}
           cards={cards}
