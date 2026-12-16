@@ -102,6 +102,8 @@ export async function savePluggySettings(input: {
                   investmentPositionsCheckedAt: null,
                   loansSnapshot: Prisma.DbNull,
                   loansCheckedAt: null,
+                  internationalSnapshot: Prisma.DbNull,
+                  internationalCheckedAt: null,
                 }
               : {}),
           },

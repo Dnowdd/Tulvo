@@ -300,6 +300,8 @@ export async function replacePluggyConnection(
             investmentPositionsCheckedAt: null,
             loansSnapshot: Prisma.DbNull,
             loansCheckedAt: null,
+            internationalSnapshot: Prisma.DbNull,
+            internationalCheckedAt: null,
             savingsSnapshot: {
               clientId: current.clientId,
               items: investments.length

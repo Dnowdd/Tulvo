@@ -522,8 +522,8 @@ model AiSettings {
 }
 
 model PluggySettings {
-  userId                       String                 @id
-  user                         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                       String                    @id
+  user                         User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
   clientId                     String
   clientSecretEncrypted        String
   itemIds                      String[]
@@ -535,13 +535,28 @@ model PluggySettings {
   investmentPositionsCheckedAt DateTime?
   loansSnapshot                Json?
   loansCheckedAt               DateTime?
-  updatedAt                    DateTime               @updatedAt
+  internationalSnapshot        Json?
+  internationalCheckedAt       DateTime?
+  updatedAt                    DateTime                  @updatedAt
   links                        PluggyLink[]
   savingsLinks                 PluggySavingsLink[]
   investmentLinks              PluggyInvestmentLink[]
   loanLinks                    PluggyLoanLink[]
+  internationalRates           PluggyInternationalRate[]
 
   @@map("pluggy_settings")
+}
+
+model PluggyInternationalRate {
+  userId    String
+  currency  String         @db.VarChar(3)
+  settings  PluggySettings @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  rate      Decimal        @db.Decimal(18, 8)
+  quotedOn  DateTime       @db.Date
+  updatedAt DateTime       @updatedAt
+
+  @@id([userId, currency])
+  @@map("pluggy_international_rate")
 }
 
 model PluggyLoanLink {

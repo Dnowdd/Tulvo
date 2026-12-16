@@ -94,7 +94,7 @@ Lista viva do relançamento. Cada item vira um commit quando fica pronto.
 - [x] **Empréstimos e financiamentos.** Vincular contratos às dívidas cadastradas e acompanhar saldo devedor, parcelas e pagamentos quando compartilhados.
 - [x] **Assinaturas e recorrências.** Sugerir assinaturas a partir do extrato, indicar reajustes e estimar a próxima cobrança.
 - [x] **Projeção de caixa.** Estimar o saldo até o próximo salário considerando faturas, parcelas e recorrências, com distinção entre valores confirmados e estimados.
-- [ ] **Contas internacionais.** Preservar moeda original, valor convertido e câmbio informado, com saldos por moeda e totais em reais.
+- [x] **Contas internacionais.** Preservar moeda original, valor convertido e câmbio informado, com saldos por moeda e totais em reais.
 
 ### P4 · Produto
 

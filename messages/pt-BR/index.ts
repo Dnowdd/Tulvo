@@ -13,6 +13,7 @@ import pluggyInvoices from "./pluggyInvoices.json";
 import pluggyPositions from "./pluggyPositions.json";
 import pluggyLoans from "./pluggyLoans.json";
 import cashProjection from "./cashProjection.json";
+import pluggyInternational from "./pluggyInternational.json";
 import merchants from "./merchants.json";
 import extrato from "./extrato.json";
 import statementImport from "./statementImport.json";
@@ -45,6 +46,7 @@ const messages = {
   pluggyPositions,
   pluggyLoans,
   cashProjection,
+  pluggyInternational,
   merchants,
   extrato,
   statementImport,

@@ -24,11 +24,17 @@ export function PluggyConnectionsLink({ from = "accounts" }: { from?: Connection
 
 export function PluggyManagementLinks({ fromCards = false }: { fromCards?: boolean }) {
   const t = useTranslations("pluggyConnections");
+  const international = useTranslations("pluggyInternational");
   return (
     <nav aria-label={t("managementNav")} className="flex flex-wrap items-center gap-1.5">
       <PluggyConnectionsLink from={fromCards ? "cards" : "accounts"} />
       <PluggyHistoryLink fromCards={fromCards} />
       <PluggyReviewLink fromCards={fromCards} />
+      {!fromCards && (
+        <Link href="/open-finance/international" className={`${link} min-h-10 px-3 text-sm`}>
+          {international("title")}
+        </Link>
+      )}
     </nav>
   );
 }
