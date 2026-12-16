@@ -34,6 +34,7 @@ export function ContasView({ accounts, delta30d, pluggy }: ContasViewProps) {
   const t = useTranslations("accounts.view");
   const tt = useTranslations("accounts.types");
   const coverageText = useTranslations("pluggyCoverage");
+  const cashText = useTranslations("cashProjection");
   const [modal, setModal] = useState<ModalState>({ open: false });
   const [connectTarget, setConnectTarget] = useState<{ id?: string } | null>(null);
   const [review, setReview] = useState<{ id: string; newAccount?: ImportAccount } | null>(null);
@@ -74,6 +75,9 @@ export function ContasView({ accounts, delta30d, pluggy }: ContasViewProps) {
     <>
       <div className={page}>
         <PageHeader title={t("title")} sub={sub}>
+          <Link className={btn} href="/open-finance/cash-projection">
+            {cashText("title")}
+          </Link>
           {pluggy.enabled &&
             (pluggy.configured ? (
               <button ref={connectButton} className={btn} onClick={(event) => connect(event.currentTarget)}>

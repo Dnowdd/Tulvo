@@ -1,0 +1,41 @@
+{
+  "title": "Cash projection",
+  "description": "See how bills, installments, and recurring charges may affect your cash balance.",
+  "back": "Back to accounts",
+  "projectedBalance": "Projected balance on {date}",
+  "until": "Project through",
+  "reset": "Use suggested date",
+  "basis": {
+    "salary": "Based on when your next salary is expected. The salary itself is outside the projection.",
+    "manual": "Using your selected date.",
+    "default": "Showing the next 30 days. Choose a date to adjust the projection."
+  },
+  "totals": {
+    "current": "Current account balance",
+    "confirmed": "Confirmed commitments",
+    "estimated": "Estimated commitments"
+  },
+  "negative": "Your projected balance is negative.",
+  "limitedCoverage": "Some commitments could not be included with the data available.",
+  "noAccounts": "Add a bank account to calculate a projected balance.",
+  "unavailable": "Unavailable",
+  "commitments": "Upcoming commitments",
+  "filter": "Filter commitments",
+  "filters": {
+    "all": "All",
+    "confirmed": "Confirmed",
+    "estimated": "Estimated"
+  },
+  "kinds": {
+    "invoice": "Card bill",
+    "installment": "Card installment",
+    "subscription": "Recurring charge"
+  },
+  "evidence": {
+    "confirmed": "Confirmed",
+    "estimated": "Estimated"
+  },
+  "pastDue": "Past due",
+  "empty": "No commitments for this period and filter.",
+  "more": "Show more commitments"
+}

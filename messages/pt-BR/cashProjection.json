@@ -1,0 +1,41 @@
+{
+  "title": "Projeção de caixa",
+  "description": "Veja como faturas, parcelas e cobranças recorrentes podem afetar seu saldo em conta.",
+  "back": "Voltar às contas",
+  "projectedBalance": "Saldo projetado em {date}",
+  "until": "Projetar até",
+  "reset": "Usar data sugerida",
+  "basis": {
+    "salary": "A data vem da previsão do próximo salário. O crédito do salário fica fora do cálculo.",
+    "manual": "A projeção usa a data selecionada.",
+    "default": "Mostrando os próximos 30 dias. Você pode mudar a data da projeção."
+  },
+  "totals": {
+    "current": "Saldo atual em conta",
+    "confirmed": "Compromissos confirmados",
+    "estimated": "Compromissos estimados"
+  },
+  "negative": "Seu saldo projetado fica negativo.",
+  "limitedCoverage": "Os dados disponíveis não foram suficientes para incluir todos os compromissos.",
+  "noAccounts": "Cadastre uma conta bancária para calcular o saldo projetado.",
+  "unavailable": "Indisponível",
+  "commitments": "Compromissos no período",
+  "filter": "Filtrar compromissos",
+  "filters": {
+    "all": "Todos",
+    "confirmed": "Confirmados",
+    "estimated": "Estimados"
+  },
+  "kinds": {
+    "invoice": "Fatura do cartão",
+    "installment": "Parcela do cartão",
+    "subscription": "Cobrança recorrente"
+  },
+  "evidence": {
+    "confirmed": "Confirmado",
+    "estimated": "Estimado"
+  },
+  "pastDue": "Vencido",
+  "empty": "Nenhum compromisso para este período e filtro.",
+  "more": "Mostrar mais compromissos"
+}
