@@ -47,11 +47,7 @@ export function EmailLayout({
                     <Img src={`${baseUrl}/email/logo.png`} width={34} height={34} alt="" style={{ borderRadius: 9 }} />
                   </td>
                   <td style={{ verticalAlign: "middle", paddingLeft: 11 }}>
-                    <Text
-                      style={{ margin: 0, fontSize: 15, fontWeight: 700, color: brand.text, letterSpacing: "-0.01em" }}
-                    >
-                      Tulvo
-                    </Text>
+                    <Img src={`${baseUrl}/email/wordmark.png`} width={71} height={24} alt="Tulvo" />
                   </td>
                 </tr>
               </tbody>
