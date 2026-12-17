@@ -39,7 +39,8 @@ export type IconName =
   | "refresh"
   | "gauge"
   | "camera"
-  | "receipt";
+  | "receipt"
+  | "landmark";
 
 interface IconProps {
   name: IconName;
@@ -120,6 +121,11 @@ export function Icon({ name, size = 18, sw = 1.7 }: IconProps) {
       <g {...p}>
         <path d="M4.5 2.5h11v15l-2.2-1.4-2.1 1.4-2.2-1.4-2.1 1.4-2.4-1.4V2.5z" />
         <path d="M7.5 6.5h5M7.5 9.5h5M7.5 12.5h3" />
+      </g>
+    ),
+    landmark: (
+      <g {...p}>
+        <path d="M2.5 7.5L10 3l7.5 4.5H2.5zM2.5 17h15M4 15V9.5M8 15V9.5M12 15V9.5M16 15V9.5" />
       </g>
     ),
     sparkle: (

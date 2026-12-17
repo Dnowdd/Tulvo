@@ -80,7 +80,150 @@ async function main() {
     tag?: "trip" | "home";
   };
   const draft: Entry[] = [];
-  const opening: Record<string, number> = { [nubank.id]: 2400, [itau.id]: 900, [inter.id]: 8200 };
+  const opening: Record<string, number> = { [nubank.id]: 1800, [itau.id]: 900, [inter.id]: 4000 };
+  const baseYear = today.getFullYear() - 1;
+
+  for (let month = 0; month < 12; month++) {
+    const at = (day: number) => utc(baseYear, month, day);
+    draft.push({
+      accountId: itau.id,
+      description: "Salário Estúdio Norte",
+      amount: 7200,
+      date: at(5),
+      category: "Receita",
+    });
+    draft.push({
+      accountId: itau.id,
+      description: "Transferência para Nubank",
+      amount: -4800,
+      date: at(5),
+      kind: "MOVIMENTACAO",
+    });
+    draft.push({
+      accountId: nubank.id,
+      description: "Transferência do Itaú",
+      amount: 4800,
+      date: at(5),
+      kind: "MOVIMENTACAO",
+    });
+    draft.push({
+      accountId: itau.id,
+      description: "Transferência para reserva",
+      amount: -400,
+      date: at(6),
+      kind: "MOVIMENTACAO",
+    });
+    draft.push({
+      accountId: inter.id,
+      description: "Transferência do Itaú",
+      amount: 400,
+      date: at(6),
+      kind: "MOVIMENTACAO",
+    });
+    draft.push({
+      accountId: itau.id,
+      description: "Aplicação Tesouro Direto",
+      amount: -2000,
+      date: at(7),
+      kind: "MOVIMENTACAO",
+    });
+    draft.push({
+      accountId: inter.id,
+      description: "Rendimento poupança",
+      amount: between(18, 32),
+      date: at(28),
+      category: "Receita",
+    });
+    draft.push({ accountId: nubank.id, description: "Aluguel", amount: -2000, date: at(8), category: "Moradia" });
+    draft.push({ accountId: nubank.id, description: "Condomínio", amount: -450, date: at(9), category: "Moradia" });
+    draft.push({
+      accountId: nubank.id,
+      description: "Conta de luz",
+      amount: -between(130, 210),
+      date: at(12),
+      category: "Moradia",
+    });
+    draft.push({
+      accountId: nubank.id,
+      description: "Internet fibra",
+      amount: -109.9,
+      date: at(12),
+      category: "Moradia",
+    });
+    draft.push({
+      accountId: nubank.id,
+      description: "Unimed plano de saúde",
+      amount: -489,
+      date: at(10),
+      category: "Saúde",
+    });
+    for (const day of [3, 17]) {
+      draft.push({
+        accountId: nubank.id,
+        description: pick(["Pão de Açúcar", "Carrefour", "Feira", "Hortifruti"]),
+        amount: -between(120, 260),
+        date: at(day),
+        category: "Mercado",
+      });
+    }
+    if (month % 3 === 1) {
+      draft.push({
+        accountId: nubank.id,
+        description: "Clínica Sorriso Odontologia",
+        amount: -350,
+        date: at(14),
+        category: "Saúde",
+      });
+    }
+    if (month === 3 || month === 9) {
+      draft.push({
+        accountId: nubank.id,
+        description: "Dr. Paulo Mendes Dermatologia",
+        amount: -420,
+        date: at(22),
+        category: "Saúde",
+      });
+    }
+    if (month >= 1) {
+      draft.push({
+        accountId: nubank.id,
+        description: "Pós-graduação FGV",
+        amount: -890,
+        date: at(10),
+        category: "Educação",
+      });
+    }
+    if (month % 4 === 2) {
+      draft.push({
+        accountId: nubank.id,
+        description: "Projeto freelance Agência Pixel",
+        amount: 2400,
+        date: at(18),
+        category: "Freelance",
+      });
+    }
+  }
+  draft.push({
+    accountId: itau.id,
+    description: "13º salário Estúdio Norte",
+    amount: 6100,
+    date: utc(baseYear, 11, 19),
+    category: "Receita",
+  });
+  draft.push({
+    accountId: itau.id,
+    description: "Transferência para reserva",
+    amount: -3000,
+    date: utc(baseYear, 11, 20),
+    kind: "MOVIMENTACAO",
+  });
+  draft.push({
+    accountId: inter.id,
+    description: "Transferência do Itaú",
+    amount: 3000,
+    date: utc(baseYear, 11, 20),
+    kind: "MOVIMENTACAO",
+  });
 
   for (let offset = -5; offset <= 0; offset++) {
     const salary = monthDay(offset, 5);
@@ -357,20 +500,31 @@ async function main() {
     { name: "HGLG11", assetClass: "FIIS" as const, invested: 4200, currentValue: 4081.6 },
     { name: "Bitcoin", assetClass: "CRIPTO" as const, invested: 2000, currentValue: 2634.9 },
   ];
+  const since: Record<string, Date> = {
+    "Tesouro Selic 2029": utc(baseYear - 1, 9, 1),
+    IVVB11: utc(baseYear, 2, 1),
+    HGLG11: utc(baseYear, 5, 1),
+  };
   for (const holding of holdings) {
+    const start = since[holding.name];
+    const recent = [-5, -4, -3, -2, -1, 0].map((offset, index) => ({
+      date: monthDay(offset, 1),
+      value: Math.round((holding.invested + ((holding.currentValue - holding.invested) * (index + 1)) / 6) * 100) / 100,
+    }));
+    const history = start
+      ? [utc(baseYear - 1, 11, 1), utc(baseYear, 2, 1), utc(baseYear, 5, 1), utc(baseYear, 8, 1), utc(baseYear, 11, 1)]
+          .filter((date) => date.getTime() >= start.getTime() && date.getTime() < recent[0].date.getTime())
+          .map((date) => ({
+            date,
+            value: Math.round(holding.invested * (0.5 + (date.getTime() - start.getTime()) / 1.1e11) * 100) / 100,
+          }))
+      : [];
     await prisma.holding.create({
       data: {
         userId,
         ...holding,
-        createdAt: monthDay(-6, 2),
-        valuations: {
-          create: [-5, -4, -3, -2, -1, 0].map((offset, index) => ({
-            date: monthDay(offset, 1),
-            value:
-              Math.round((holding.invested + ((holding.currentValue - holding.invested) * (index + 1)) / 6) * 100) /
-              100,
-          })),
-        },
+        createdAt: start ?? monthDay(-6, 2),
+        valuations: { create: [...history, ...recent] },
       },
     });
   }
@@ -400,7 +554,12 @@ async function main() {
       icon: "coin",
       hue: 158,
       balance: 24600,
-      movements: { create: [{ amount: 24600, date: monthDay(-5, 3), kind: "GUARDAR" }] },
+      movements: {
+        create: [
+          { amount: 15000, date: utc(baseYear, 2, 10), kind: "GUARDAR" },
+          { amount: 9600, date: monthDay(-5, 3), kind: "GUARDAR" },
+        ],
+      },
     },
   });
 
@@ -421,6 +580,24 @@ async function main() {
         description: "Presente da mãe",
         amount: 180,
         dueDate: daysAgo(-5),
+      },
+      {
+        userId,
+        kind: "A_PAGAR",
+        counterpart: "Tio Roberto",
+        description: "Entrada do carro",
+        amount: 6000,
+        createdAt: utc(baseYear, 3, 15),
+        settledAt: monthDay(-3, 10),
+      },
+      {
+        userId,
+        kind: "A_RECEBER",
+        counterpart: "Bruno",
+        description: "Empréstimo para a mudança",
+        amount: 1500,
+        createdAt: utc(baseYear, 7, 20),
+        settledAt: monthDay(-2, 5),
       },
     ],
   });
@@ -518,6 +695,18 @@ async function main() {
   }
 
   const linked = await backfillMerchants(prisma, userId);
+  await prisma.taxSettings.create({
+    data: {
+      userId,
+      healthCategoryIds: [categories["Saúde"]],
+      educationCategoryIds: [categories["Educação"]],
+      providerTaxIds: {
+        "d:clinica sorriso odontologia": "33445566000186",
+        "d:pos-graduacao fgv": "77889900000166",
+        "d:unimed plano de saude": "51234098000182",
+      },
+    },
+  });
   console.log(`Demo user ready: ${DEMO_EMAIL} (${entries.length} transactions, ${linked} linked to companies)`);
 }
 

@@ -13,6 +13,7 @@ export type NavItemKey =
   | "savingsBoxes"
   | "debts"
   | "reports"
+  | "incomeTax"
   | "calculators";
 
 export type NavGroupKey = "daily" | "wealth" | "tools";
@@ -54,6 +55,7 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "tools",
     items: [
       { href: "/relatorios", icon: "bars", key: "reports" },
+      { href: "/imposto-de-renda", icon: "landmark", key: "incomeTax" },
       { href: "/calculadoras", icon: "calc", key: "calculators" },
     ],
   },

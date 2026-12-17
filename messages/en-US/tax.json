@@ -1,0 +1,173 @@
+{
+  "meta": {
+    "title": "Income tax"
+  },
+  "view": {
+    "title": "Income tax",
+    "sub": "Base year {year} · return filed in {next}",
+    "yearLabel": "Base year",
+    "yearOption": "{year}",
+    "yearOptionInProgress": "{year} (in progress)",
+    "inProgress": "{year} isn't over yet, so the values for Dec 31 are provisional and will change.",
+    "disclaimerTitle": "A helper, not tax advice",
+    "disclaimer": "This report organizes what Tulvo knows to help you fill in the IRPF return. Check every value against your bank statements, broker reports and the official income statements (informes de rendimentos) before filing.",
+    "stats": {
+      "assets": "Assets on {date}",
+      "debts": "Debts on {date}",
+      "income": "Income received",
+      "deductible": "Health and education"
+    },
+    "onDate": "On {date}",
+    "groupCode": "Group {group} · code {code}",
+    "debtCode": "Code {code}",
+    "entries": "{count, plural, one {# entry} other {# entries}}",
+    "invested": "Invested: {value}",
+    "marketValue": "Market value",
+    "notHeld": "Not held",
+    "total": "Total",
+    "assets": {
+      "title": "Assets and rights",
+      "form": "Bens e Direitos",
+      "intro": "Each item goes in its own line, with the balance in the “Situação em 31/12” columns for both years.",
+      "empty": "No balances on these dates.",
+      "groups": {
+        "accounts": {
+          "title": "Bank accounts",
+          "note": "Checking and payment accounts: group 06, code 01. Savings accounts: group 04, code 01. Balances of up to R$ 140 don't need to be declared."
+        },
+        "jars": {
+          "title": "Savings boxes",
+          "note": "Savings boxes are usually CDB or RDB products: group 04, code 02. Confirm the product in your bank's informe."
+        },
+        "holdings": {
+          "title": "Investments",
+          "note": "The return asks for the acquisition cost, not the market value. Tulvo only knows the market value on these dates and the amount invested today, so take the cost from your broker's informe and trade notes."
+        },
+        "receivables": {
+          "title": "Money you lent",
+          "note": "Loans you made to others: group 05, code 01. Declare what was still owed to you on Dec 31."
+        }
+      }
+    },
+    "debts": {
+      "title": "Debts and liens",
+      "form": "Dívidas e Ônus Reais",
+      "note": "Declare debts above R$ 5,000 on Dec 31. Code 11 is for banks; use 13 or 14 for other companies or people. Card bills are usually left out.",
+      "empty": "No open debts on these dates."
+    },
+    "income": {
+      "title": "Income received",
+      "form": "Rendimentos",
+      "note": "Use your employer's informe de rendimentos for salary: the gross amount and the tax withheld there differ from what reached your account. Savings yields are usually exempt. Income paid by individuals may need Carnê-Leão.",
+      "empty": "No income recorded in {year}.",
+      "kinds": {
+        "salary": "Looks like salary",
+        "yield": "Yield",
+        "other": "Other income"
+      },
+      "where": {
+        "salary": "Rendimentos tributáveis recebidos de PJ",
+        "yield": "Rendimentos isentos ou de tributação exclusiva",
+        "other": "Depends on the payer: PJ, PF (Carnê-Leão) or exempt"
+      }
+    },
+    "payments": {
+      "title": "Health and education",
+      "form": "Pagamentos Efetuados",
+      "note": "Health has no annual cap, but pharmacy purchases don't count. Education is capped at R$ 3,561.50 per person and excludes language and free courses. Each payment needs the provider's CNPJ or CPF.",
+      "empty": "No payments in the categories marked as health or education in {year}.",
+      "noMapping": "No category is marked as health or education yet.",
+      "categories": "Choose categories",
+      "taxId": "CNPJ/CPF",
+      "taxIdAria": "CNPJ or CPF of {name}",
+      "taxIdPlaceholder": "Add CNPJ/CPF",
+      "saved": "CNPJ/CPF saved",
+      "removed": "CNPJ/CPF removed",
+      "roles": {
+        "health": "Health",
+        "education": "Education"
+      }
+    },
+    "mapping": {
+      "title": "Health and education categories",
+      "description": "Mark which expense categories count as health or education. Tulvo remembers your choice.",
+      "suggested": "Tulvo suggested these from the category names. Save to keep them.",
+      "none": "No",
+      "health": "Health",
+      "education": "Education",
+      "empty": "You have no expense categories yet.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Categories saved"
+    },
+    "export": {
+      "csv": "CSV",
+      "pdf": "PDF"
+    }
+  },
+  "export": {
+    "title": "Income tax report {year}",
+    "subtitle": "Base year {year} · return filed in {next}",
+    "empty": "Nothing to show.",
+    "generatedOn": "Generated on {date}",
+    "page": "Page {page} of {total}",
+    "total": "Total",
+    "sections": {
+      "assets": "Assets and rights (Bens e Direitos)",
+      "debts": "Debts and liens (Dívidas e Ônus Reais)",
+      "income": "Income received (Rendimentos)",
+      "payments": "Health and education (Pagamentos Efetuados)"
+    },
+    "notes": {
+      "assets": "Bank accounts: group 06, code 01 (savings: group 04, code 01). Savings boxes: usually group 04, code 02. Investments show market value; the return asks for acquisition cost, so use your broker's informe.",
+      "debts": "Declare debts above R$ 5,000 on Dec 31. Code 11 for banks; 13 or 14 for other companies or people.",
+      "income": "Salary must come from the employer's informe de rendimentos (gross amount and tax withheld).",
+      "payments": "Health has no cap (pharmacy purchases don't count). Education is capped at R$ 3,561.50 per person."
+    },
+    "columns": {
+      "groupCode": "Group / code",
+      "code": "Code",
+      "type": "Type",
+      "item": "Item",
+      "detail": "Detail",
+      "situationOn": "On {date}",
+      "cost": "Invested today",
+      "creditor": "Creditor",
+      "payer": "Payer",
+      "category": "Category",
+      "entries": "Entries",
+      "received": "Received",
+      "payee": "Provider",
+      "taxId": "CNPJ/CPF",
+      "paid": "Paid"
+    },
+    "assetKinds": {
+      "account": "Bank account",
+      "jar": "Savings box",
+      "holding": "Investment",
+      "receivable": "Loan made"
+    },
+    "classes": {
+      "RENDA_FIXA": "Fixed income",
+      "RENDA_VARIAVEL": "Stocks and ETFs",
+      "FIIS": "Real estate funds",
+      "CRIPTO": "Crypto",
+      "OUTROS": "Other"
+    },
+    "incomeKinds": {
+      "salary": "Salary",
+      "yield": "Yield",
+      "other": "Other"
+    },
+    "roles": {
+      "health": "Health",
+      "education": "Education"
+    }
+  },
+  "errors": {
+    "invalidMapping": "Couldn't read the categories. Try again.",
+    "invalidTaxId": "Enter a valid CNPJ (14 digits) or CPF (11 digits).",
+    "tooMany": "Too many saved CNPJ/CPF numbers.",
+    "saveFailed": "Couldn't save. Try again."
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "meta": {
+    "title": "Imposto de Renda"
+  },
+  "view": {
+    "title": "Imposto de Renda",
+    "sub": "Ano-base {year} · declaração em {next}",
+    "yearLabel": "Ano-base",
+    "yearOption": "{year}",
+    "yearOptionInProgress": "{year} (em andamento)",
+    "inProgress": "{year} ainda não acabou, então os valores de 31/12 são provisórios e vão mudar.",
+    "disclaimerTitle": "Uma ajuda, não consultoria tributária",
+    "disclaimer": "Este relatório organiza o que o Tulvo sabe para ajudar no preenchimento do IRPF. Confira cada valor com seus extratos, relatórios da corretora e os informes de rendimentos oficiais antes de enviar a declaração.",
+    "stats": {
+      "assets": "Bens em {date}",
+      "debts": "Dívidas em {date}",
+      "income": "Rendimentos recebidos",
+      "deductible": "Saúde e educação"
+    },
+    "onDate": "Em {date}",
+    "groupCode": "Grupo {group} · código {code}",
+    "debtCode": "Código {code}",
+    "entries": "{count, plural, one {# lançamento} other {# lançamentos}}",
+    "invested": "Investido: {value}",
+    "marketValue": "Valor de mercado",
+    "notHeld": "Não possuía",
+    "total": "Total",
+    "assets": {
+      "title": "Bens e Direitos",
+      "form": "Bens e Direitos",
+      "intro": "Cada item vai em uma linha própria, com o saldo nas colunas “Situação em 31/12” dos dois anos.",
+      "empty": "Nenhum saldo nessas datas.",
+      "groups": {
+        "accounts": {
+          "title": "Contas bancárias",
+          "note": "Conta corrente e conta de pagamento: grupo 06, código 01. Poupança: grupo 04, código 01. Saldos de até R$ 140 não precisam ser declarados."
+        },
+        "jars": {
+          "title": "Cofrinhos",
+          "note": "Cofrinhos costumam ser CDB ou RDB: grupo 04, código 02. Confirme o produto no informe do seu banco."
+        },
+        "holdings": {
+          "title": "Investimentos",
+          "note": "A declaração pede o custo de aquisição, não o valor de mercado. O Tulvo só conhece o valor de mercado nessas datas e o valor investido hoje, então pegue o custo no informe da corretora e nas notas de negociação."
+        },
+        "receivables": {
+          "title": "Dinheiro emprestado",
+          "note": "Empréstimos que você fez: grupo 05, código 01. Declare o que ainda te deviam em 31/12."
+        }
+      }
+    },
+    "debts": {
+      "title": "Dívidas e Ônus Reais",
+      "form": "Dívidas e Ônus Reais",
+      "note": "Declare dívidas acima de R$ 5.000 em 31/12. Código 11 para bancos; 13 ou 14 para outras empresas ou pessoas. Fatura de cartão normalmente fica de fora.",
+      "empty": "Nenhuma dívida em aberto nessas datas."
+    },
+    "income": {
+      "title": "Rendimentos",
+      "form": "Rendimentos",
+      "note": "Para o salário, use o informe de rendimentos do empregador: o valor bruto e o imposto retido nele são diferentes do que caiu na conta. Rendimento de poupança costuma ser isento. Valores pagos por pessoas físicas podem exigir Carnê-Leão.",
+      "empty": "Nenhum rendimento registrado em {year}.",
+      "kinds": {
+        "salary": "Parece salário",
+        "yield": "Rendimento",
+        "other": "Outra renda"
+      },
+      "where": {
+        "salary": "Rendimentos tributáveis recebidos de PJ",
+        "yield": "Rendimentos isentos ou de tributação exclusiva",
+        "other": "Depende de quem pagou: PJ, PF (Carnê-Leão) ou isento"
+      }
+    },
+    "payments": {
+      "title": "Saúde e educação",
+      "form": "Pagamentos Efetuados",
+      "note": "Saúde não tem limite anual, mas compras em farmácia não contam. Educação tem limite de R$ 3.561,50 por pessoa e não inclui cursos de idiomas nem cursos livres. Cada pagamento precisa do CNPJ ou CPF de quem recebeu.",
+      "empty": "Nenhum pagamento nas categorias marcadas como saúde ou educação em {year}.",
+      "noMapping": "Nenhuma categoria marcada como saúde ou educação ainda.",
+      "categories": "Escolher categorias",
+      "taxId": "CNPJ/CPF",
+      "taxIdAria": "CNPJ ou CPF de {name}",
+      "taxIdPlaceholder": "Adicionar CNPJ/CPF",
+      "saved": "CNPJ/CPF salvo",
+      "removed": "CNPJ/CPF removido",
+      "roles": {
+        "health": "Saúde",
+        "education": "Educação"
+      }
+    },
+    "mapping": {
+      "title": "Categorias de saúde e educação",
+      "description": "Marque quais categorias de despesa contam como saúde ou educação. O Tulvo lembra da sua escolha.",
+      "suggested": "O Tulvo sugeriu estas a partir dos nomes das categorias. Salve para manter.",
+      "none": "Não",
+      "health": "Saúde",
+      "education": "Educação",
+      "empty": "Você ainda não tem categorias de despesa.",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "saved": "Categorias salvas"
+    },
+    "export": {
+      "csv": "CSV",
+      "pdf": "PDF"
+    }
+  },
+  "export": {
+    "title": "Relatório de Imposto de Renda {year}",
+    "subtitle": "Ano-base {year} · declaração em {next}",
+    "empty": "Nada para mostrar.",
+    "generatedOn": "Gerado em {date}",
+    "page": "Página {page} de {total}",
+    "total": "Total",
+    "sections": {
+      "assets": "Bens e Direitos",
+      "debts": "Dívidas e Ônus Reais",
+      "income": "Rendimentos",
+      "payments": "Pagamentos Efetuados (saúde e educação)"
+    },
+    "notes": {
+      "assets": "Contas: grupo 06, código 01 (poupança: grupo 04, código 01). Cofrinhos: normalmente grupo 04, código 02. Investimentos mostram valor de mercado; a declaração pede o custo de aquisição, use o informe da corretora.",
+      "debts": "Declare dívidas acima de R$ 5.000 em 31/12. Código 11 para bancos; 13 ou 14 para outras empresas ou pessoas.",
+      "income": "O salário deve vir do informe de rendimentos do empregador (valor bruto e imposto retido).",
+      "payments": "Saúde não tem limite (farmácia não conta). Educação tem limite de R$ 3.561,50 por pessoa."
+    },
+    "columns": {
+      "groupCode": "Grupo / código",
+      "code": "Código",
+      "type": "Tipo",
+      "item": "Item",
+      "detail": "Detalhe",
+      "situationOn": "Em {date}",
+      "cost": "Investido hoje",
+      "creditor": "Credor",
+      "payer": "Fonte pagadora",
+      "category": "Categoria",
+      "entries": "Lançamentos",
+      "received": "Recebido",
+      "payee": "Prestador",
+      "taxId": "CNPJ/CPF",
+      "paid": "Pago"
+    },
+    "assetKinds": {
+      "account": "Conta bancária",
+      "jar": "Cofrinho",
+      "holding": "Investimento",
+      "receivable": "Empréstimo concedido"
+    },
+    "classes": {
+      "RENDA_FIXA": "Renda fixa",
+      "RENDA_VARIAVEL": "Ações e ETFs",
+      "FIIS": "Fundos imobiliários",
+      "CRIPTO": "Cripto",
+      "OUTROS": "Outros"
+    },
+    "incomeKinds": {
+      "salary": "Salário",
+      "yield": "Rendimento",
+      "other": "Outro"
+    },
+    "roles": {
+      "health": "Saúde",
+      "education": "Educação"
+    }
+  },
+  "errors": {
+    "invalidMapping": "Não foi possível ler as categorias. Tente de novo.",
+    "invalidTaxId": "Informe um CNPJ (14 dígitos) ou CPF (11 dígitos) válido.",
+    "tooMany": "CNPJ/CPF salvos demais.",
+    "saveFailed": "Não foi possível salvar. Tente de novo."
+  }
+}

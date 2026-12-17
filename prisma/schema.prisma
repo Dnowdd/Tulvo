@@ -46,6 +46,7 @@ model User {
   recurringOccurrences RecurringOccurrence[]
   tags                 Tag[]
   monthlySummaries     MonthlySummary[]
+  taxSettings          TaxSettings?
 
   @@unique([email])
   @@map("user")
@@ -635,6 +636,18 @@ model MonthlySummary {
 
   @@unique([userId, month])
   @@map("monthly_summary")
+}
+
+model TaxSettings {
+  userId               String   @id
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  healthCategoryIds    String[]
+  educationCategoryIds String[]
+  providerTaxIds       Json     @default("{}")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@map("tax_settings")
 }
 
 model PluggySettings {
