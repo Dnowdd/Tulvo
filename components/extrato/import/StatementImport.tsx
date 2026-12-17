@@ -10,6 +10,7 @@ import { commitStatementImport, previewStatementImport } from "@/lib/actions/sta
 import { fetchPluggyStatement } from "@/lib/actions/pluggy";
 import { loadPluggyBankReview } from "@/lib/actions/pluggy-sync";
 import { CsvError, inspectStatementCsv, type CsvInspection, type CsvOptions } from "@/lib/statement-csv";
+import { isOfxStatement, OfxError, parseStatementOfx } from "@/lib/statement-ofx";
 import {
   MAX_STATEMENT_BYTES,
   type ImportDecision,
@@ -50,7 +51,13 @@ interface Props {
   doneLabel?: string;
 }
 
-type SelectedFile = { file: File; bytes: Uint8Array; inspection: CsvInspection; pluggySourceProof?: string };
+type SelectedFile = {
+  file: File;
+  bytes: Uint8Array;
+  inspection: CsvInspection;
+  pluggySourceProof?: string;
+  ofx?: { count: number; account: string | null } | null;
+};
 
 const unknownHeader: CsvInspection = { delimiter: ",", headerRow: 1, headers: [], mapping: {}, profile: "custom" };
 
@@ -250,13 +257,28 @@ export function StatementImport({
     setPreview(null);
     setSelected(null);
     setOptions({});
-    if (!/\.csv$/i.test(file.name) || !file.size || file.size > MAX_STATEMENT_BYTES) {
+    if (!/\.(csv|ofx|qfx)$/i.test(file.name) || !file.size || file.size > MAX_STATEMENT_BYTES) {
       setError(t("errors.pickFile", { size: MAX_STATEMENT_BYTES / 1024 }));
       return;
     }
     setPending(true);
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (isOfxStatement(bytes) || /\.(ofx|qfx)$/i.test(file.name)) {
+        try {
+          const statement = parseStatementOfx(bytes);
+          setSelected({
+            file,
+            bytes,
+            inspection: unknownHeader,
+            ofx: { count: statement.rows.length + statement.issues.length, account: statement.account.accountId },
+          });
+        } catch (problem) {
+          setSelected({ file, bytes, inspection: unknownHeader, ofx: null });
+          setError(problem instanceof OfxError ? t(`errors.ofx.${problem.code}`) : t("errors.readFile"));
+        }
+        return;
+      }
       try {
         setSelected({ file, bytes, inspection: inspectStatementCsv(bytes) });
       } catch {
@@ -408,7 +430,11 @@ export function StatementImport({
   const secondary = btn + buttonState + " min-h-11 justify-center !text-[15px]";
   const showSourceForm = !pluggyReviewLinkId && accounts.length > 0;
   const canPreview =
-    source === "pluggy" ? pluggy === "ready" && !!pluggyAccountId : !!selected?.inspection.headers.length;
+    source === "pluggy"
+      ? pluggy === "ready" && !!pluggyAccountId
+      : selected?.ofx !== undefined
+        ? !!selected.ofx
+        : !!selected?.inspection.headers.length;
 
   return (
     <dialog
@@ -603,7 +629,16 @@ export function StatementImport({
                 </ImportField>
               )}
               {source === "file" && <ImportFile file={selected?.file ?? null} onPick={pickFile} disabled={pending} />}
-              {selected && source === "file" && (
+              {selected?.ofx && source === "file" && (
+                <p className="text-sm text-muted">
+                  {t("fileFormat")} <strong className="ml-1 text-text">{t("profiles.ofx")}</strong>
+                  <span aria-hidden="true"> · </span>
+                  {selected.ofx.account
+                    ? t("ofxSummaryAccount", { count: selected.ofx.count, account: selected.ofx.account })
+                    : t("ofxSummary", { count: selected.ofx.count })}
+                </p>
+              )}
+              {selected && selected.ofx === undefined && source === "file" && (
                 <div className="grid gap-3">
                   {!!selected.inspection.headers.length && (
                     <p className="text-sm text-muted">

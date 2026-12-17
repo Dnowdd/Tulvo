@@ -134,7 +134,7 @@ export function ImportFile({
       <input
         type="file"
         aria-label={t("inputLabel")}
-        accept=".csv,text/csv"
+        accept=".csv,.ofx,.qfx,text/csv,application/x-ofx,application/vnd.intu.qfx"
         disabled={disabled}
         onChange={(event) => {
           const next = event.currentTarget.files?.[0];

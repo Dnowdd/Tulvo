@@ -27,14 +27,17 @@
   "source": {
     "ariaLabel": "Origem dos lançamentos",
     "pluggy": "Meu Pluggy",
-    "file": "Arquivo CSV"
+    "file": "Arquivo CSV ou OFX"
   },
   "fileFormat": "Formato do arquivo",
   "profiles": {
     "santander": "Santander",
     "nubank": "Nubank",
-    "custom": "CSV personalizado"
+    "custom": "CSV personalizado",
+    "ofx": "OFX"
   },
+  "ofxSummary": "{count, plural, one {# lançamento} other {# lançamentos}}",
+  "ofxSummaryAccount": "{count, plural, one {# lançamento} other {# lançamentos}} · conta {account}",
   "noAccounts": "Cadastre uma conta bancária para escolher onde os lançamentos serão salvos.",
   "backToStatement": "Voltar ao extrato",
   "goToAccounts": "Ir para contas",
@@ -51,11 +54,11 @@
     "projectedBalance": "Saldo previsto"
   },
   "errors": {
-    "pickFile": "Escolha um arquivo .csv de até {size} KB.",
+    "pickFile": "Escolha um arquivo .csv, .ofx ou .qfx de até {size} KB.",
     "headerNotDetected": "Não foi possível detectar o cabeçalho. Abra Mapear colunas do CSV para escolher o separador e a linha do cabeçalho.",
-    "readFile": "Não foi possível ler este CSV.",
+    "readFile": "Não foi possível ler este arquivo.",
     "checkStructure": "Confira o separador e a linha do cabeçalho.",
-    "chooseFileAndAccount": "Escolha o arquivo CSV e a conta do extrato.",
+    "chooseFileAndAccount": "Escolha o arquivo do extrato e a conta.",
     "preview": "Não foi possível preparar a prévia. Tente novamente.",
     "transferAccount": "Escolha a outra conta da transferência na linha {line}.",
     "existingEntry": "Escolha um lançamento existente para a linha {line}.",
@@ -64,9 +67,9 @@
     "incompleteData": "Os dados da importação estão incompletos.",
     "invalidData": "Os dados da importação são inválidos. Abra a prévia novamente.",
     "chooseAccount": "Escolha uma conta bancária.",
-    "chooseFile": "Selecione um arquivo CSV de até 512 KB.",
+    "chooseFile": "Selecione um arquivo CSV ou OFX de até 512 KB.",
     "checkMapping": "Confira o mapeamento de colunas do CSV.",
-    "readFailed": "Não foi possível ler o CSV.",
+    "readFailed": "Não foi possível ler o arquivo do extrato.",
     "tooManyRows": "Selecione um extrato com até 1.500 linhas.",
     "chooseAtLeastOne": "Escolha ao menos um lançamento para importar ou vincular.",
     "invalidChoice": "Uma das escolhas é inválida. Abra a prévia novamente.",
@@ -108,6 +111,15 @@
       "mapDateDescription": "Mapeie as colunas de data e descrição.",
       "mapAmount": "Mapeie a coluna de valor ou as colunas de débito e crédito.",
       "mapAmountExclusive": "Escolha entre uma única coluna de valor ou colunas separadas de débito e crédito."
+    },
+    "ofx": {
+      "invalidText": "O arquivo OFX usa uma codificação de texto não suportada. Exporte-o novamente pelo banco.",
+      "notOfx": "Este arquivo não é um extrato OFX válido. Exporte-o novamente pelo banco.",
+      "malformed": "O arquivo OFX está incompleto ou danificado. Exporte-o novamente pelo banco.",
+      "noStatement": "O arquivo OFX não tem extrato de conta bancária.",
+      "creditCard": "Este OFX é uma fatura de cartão de crédito. Aqui só dá para importar extratos de conta bancária.",
+      "multipleAccounts": "O arquivo OFX tem mais de uma conta bancária. Exporte uma conta por vez.",
+      "statementError": "O banco informou um erro neste arquivo OFX. Exporte-o novamente pelo banco."
     }
   },
   "issues": {
@@ -128,10 +140,10 @@
     "previousName": "Nome anterior:"
   },
   "file": {
-    "inputLabel": "Arquivo CSV do extrato",
-    "choose": "Escolher arquivo CSV",
+    "inputLabel": "Arquivo do extrato (CSV ou OFX)",
+    "choose": "Escolher arquivo do extrato",
     "chooseAnother": "Selecionar outro arquivo",
-    "dropHint": "Clique aqui ou arraste seu extrato (.csv, até 512 KB)"
+    "dropHint": "Clique aqui ou arraste seu extrato (.csv ou .ofx, até 512 KB)"
   },
   "mapping": {
     "title": "Mapear colunas do CSV",
@@ -201,7 +213,7 @@
     "currentBalance": "Saldo atual",
     "newEntriesTotal": "Total dos novos lançamentos",
     "balanceAfter": "Saldo após importar",
-    "csvClosingBalance": "Saldo final informado no CSV",
+    "csvClosingBalance": "Saldo final informado no extrato",
     "otherAccounts": "Saldo das outras contas após as transferências",
     "entriesAria": "Resumo dos lançamentos",
     "fileEntries": "Lançamentos do arquivo",
@@ -216,14 +228,14 @@
   },
   "names": {
     "title": "Atualizar os nomes dos lançamentos encontrados?",
-    "description": "{count, plural, one {1 lançamento encontrado está com um nome diferente do CSV.} other {# lançamentos encontrados estão com nomes diferentes do CSV.}} Se nada for marcado, os nomes atuais continuam como estão.",
-    "rename": "Trocar pelos nomes do CSV",
+    "description": "{count, plural, one {1 lançamento encontrado está com um nome diferente do extrato.} other {# lançamentos encontrados estão com nomes diferentes do extrato.}} Se nada for marcado, os nomes atuais continuam como estão.",
+    "rename": "Trocar pelos nomes do extrato",
     "keepPrevious": "Guardar o nome antigo nas observações",
     "keepPreviousHint": "Cada lançamento renomeado recebe “Nome anterior: …” nas observações.",
     "compare": "Comparar os nomes ({count})",
     "compareAria": "Comparação dos nomes",
     "currentName": "Nome atual",
-    "csvName": "Nome no CSV"
+    "csvName": "Nome no extrato"
   },
   "complete": {
     "balanceOf": "Saldo de {name}",

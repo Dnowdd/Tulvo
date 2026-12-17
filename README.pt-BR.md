@@ -28,7 +28,7 @@
 
 A maioria dos apps de finanças pede a senha do seu banco ou obriga você a digitar cada cafezinho. Este fica no meio do caminho. Você importa o extrato que o banco já entrega, revisa o que mudou e mantém um extrato em que dá para confiar.
 
-- 🧾 **Extrato confiável.** Importação de CSV com conciliação automática. O que já está no seu extrato é reconhecido e nunca entra duplicado.
+- 🧾 **Extrato confiável.** Importação de CSV e OFX com conciliação automática. O que já está no seu extrato é reconhecido e nunca entra duplicado.
 - 💳 **Cartão do jeito certo.** A compra vai para a fatura e o pagamento da fatura é uma transferência, então nada é contado duas vezes.
 - 🎯 **O quadro completo.** Contas, cofrinhos, investimentos, metas, dívidas e assinaturas somam um único patrimônio.
 - ✨ **IA do seu jeito.** Cada pessoa usa a própria chave da Anthropic e escolhe o modelo. Ninguém paga a conta de ninguém.
@@ -44,6 +44,7 @@ A maioria dos apps de finanças pede a senha do seu banco ou obriga você a digi
 ### Importação e conciliação de extrato
 
 - Perfis de CSV do Santander e do Nubank, além de mapeamento de colunas para qualquer banco.
+- Extratos OFX 1.x (SGML) e 2.x (XML), detectados pelo conteúdo, com texto em Windows-1252 ou UTF-8. O FITID do banco evita duplicatas ao reimportar e o saldo informado no arquivo entra na conferência do saldo final.
 - Cada linha é comparada por ID do banco, valor, data e descrição, com nota de confiança.
 - Divisão de faturas, transferências entre suas contas e sugestão de categoria.
 - Tudo aparece numa prévia, e o saldo final é conferido antes de salvar.
@@ -208,11 +209,11 @@ PLUGGY_ENABLED="on"   # mantenha "off" em qualquer instância pública ou comerc
 4. Em **Contas**, vincule uma conta bancária a uma conta existente ou crie uma no Tulvo. Em **Cartões**, vincule um cartão de crédito que você já cadastrou. Você pode buscar lançamentos anteriores ao vincular ou começar de hoje.
 5. Clique em **Buscar lançamentos** no vínculo ou ative **Sincronizar automaticamente** para a conta ou o cartão. A busca automática roda enquanto o Tulvo está aberto. Cada vínculo mostra quando o Tulvo buscou os lançamentos, quando o banco atualizou os dados se esse horário estiver disponível, e quantos lançamentos foram adicionados, já estavam no extrato ou foram para revisão.
 
-O CSV e o Pluggy usam as mesmas regras para reconhecer lançamentos bancários já registrados. Possíveis duplicatas e transferências vão para revisão. Cada cartão começa com uma revisão manual. Com **Importar compras confirmadas automaticamente** ativo nas configurações do vínculo, o Tulvo pode vincular ou adicionar novas compras à vista sem ambiguidade depois dessa revisão. Parcelas, compras parecidas, alterações e estornos continuam na fila. Cada pessoa cadastra suas próprias credenciais. Desvincular preserva os lançamentos salvos no Tulvo.
+O CSV, o OFX e o Pluggy usam as mesmas regras para reconhecer lançamentos bancários já registrados. Possíveis duplicatas e transferências vão para revisão. Cada cartão começa com uma revisão manual. Com **Importar compras confirmadas automaticamente** ativo nas configurações do vínculo, o Tulvo pode vincular ou adicionar novas compras à vista sem ambiguidade depois dessa revisão. Parcelas, compras parecidas, alterações e estornos continuam na fila. Cada pessoa cadastra suas próprias credenciais. Desvincular preserva os lançamentos salvos no Tulvo.
 
 Cartões vinculados podem mostrar bandeira, limites, fechamento, vencimento e faturas recentes informados pelo banco, quando a conexão fornece esses dados. Em **Cofrinhos**, busque os dados do banco para consultar saldos reservados e os investimentos compatíveis. Você pode vincular uma posição a um cofrinho existente e ver o último saldo informado ao lado dele. Os totais do Tulvo continuam usando os registros locais.
 
-Para importar uma vez, use **Extrato → Importar extrato → Meu Pluggy**, escolha uma conta do banco e revise antes de salvar. O CSV continua disponível no mesmo menu.
+Para importar uma vez, use **Extrato → Importar extrato → Meu Pluggy**, escolha uma conta do banco e revise antes de salvar. Arquivos CSV e OFX continuam disponíveis no mesmo menu.
 
 ## 🔧 Variáveis de ambiente
 
@@ -259,7 +260,7 @@ lib/
   actions/           server actions, todas filtradas por userId
   ai/                cliente do Claude, modelos, ferramentas, criptografia de chaves
   pluggy/            cliente do Pluggy e conversão do extrato
-  statement-*.ts     leitura de CSV, identidade e conciliação
+  statement-*.ts     leitura de CSV/OFX, identidade e conciliação
 prisma/              schema e migrações
 scripts/seed-demo.ts dados de demonstração determinísticos
 tests/               testes unitários com node:test

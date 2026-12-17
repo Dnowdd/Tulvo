@@ -101,7 +101,7 @@
     "loading": "Carregando origem do lançamento…",
     "retry": "Tentar novamente",
     "source": {
-      "csv": "Arquivo CSV",
+      "csv": "Arquivo de extrato",
       "pluggy": "Meu Pluggy",
       "manual": "Criado no Tulvo",
       "unknown": "Origem não registrada"

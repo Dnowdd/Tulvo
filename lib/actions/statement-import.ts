@@ -24,6 +24,7 @@ import { bankReviewMatches, hasInitialBankReview, possibleInvoicePayment, readRe
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { CsvError, parseStatementCsv, type CsvErrorCode, type CsvOptions } from "@/lib/statement-csv";
+import { isOfxStatement, OfxError, parseStatementOfx, type OfxErrorCode } from "@/lib/statement-ofx";
 import { identifyStatementRows, type IdentifiedStatementRow } from "@/lib/statement-identity";
 import {
   MAX_STATEMENT_BYTES,
@@ -59,6 +60,7 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
 type ImportErrorKey =
   | `csv.${CsvErrorCode}`
+  | `ofx.${OfxErrorCode}`
   | "incompleteData"
   | "invalidData"
   | "chooseAccount"
@@ -136,11 +138,14 @@ async function readStatement(formData: FormData, user: { id: string; email: stri
     (typeof pluggySourceProof !== "string" || !verifyPluggyStatement(user.id, bytes, pluggySourceProof))
   )
     throw new ImportError("statementChanged");
-  let parsed: ReturnType<typeof parseStatementCsv>;
+  let parsed: Pick<ReturnType<typeof parseStatementCsv>, "rows" | "issues" | "closingBalanceCents">;
   try {
-    parsed = parseStatementCsv(bytes, options as CsvOptions);
+    parsed =
+      !isPluggy && isOfxStatement(bytes) ? parseStatementOfx(bytes) : parseStatementCsv(bytes, options as CsvOptions);
   } catch (error) {
-    throw new ImportError(error instanceof CsvError ? `csv.${error.code}` : "readFailed");
+    throw new ImportError(
+      error instanceof CsvError ? `csv.${error.code}` : error instanceof OfxError ? `ofx.${error.code}` : "readFailed",
+    );
   }
   if (parsed.rows.length + parsed.issues.length > MAX_STATEMENT_ROWS) {
     throw new ImportError("tooManyRows");

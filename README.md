@@ -21,7 +21,7 @@
 </div>
 
 > [!NOTE]
-> The interface is available in English and Brazilian Portuguese. The app is built around Brazilian banking: Pix, card invoices and CSV exports from Brazilian banks.
+> The interface is available in English and Brazilian Portuguese. The app is built around Brazilian banking: Pix, card invoices and CSV/OFX exports from Brazilian banks.
 
 <div align="center">
   <img src="docs/screenshots/dashboard.png" alt="Dashboard with net worth, monthly summary, accounts, cards and spending by category" width="100%" />
@@ -31,7 +31,7 @@
 
 Most personal finance apps either want your bank password or make you type every coffee by hand. This one sits in the middle. Import the statement your bank already gives you, review what changed, and keep a ledger you trust.
 
-- 🧾 **Statements you can trust.** CSV import with automatic reconciliation. Lines already in your ledger are recognized and never duplicated.
+- 🧾 **Statements you can trust.** CSV and OFX import with automatic reconciliation. Lines already in your ledger are recognized and never duplicated.
 - 💳 **Cards done right.** Purchases go to the card invoice, and paying the invoice is a transfer, so nothing is counted twice.
 - 🎯 **The whole picture.** Accounts, savings jars, investments, goals, debts and subscriptions roll up into one net worth.
 - ✨ **AI on your terms.** Each user brings their own Anthropic key and picks the model. Nothing is billed to anyone else.
@@ -47,6 +47,7 @@ Most personal finance apps either want your bank password or make you type every
 ### Statement import and reconciliation
 
 - Santander and Nubank CSV profiles, plus custom column mapping for any bank.
+- OFX 1.x (SGML) and 2.x (XML) bank statements, detected by content, with Windows-1252 and UTF-8 bodies. The bank's FITID keeps re-imports idempotent and the ledger balance feeds the closing balance check.
 - Each line is matched by bank id, amount, date and description, with a confidence score.
 - Card invoice splits, transfers between your own accounts and category suggestions.
 - Every change is previewed, and the final balance is checked before saving.
@@ -211,11 +212,11 @@ PLUGGY_ENABLED="on"   # keep "off" on any public or commercial deployment
 4. In **Accounts**, connect a bank account to an existing Tulvo account or create one. In **Cards**, link an existing credit card. You can fetch past transactions while linking or start from today.
 5. Select **Fetch transactions** on a linked account or turn on **Sync automatically** for that account or card. Automatic sync runs while Tulvo is open. Each link shows when Tulvo last fetched transactions, when the bank updated its data if available, and how many transactions were added, already recorded or sent to review.
 
-CSV and Pluggy use the same matching rules for known bank transactions. Possible duplicates and transfers go to review. Each card starts with a manual review. With **Import confirmed purchases automatically** enabled in its connection settings, Tulvo can match or add new, unambiguous purchases paid in full after that review. Installments, similar purchases, changes and refunds still need review. Each user supplies their own credentials. Unlinking a source keeps the entries already saved in Tulvo.
+CSV, OFX and Pluggy use the same matching rules for known bank transactions. Possible duplicates and transfers go to review. Each card starts with a manual review. With **Import confirmed purchases automatically** enabled in its connection settings, Tulvo can match or add new, unambiguous purchases paid in full after that review. Installments, similar purchases, changes and refunds still need review. Each user supplies their own credentials. Unlinking a source keeps the entries already saved in Tulvo.
 
 Linked cards can display the bank’s reported network, limits, closing and due dates, and recent bills when the connection provides them. In **Savings jars**, select **Fetch bank data** to view reserved balances and eligible investments. You can link a position to an existing savings jar to see its latest reported balance alongside the jar. Tulvo’s totals continue to use local records.
 
-For a one-time import, use **Statement → Import statement → Meu Pluggy**, select a bank account, and review before saving. CSV remains available from the same menu.
+For a one-time import, use **Statement → Import statement → Meu Pluggy**, select a bank account, and review before saving. CSV and OFX files remain available from the same menu.
 
 ## 🔧 Environment variables
 
@@ -262,7 +263,7 @@ lib/
   actions/           server actions, every one scoped by userId
   ai/                Claude client, models, tools, key encryption
   pluggy/            Pluggy client and statement conversion
-  statement-*.ts     CSV parsing, identity and reconciliation
+  statement-*.ts     CSV/OFX parsing, identity and reconciliation
 prisma/              schema and migrations
 scripts/seed-demo.ts deterministic demo data
 tests/               node:test unit tests

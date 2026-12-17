@@ -101,7 +101,7 @@
     "loading": "Loading transaction source…",
     "retry": "Try again",
     "source": {
-      "csv": "CSV file",
+      "csv": "Statement file",
       "pluggy": "Meu Pluggy",
       "manual": "Created in Tulvo",
       "unknown": "Source not recorded"

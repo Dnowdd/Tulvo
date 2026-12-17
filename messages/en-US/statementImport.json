@@ -27,14 +27,17 @@
   "source": {
     "ariaLabel": "Transaction source",
     "pluggy": "Meu Pluggy",
-    "file": "CSV file"
+    "file": "CSV or OFX file"
   },
   "fileFormat": "File format",
   "profiles": {
     "santander": "Santander",
     "nubank": "Nubank",
-    "custom": "Custom CSV"
+    "custom": "Custom CSV",
+    "ofx": "OFX"
   },
+  "ofxSummary": "{count, plural, one {# transaction} other {# transactions}}",
+  "ofxSummaryAccount": "{count, plural, one {# transaction} other {# transactions}} · account {account}",
   "noAccounts": "Add a bank account to choose where transactions will be saved.",
   "backToStatement": "Back to statement",
   "goToAccounts": "Go to accounts",
@@ -51,11 +54,11 @@
     "projectedBalance": "Projected balance"
   },
   "errors": {
-    "pickFile": "Choose a .csv file up to {size} KB.",
+    "pickFile": "Choose a .csv, .ofx or .qfx file up to {size} KB.",
     "headerNotDetected": "Couldn't detect the header. Open Map CSV columns to choose the delimiter and the header row.",
-    "readFile": "Couldn't read this CSV.",
+    "readFile": "Couldn't read this file.",
     "checkStructure": "Check the delimiter and the header row.",
-    "chooseFileAndAccount": "Choose the CSV file and the statement account.",
+    "chooseFileAndAccount": "Choose the statement file and the account.",
     "preview": "Couldn’t prepare the preview. Try again.",
     "transferAccount": "Choose the other account of the transfer on line {line}.",
     "existingEntry": "Choose an existing transaction for line {line}.",
@@ -64,9 +67,9 @@
     "incompleteData": "The import data is incomplete.",
     "invalidData": "The import data is invalid. Open the preview again.",
     "chooseAccount": "Choose a bank account.",
-    "chooseFile": "Select a CSV file up to 512 KB.",
+    "chooseFile": "Select a CSV or OFX file up to 512 KB.",
     "checkMapping": "Check the CSV column mapping.",
-    "readFailed": "Couldn't read the CSV.",
+    "readFailed": "Couldn't read the statement file.",
     "tooManyRows": "Select a statement with up to 1,500 rows.",
     "chooseAtLeastOne": "Choose at least one transaction to import or link.",
     "invalidChoice": "One of the choices is invalid. Open the preview again.",
@@ -108,6 +111,15 @@
       "mapDateDescription": "Map the date and description columns.",
       "mapAmount": "Map the amount column or the debit and credit columns.",
       "mapAmountExclusive": "Choose either a single amount column or separate debit and credit columns."
+    },
+    "ofx": {
+      "invalidText": "The OFX file uses an unsupported text encoding. Export it again from your bank.",
+      "notOfx": "This file isn't a valid OFX statement. Export it again from your bank.",
+      "malformed": "The OFX file is incomplete or damaged. Export it again from your bank.",
+      "noStatement": "The OFX file has no bank account statement.",
+      "creditCard": "This OFX is a credit card statement. Only bank account statements can be imported here.",
+      "multipleAccounts": "The OFX file has more than one bank account. Export one account at a time.",
+      "statementError": "The bank reported an error in this OFX file. Export it again from your bank."
     }
   },
   "issues": {
@@ -128,10 +140,10 @@
     "previousName": "Previous name:"
   },
   "file": {
-    "inputLabel": "Statement CSV file",
-    "choose": "Choose CSV file",
+    "inputLabel": "Statement file (CSV or OFX)",
+    "choose": "Choose statement file",
     "chooseAnother": "Choose another file",
-    "dropHint": "Click here or drag your statement (.csv, up to 512 KB)"
+    "dropHint": "Click here or drag your statement (.csv or .ofx, up to 512 KB)"
   },
   "mapping": {
     "title": "Map CSV columns",
@@ -201,7 +213,7 @@
     "currentBalance": "Current balance",
     "newEntriesTotal": "Total of new transactions",
     "balanceAfter": "Balance after import",
-    "csvClosingBalance": "Closing balance stated in the CSV",
+    "csvClosingBalance": "Closing balance stated in the statement",
     "otherAccounts": "Other accounts' balances after the transfers",
     "entriesAria": "Transactions summary",
     "fileEntries": "Transactions in the file",
@@ -216,14 +228,14 @@
   },
   "names": {
     "title": "Update the names of the matched transactions?",
-    "description": "{count, plural, one {1 matched transaction has a different name than the CSV.} other {# matched transactions have different names than the CSV.}} If nothing is selected, the current names stay as they are.",
-    "rename": "Replace with the CSV names",
+    "description": "{count, plural, one {1 matched transaction has a different name than the statement.} other {# matched transactions have different names than the statement.}} If nothing is selected, the current names stay as they are.",
+    "rename": "Replace with the statement names",
     "keepPrevious": "Keep the old name in the notes",
     "keepPreviousHint": "Each renamed transaction gets a “Previous name: …” note.",
     "compare": "Compare names ({count})",
     "compareAria": "Name comparison",
     "currentName": "Current name",
-    "csvName": "Name in the CSV"
+    "csvName": "Name in the statement"
   },
   "complete": {
     "balanceOf": "Balance of {name}",
