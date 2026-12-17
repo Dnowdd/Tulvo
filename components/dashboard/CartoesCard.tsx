@@ -41,7 +41,7 @@ export async function CartoesCard({ cards }: CartoesCardProps) {
                   <div className="mb-2.5 flex items-center justify-between gap-2">
                     <span className="inline-flex min-w-0 items-center gap-2.5">
                       <span
-                        className={`flex h-6 w-8.5 flex-none items-end rounded-[6px] p-1 ${i === 0 ? "bg-accent" : "bg-ink"}`}
+                        className={`flex h-6 w-8.5 flex-none items-end rounded-[6px] p-1 ${i === 0 ? "bg-accent" : "bg-series"}`}
                       >
                         <span className="h-1.5 w-2.5 rounded-[2px] bg-white/60" />
                       </span>
@@ -53,7 +53,7 @@ export async function CartoesCard({ cards }: CartoesCardProps) {
                   </div>
                   <Bar
                     pct={pct}
-                    color={pct > 70 ? "var(--neg)" : i === 0 ? "var(--accent)" : "var(--ink)"}
+                    color={pct > 70 ? "var(--neg)" : i === 0 ? "var(--accent)" : "var(--series)"}
                     height={8}
                     hatch
                   />

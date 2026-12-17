@@ -23,7 +23,7 @@ export function DemoBanner() {
       data-demo-banner
       initial={{ opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="mx-3 mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-[18px] bg-ink px-4 py-2.5 text-center text-[13px] text-ink-text md:mx-6 lg:mx-8"
+      className="mx-3 mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-[18px] bg-accent-soft px-4 py-2.5 text-center text-[13px] text-accent-soft-text md:mx-6 lg:mx-8"
     >
       <span className="opacity-85">{t("message")}</span>
       <button

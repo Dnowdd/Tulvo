@@ -25,7 +25,7 @@ export function ResumoMesCard({ month }: ResumoMesCardProps) {
 
   const rows: [string, number, number | null, string, boolean][] = [
     [t("income"), month.income, month.incomeDeltaPct, "var(--pos)", false],
-    [t("expense"), month.expense, month.expenseDeltaPct, "var(--ink)", true],
+    [t("expense"), month.expense, month.expenseDeltaPct, "var(--series)", true],
     [t("free"), month.free, null, "var(--accent)", false],
   ];
 
@@ -46,7 +46,7 @@ export function ResumoMesCard({ month }: ResumoMesCardProps) {
       </p>
       <div className="mt-4 flex h-10 gap-1 overflow-hidden rounded-[14px] bg-hatch p-1">
         <motion.div
-          className={`rounded-[10px] ${over ? "bg-neg" : "bg-ink"}`}
+          className={`rounded-[10px] ${over ? "bg-neg" : "bg-series"}`}
           initial={{ width: 0 }}
           animate={{ width: `${spentW}%` }}
           transition={{ duration: 0.9, ease, delay: 0.2 }}

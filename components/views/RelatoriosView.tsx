@@ -105,7 +105,7 @@ export function RelatoriosView({ data, period }: RelatoriosViewProps) {
                 {t("cashflow.income")}
               </span>
               <span className="inline-flex items-center gap-1.75 text-[12.5px] text-muted">
-                <span className="size-2.5 rounded-full bg-ink" />
+                <span className="size-2.5 rounded-full bg-series" />
                 {t("cashflow.expense")}
               </span>
             </div>

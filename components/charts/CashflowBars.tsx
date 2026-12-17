@@ -63,7 +63,7 @@ export function CashflowBars({ data }: CashflowBarsProps) {
                     transition={{ duration: 0.8, delay: 0.1 + i * 0.06, ease: [0.22, 1, 0.36, 1] }}
                   />
                   <motion.span
-                    className="w-3.5 rounded-full bg-ink sm:w-5"
+                    className="w-3.5 rounded-full bg-series sm:w-5"
                     initial={{ height: 0 }}
                     animate={{ height: `${(d.expense / max) * 100}%` }}
                     transition={{ duration: 0.8, delay: 0.16 + i * 0.06, ease: [0.22, 1, 0.36, 1] }}

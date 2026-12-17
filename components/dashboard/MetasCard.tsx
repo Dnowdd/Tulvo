@@ -66,7 +66,7 @@ export async function MetasCard({ goals, cofrinhos }: MetasCardProps) {
                   {Math.round(goal.pct)}%
                 </span>
               </div>
-              <Bar pct={goal.pct} color={goal.done ? "var(--pos)" : i % 2 ? "var(--ink)" : "var(--accent)"} hatch />
+              <Bar pct={goal.pct} color={goal.done ? "var(--pos)" : i % 2 ? "var(--series)" : "var(--accent)"} hatch />
               <div className="mt-2 flex items-baseline justify-between gap-2">
                 <Money value={goal.current} size={13.5} weight={600} />
                 <span className={`${num} text-[12px] text-faint`}>{t("ofTarget", { target: fmt0(goal.target) })}</span>

@@ -56,7 +56,7 @@ export function Sidebar({ user }: { user: SessionUser }) {
                     {active && (
                       <motion.span
                         layoutId="sidebar-active"
-                        className="absolute inset-0 rounded-full bg-ink shadow-[0_8px_18px_-10px_rgba(0,0,0,0.6)]"
+                        className="absolute inset-0 rounded-full bg-ink shadow-[0_8px_18px_-10px_var(--accent)]"
                         transition={{ type: "spring", stiffness: 420, damping: 34 }}
                       />
                     )}
