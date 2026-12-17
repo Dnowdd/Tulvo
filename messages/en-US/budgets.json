@@ -1,0 +1,65 @@
+{
+  "meta": {
+    "title": "Budgets"
+  },
+  "errors": {
+    "invalidLimit": "Enter a monthly limit greater than zero.",
+    "categoryNotFound": "Choose an expense category.",
+    "duplicate": "This category already has a budget."
+  },
+  "status": {
+    "ok": "On track",
+    "warning": "Near the limit",
+    "over": "Over the limit"
+  },
+  "modal": {
+    "newTitle": "New budget",
+    "editTitle": "Edit budget",
+    "create": "Create budget",
+    "deleteTitle": "Delete budget?",
+    "deleteDescription": "The {name} budget will be deleted. Your transactions stay as they are.",
+    "alreadyBudgeted": "Already has a budget",
+    "noCategories": "Every expense category already has a budget.",
+    "fields": {
+      "category": "Category",
+      "categoryPlaceholder": "Choose a category",
+      "limit": "Monthly limit",
+      "limitHint": "The same limit applies to every month. Bank and card expenses in this category count toward it."
+    }
+  },
+  "view": {
+    "title": "Budgets",
+    "subtitle": "Monthly spending limits by category",
+    "newBudget": "New budget",
+    "month": {
+      "previous": "Previous month",
+      "next": "Next month",
+      "current": "This month"
+    },
+    "empty": {
+      "title": "No budgets yet",
+      "description": "Set a monthly limit for a category, like groceries or dining out, and see how much is left as you spend.",
+      "action": "Create your first budget"
+    },
+    "stats": {
+      "spent": "Spent",
+      "limits": "Total limits",
+      "left": "Left to spend",
+      "overBy": "Over the limits by",
+      "budgets": "{count, plural, =1 {# budget} other {# budgets}}",
+      "overCount": "{count, plural, =0 {No budget over the limit} =1 {# budget over the limit} other {# budgets over the limit}}"
+    },
+    "budget": {
+      "edit": "Edit",
+      "editNamed": "Edit the {name} budget",
+      "ofLimit": "of {limit}",
+      "remaining": "{amount} left",
+      "over": "{amount} over",
+      "used": "{pct}% used"
+    },
+    "newCard": {
+      "title": "New budget",
+      "description": "Limit another category"
+    }
+  }
+}

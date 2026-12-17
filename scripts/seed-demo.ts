@@ -268,6 +268,27 @@ async function main() {
     })),
   });
 
+  const monthWhere = { userId, date: { gte: monthDay(0, 1), lt: monthDay(1, 1) } };
+  const [monthTransactions, monthCard] = await Promise.all([
+    prisma.transaction.groupBy({ by: ["categoryId"], where: { ...monthWhere, kind: "SAIDA" }, _sum: { amount: true } }),
+    prisma.cardExpense.groupBy({ by: ["categoryId"], where: monthWhere, _sum: { amount: true } }),
+  ]);
+  const monthSpent = (name: string) =>
+    -(monthTransactions.find((row) => row.categoryId === categories[name])?._sum.amount?.toNumber() ?? 0) +
+    (monthCard.find((row) => row.categoryId === categories[name])?._sum.amount?.toNumber() ?? 0);
+  const budgetPlan: [string, (spent: number) => number, number][] = [
+    ["Mercado", (spent) => Math.ceil(spent / 0.86 / 10) * 10, 1200],
+    ["Alimentação", (spent) => Math.floor((spent * 0.88) / 10) * 10, 450],
+    ["Transporte", (spent) => Math.max(Math.ceil((spent * 2) / 50) * 50, 600), 600],
+    ["Lazer", (spent) => Math.max(Math.ceil((spent * 2.5) / 50) * 50, 500), 500],
+  ];
+  await prisma.budget.createMany({
+    data: budgetPlan.map(([name, limitFor, fallback]) => {
+      const spent = monthSpent(name);
+      return { userId, categoryId: categories[name], limit: spent >= 100 ? limitFor(spent) : fallback };
+    }),
+  });
+
   const holdings = [
     { name: "Tesouro Selic 2029", assetClass: "RENDA_FIXA" as const, invested: 18000, currentValue: 19840.32 },
     { name: "CDB Inter 110% CDI", assetClass: "RENDA_FIXA" as const, invested: 9000, currentValue: 9712.15 },

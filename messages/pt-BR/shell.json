@@ -36,6 +36,7 @@
     },
     "items": {
       "accounts": "Contas",
+      "budgets": "Orçamentos",
       "calculators": "Calculadoras",
       "cards": "Cartões",
       "debts": "Dívidas",
@@ -57,6 +58,11 @@
     }
   },
   "notifications": {
+    "budget": {
+      "warnTitle": "Orçamento de {name} em {pct}%",
+      "overTitle": "Orçamento de {name} estourado",
+      "sub": "{spent} de {limit} neste mês"
+    },
     "card": {
       "sub": "{amount} em aberto",
       "title": "Fatura {name} {when}"

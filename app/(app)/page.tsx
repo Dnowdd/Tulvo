@@ -8,11 +8,13 @@ import { ExtratoCard } from "@/components/dashboard/ExtratoCard";
 import { InvestimentosCard } from "@/components/dashboard/InvestimentosCard";
 import { MetasCard } from "@/components/dashboard/MetasCard";
 import { OnboardingCard } from "@/components/dashboard/OnboardingCard";
+import { OrcamentosCard } from "@/components/dashboard/OrcamentosCard";
 import { PatrimonioCard } from "@/components/dashboard/PatrimonioCard";
 import { ResumoMesCard } from "@/components/dashboard/ResumoMesCard";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import { loadPluggyReviewCenter } from "@/lib/actions/pluggy-review-center";
+import { getBudgetHighlights } from "@/lib/budgets";
 import { getDashboard } from "@/lib/dashboard";
 import { getPluggyStatus } from "@/lib/pluggy/status";
 import { requireUser } from "@/lib/session";
@@ -32,8 +34,9 @@ export default async function DashboardPage() {
   const user = await requireUser();
   const locale = await getLocale();
   const t = await getTranslations("dashboard.header");
-  const [data, status, reviewText] = await Promise.all([
+  const [data, budgets, status, reviewText] = await Promise.all([
     getDashboard(user.id, locale),
+    getBudgetHighlights(user.id),
     getPluggyStatus(user),
     getTranslations("pluggyReview"),
   ]);
@@ -83,6 +86,9 @@ export default async function DashboardPage() {
         </StaggerItem>
         <StaggerItem className="col-span-12 md:col-span-6 xl:col-span-4">
           <DistribuicaoCard categories={data.categories} />
+        </StaggerItem>
+        <StaggerItem className="col-span-12 lg:col-span-6 xl:col-span-12">
+          <OrcamentosCard budgets={budgets.budgets} total={budgets.total} />
         </StaggerItem>
         <StaggerItem className="col-span-12 lg:col-span-7">
           <ExtratoCard recent={data.recent} />

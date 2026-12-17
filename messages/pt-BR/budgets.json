@@ -1,0 +1,65 @@
+{
+  "meta": {
+    "title": "Orçamentos"
+  },
+  "errors": {
+    "invalidLimit": "Informe um limite mensal maior que zero.",
+    "categoryNotFound": "Escolha uma categoria de despesa.",
+    "duplicate": "Essa categoria já tem um orçamento."
+  },
+  "status": {
+    "ok": "No controle",
+    "warning": "Perto do limite",
+    "over": "Acima do limite"
+  },
+  "modal": {
+    "newTitle": "Novo orçamento",
+    "editTitle": "Editar orçamento",
+    "create": "Criar orçamento",
+    "deleteTitle": "Excluir orçamento?",
+    "deleteDescription": "O orçamento de {name} será excluído. Suas transações continuam como estão.",
+    "alreadyBudgeted": "Já tem orçamento",
+    "noCategories": "Todas as categorias de despesa já têm orçamento.",
+    "fields": {
+      "category": "Categoria",
+      "categoryPlaceholder": "Escolha uma categoria",
+      "limit": "Limite mensal",
+      "limitHint": "O mesmo limite vale para todos os meses. Gastos em conta e no cartão dessa categoria contam."
+    }
+  },
+  "view": {
+    "title": "Orçamentos",
+    "subtitle": "Limites mensais de gasto por categoria",
+    "newBudget": "Novo orçamento",
+    "month": {
+      "previous": "Mês anterior",
+      "next": "Próximo mês",
+      "current": "Este mês"
+    },
+    "empty": {
+      "title": "Nenhum orçamento ainda",
+      "description": "Defina um limite mensal para uma categoria, como mercado ou restaurantes, e veja quanto ainda sobra conforme você gasta.",
+      "action": "Criar o primeiro orçamento"
+    },
+    "stats": {
+      "spent": "Gasto",
+      "limits": "Soma dos limites",
+      "left": "Ainda dá para gastar",
+      "overBy": "Acima dos limites em",
+      "budgets": "{count, plural, =1 {# orçamento} other {# orçamentos}}",
+      "overCount": "{count, plural, =0 {Nenhum orçamento estourado} =1 {# orçamento estourado} other {# orçamentos estourados}}"
+    },
+    "budget": {
+      "edit": "Editar",
+      "editNamed": "Editar o orçamento de {name}",
+      "ofLimit": "de {limit}",
+      "remaining": "Restam {amount}",
+      "over": "{amount} acima",
+      "used": "{pct}% usado"
+    },
+    "newCard": {
+      "title": "Novo orçamento",
+      "description": "Limite outra categoria"
+    }
+  }
+}

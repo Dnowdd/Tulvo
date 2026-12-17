@@ -36,7 +36,8 @@ export type IconName =
   | "sparkle"
   | "plug"
   | "send"
-  | "refresh";
+  | "refresh"
+  | "gauge";
 
 interface IconProps {
   name: IconName;
@@ -128,6 +129,13 @@ export function Icon({ name, size = 18, sw = 1.7 }: IconProps) {
       <g {...p}>
         <path d="M16.5 8.5A6.5 6.5 0 004.6 6M3.5 11.5A6.5 6.5 0 0015.4 14" />
         <path d="M4.5 2.5V6h3.5M15.5 17.5V14H12" />
+      </g>
+    ),
+    gauge: (
+      <g {...p}>
+        <path d="M3.2 14.5a7.5 7.5 0 1113.6 0" />
+        <path d="M10 12.5l3.2-4.2" />
+        <circle cx="10" cy="12.5" r="1.2" fill="currentColor" stroke="none" />
       </g>
     ),
     repeat: (

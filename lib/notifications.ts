@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import type { IconName } from "@/components/ui/Icon";
+import { getBudgets } from "@/lib/budgets";
 import { getCofrinhos } from "@/lib/cofrinhos";
 import { getCreditCards } from "@/lib/cards";
 import { getDebts } from "@/lib/debts";
@@ -45,12 +46,13 @@ function dueLabel(t: Translator, days: number) {
 
 export async function getNotifications(userId: string): Promise<AppNotification[]> {
   const t = await getTranslations("shell.notifications");
-  const [cards, goals, savings, debts, subscriptions] = await Promise.all([
+  const [cards, goals, savings, debts, subscriptions, budgets] = await Promise.all([
     getCreditCards(userId),
     getGoals(userId),
     getCofrinhos(userId),
     getDebts(userId),
     getSubscriptions(userId),
+    getBudgets(userId),
   ]);
   const items: AppNotification[] = [];
 
@@ -146,6 +148,21 @@ export async function getNotifications(userId: string): Promise<AppNotification[
         tone: "warn",
       });
     }
+  }
+
+  for (const budget of budgets.budgets) {
+    if (budget.status === "ok") continue;
+    const over = budget.status === "over";
+    items.push({
+      id: `budget-${budget.id}-${budget.status}`,
+      icon: "gauge",
+      title: over
+        ? t("budget.overTitle", { name: budget.categoryName })
+        : t("budget.warnTitle", { name: budget.categoryName, pct: Math.floor(budget.pct) }),
+      sub: t("budget.sub", { spent: fmt0(budget.spent), limit: fmt0(budget.limit) }),
+      href: "/orcamentos",
+      tone: "warn",
+    });
   }
 
   return items;

@@ -119,5 +119,16 @@
     "income": "Income",
     "expense": "Expenses",
     "free": "Free balance"
+  },
+  "budgets": {
+    "title": "Budgets this month",
+    "action": "Budgets",
+    "empty": "No budgets yet",
+    "emptyHint": "Set a monthly limit per category and keep spending in check.",
+    "create": "Create budget",
+    "ofLimit": "of {limit}",
+    "remaining": "{amount} left",
+    "over": "{amount} over",
+    "more": "{count, plural, =1 {+# more budget} other {+# more budgets}}"
   }
 }

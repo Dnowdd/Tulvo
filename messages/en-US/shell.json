@@ -36,6 +36,7 @@
     },
     "items": {
       "accounts": "Accounts",
+      "budgets": "Budgets",
       "calculators": "Calculators",
       "cards": "Cards",
       "debts": "Debts",
@@ -57,6 +58,11 @@
     }
   },
   "notifications": {
+    "budget": {
+      "warnTitle": "{name} budget at {pct}%",
+      "overTitle": "{name} budget exceeded",
+      "sub": "{spent} of {limit} this month"
+    },
     "card": {
       "sub": "{amount} outstanding",
       "title": "{name} bill {when}"

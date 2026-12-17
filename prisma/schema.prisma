@@ -41,6 +41,7 @@ model User {
   pluggySyncRuns      PluggySyncRun[]
   merchants           Merchant[]
   importRules         ImportRule[]
+  budgets             Budget[]
 
   @@unique([email])
   @@map("user")
@@ -102,6 +103,7 @@ model Category {
 
   subscriptions Subscription[]
   importRules   ImportRule[]
+  budget        Budget?
 
   @@unique([userId, name])
   @@index([userId])
@@ -273,6 +275,20 @@ model Goal {
 
   @@index([userId])
   @@map("goal")
+}
+
+model Budget {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId String   @unique
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  limit      Decimal  @db.Decimal(14, 2)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId])
+  @@map("budget")
 }
 
 enum DebtKind {

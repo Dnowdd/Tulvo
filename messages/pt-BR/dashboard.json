@@ -119,5 +119,16 @@
     "income": "Receitas",
     "expense": "Despesas",
     "free": "Saldo livre"
+  },
+  "budgets": {
+    "title": "Orçamentos do mês",
+    "action": "Orçamentos",
+    "empty": "Nenhum orçamento ainda",
+    "emptyHint": "Defina um limite mensal por categoria e mantenha os gastos sob controle.",
+    "create": "Criar orçamento",
+    "ofLimit": "de {limit}",
+    "remaining": "Restam {amount}",
+    "over": "{amount} acima",
+    "more": "{count, plural, =1 {+# orçamento} other {+# orçamentos}}"
   }
 }
