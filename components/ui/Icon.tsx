@@ -37,7 +37,9 @@ export type IconName =
   | "plug"
   | "send"
   | "refresh"
-  | "gauge";
+  | "gauge"
+  | "camera"
+  | "receipt";
 
 interface IconProps {
   name: IconName;
@@ -106,6 +108,18 @@ export function Icon({ name, size = 18, sw = 1.7 }: IconProps) {
         <circle cx="4.5" cy="10" r="1.1" fill="currentColor" stroke="none" />
         <circle cx="10" cy="10" r="1.1" fill="currentColor" stroke="none" />
         <circle cx="15.5" cy="10" r="1.1" fill="currentColor" stroke="none" />
+      </g>
+    ),
+    camera: (
+      <g {...p}>
+        <path d="M2.5 7A1.5 1.5 0 014 5.5h2.2L7.6 3.5h4.8l1.4 2H16A1.5 1.5 0 0117.5 7v8a1.5 1.5 0 01-1.5 1.5H4A1.5 1.5 0 012.5 15V7z" />
+        <circle cx="10" cy="10.75" r="3" />
+      </g>
+    ),
+    receipt: (
+      <g {...p}>
+        <path d="M4.5 2.5h11v15l-2.2-1.4-2.1 1.4-2.2-1.4-2.1 1.4-2.4-1.4V2.5z" />
+        <path d="M7.5 6.5h5M7.5 9.5h5M7.5 12.5h3" />
       </g>
     ),
     sparkle: (

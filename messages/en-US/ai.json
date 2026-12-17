@@ -65,6 +65,11 @@
     "badRequest": "The AI couldn't process this request.",
     "connection": "Couldn't reach the AI right now. Try again.",
     "unavailable": "The AI is unavailable at the moment. Try again.",
-    "generic": "Something went wrong with the AI. Try again."
+    "generic": "Something went wrong with the AI. Try again.",
+    "receiptMissing": "Choose a photo or PDF of the receipt.",
+    "receiptTooLarge": "The file is too large. Use a file under 4 MB.",
+    "receiptType": "Use a JPEG, PNG, WebP photo or a PDF.",
+    "receiptUnreadable": "Couldn't read this receipt. Try a sharper photo.",
+    "notReceipt": "This doesn't look like a receipt, invoice, boleto or Pix voucher."
   }
 }

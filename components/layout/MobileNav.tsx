@@ -62,7 +62,7 @@ export function MobileNav() {
             <motion.button
               whileTap={{ scale: 0.88, rotate: 90 }}
               aria-label={t("search.add")}
-              onClick={openAdd}
+              onClick={() => openAdd()}
               className="flex size-12 cursor-pointer items-center justify-center rounded-full bg-accent text-accent-text shadow-[0_10px_24px_-8px_var(--accent)]"
             >
               <Icon name="plus" size={22} sw={2.3} />

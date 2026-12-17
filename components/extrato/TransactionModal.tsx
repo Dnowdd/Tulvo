@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { motion } from "motion/react";
+import { ReceiptScan } from "@/components/extrato/ReceiptScan";
 import { MerchantSelect } from "@/components/merchants/MerchantSelect";
 import { TagInput } from "@/components/tags/TagInput";
 import { Modal } from "@/components/ui/Modal";
@@ -22,7 +23,8 @@ import {
   updateTransaction,
   type TransferCounterpart,
 } from "@/lib/actions/transactions";
-import { draftTransactionFromText } from "@/lib/actions/ai";
+import { draftTransactionFromText, type ScannedReceipt } from "@/lib/actions/ai";
+import type { ReceiptField } from "@/lib/ai/receipt";
 import { createCardExpense } from "@/lib/actions/cards";
 import { guardarCofrinho, resgatarCofrinho } from "@/lib/actions/cofrinhos";
 import { todayIso } from "@/lib/dates";
@@ -63,6 +65,8 @@ interface TransactionModalProps {
   onClose: () => void;
   onSuccess?: (message: string, source: "tx" | "card") => void;
   ai?: boolean;
+  receiptFile?: File | null;
+  scanRequested?: boolean;
 }
 
 export function TransactionModal({
@@ -78,6 +82,8 @@ export function TransactionModal({
   onClose,
   onSuccess,
   ai = false,
+  receiptFile = null,
+  scanRequested = false,
 }: TransactionModalProps) {
   const t = useTranslations("extrato.modal");
   const tc = useTranslations("common");
@@ -123,6 +129,33 @@ export function TransactionModal({
   const [aiText, setAiText] = useState("");
   const [aiPending, setAiPending] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(Boolean(ai && receiptFile));
+  const [scanned, setScanned] = useState(false);
+  const [review, setReview] = useState<ReceiptField[]>([]);
+  const [notes, setNotes] = useState("");
+  const clearReview = (field: ReceiptField) => setReview((current) => current.filter((item) => item !== field));
+  const reviewMark = (field: ReceiptField) =>
+    review.includes(field) ? "-m-1 rounded-[18px] bg-warn-soft p-1 ring-2 ring-warn/60" : "";
+
+  const applyReceipt = (receipt: ScannedReceipt) => {
+    setMode(receipt.kind);
+    setDescription(receipt.description);
+    setAmount(receipt.amount !== null ? receipt.amount.toFixed(2) : "");
+    setDate(receipt.date);
+    if (receipt.kind === "SAIDA" && receipt.payment === "card" && cards.length) {
+      setPayment("card");
+      if (receipt.cardId) setCardId(receipt.cardId);
+    } else {
+      setPayment("account");
+      if (receipt.accountId) setAccountId(receipt.accountId);
+    }
+    setCategoryId(receipt.categoryId ?? "");
+    setMerchant(receipt.merchant);
+    setNotes(receipt.notes ?? "");
+    setReview(receipt.review);
+    setScanned(true);
+    setError(null);
+  };
 
   const fillWithAi = async () => {
     if (aiPending || aiText.trim().length < 3) return;
@@ -284,6 +317,7 @@ export function TransactionModal({
           date,
           merchantId: merchant?.id ?? null,
           tagIds,
+          notes: scanned ? notes : null,
         });
         message = duplicating ? t("toast.duplicated") : t("toast.created");
       }
@@ -340,6 +374,22 @@ export function TransactionModal({
       wide
     >
       <form className="flex flex-col gap-4" onSubmit={handleSubmit} aria-busy={pending}>
+        {!initial && (
+          <ReceiptScan
+            ai={ai}
+            initialFile={receiptFile}
+            requested={scanRequested}
+            onScanned={applyReceipt}
+            onBusyChange={setScanning}
+          />
+        )}
+        {scanned && (
+          <p
+            className={`rounded-lg px-3 py-2.5 text-xs leading-relaxed ${review.length ? "bg-warn-soft text-text" : "bg-accent-soft text-accent-soft-text"}`}
+          >
+            {review.length ? t("scan.review") : t("scan.done")}
+          </p>
+        )}
         {ai && !initial && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="tx-ai" className="text-[13px] font-semibold text-muted">
@@ -381,8 +431,12 @@ export function TransactionModal({
             )}
           </div>
         )}
-        <fieldset disabled={pending} className="flex min-w-0 flex-col gap-4 disabled:opacity-70">
-          <div className="flex gap-1 rounded-full bg-surface-2 p-1" role="group" aria-label={t("typeGroup")}>
+        <fieldset disabled={pending || scanning} className="flex min-w-0 flex-col gap-4 disabled:opacity-70">
+          <div
+            className={`flex gap-1 rounded-full bg-surface-2 p-1 ${review.includes("kind") ? "ring-2 ring-warn/60" : ""}`}
+            role="group"
+            aria-label={t("typeGroup")}
+          >
             {availableModes.map((option) => (
               <button
                 key={option.value}
@@ -391,6 +445,7 @@ export function TransactionModal({
                 className={`relative flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-1.5 text-[13px] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${mode === option.value ? "text-ink-text" : "text-muted hover:text-text"}`}
                 onClick={() => {
                   setMode(option.value);
+                  clearReview("kind");
                   setError(null);
                   if (editing && option.value === "TRANSFERENCIA") {
                     setTransferKind("accounts");
@@ -421,6 +476,7 @@ export function TransactionModal({
                 options={paymentOptions}
                 onChange={(next) => {
                   setPayment(next);
+                  clearReview("payment");
                   setError(null);
                 }}
               />
@@ -450,7 +506,7 @@ export function TransactionModal({
           ) : (
             <>
               {!isTransfer && (
-                <div className={field}>
+                <div className={`${field} ${reviewMark("description")}`}>
                   <label className={fieldLabel} htmlFor="tx-desc">
                     {t("fields.description")}
                   </label>
@@ -465,7 +521,10 @@ export function TransactionModal({
                           : t("fields.descriptionPlaceholderExpense")
                       }
                       value={description}
-                      onChange={(event) => setDescription(event.target.value)}
+                      onChange={(event) => {
+                        setDescription(event.target.value);
+                        clearReview("description");
+                      }}
                       required
                       maxLength={80}
                     />
@@ -482,19 +541,32 @@ export function TransactionModal({
                 </dl>
               )}
               <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
-                <CurrencyInput
-                  id="tx-amount"
-                  label={t("fields.amount")}
-                  value={amount}
-                  onValueChange={setAmount}
-                  min={0.01}
-                  required
-                />
-                <div className={field}>
+                <div className={reviewMark("amount")}>
+                  <CurrencyInput
+                    id="tx-amount"
+                    label={t("fields.amount")}
+                    value={amount}
+                    onValueChange={(next) => {
+                      setAmount(next);
+                      clearReview("amount");
+                    }}
+                    min={0.01}
+                    required
+                  />
+                </div>
+                <div className={`${field} ${reviewMark("date")}`}>
                   <label className={fieldLabel} htmlFor="tx-date">
                     {t("fields.date")}
                   </label>
-                  <DatePicker id="tx-date" value={date} onChange={setDate} required />
+                  <DatePicker
+                    id="tx-date"
+                    value={date}
+                    onChange={(next) => {
+                      setDate(next);
+                      clearReview("date");
+                    }}
+                    required
+                  />
                 </div>
               </div>
               {converting ? (
@@ -568,38 +640,69 @@ export function TransactionModal({
               ) : (
                 <>
                   <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-                    {isCard ? (
+                    <div className={reviewMark("payment")}>
+                      {isCard ? (
+                        <SearchableSelect
+                          id="tx-card"
+                          label={t("fields.card")}
+                          value={cardId}
+                          options={cards.map((card) => ({
+                            value: card.id,
+                            label: card.name,
+                            sublabel: [card.brand, card.last4 ? `•••• ${card.last4}` : ""].filter(Boolean).join(" · "),
+                          }))}
+                          onChange={(next) => {
+                            setCardId(next);
+                            clearReview("payment");
+                          }}
+                          required
+                        />
+                      ) : (
+                        <SearchableSelect
+                          id="tx-account"
+                          label={t("fields.account")}
+                          value={accountId}
+                          options={accountOptions}
+                          onChange={(next) => {
+                            setAccountId(next);
+                            clearReview("payment");
+                          }}
+                          required
+                        />
+                      )}
+                    </div>
+                    <div className={reviewMark("category")}>
                       <SearchableSelect
-                        id="tx-card"
-                        label={t("fields.card")}
-                        value={cardId}
-                        options={cards.map((card) => ({
-                          value: card.id,
-                          label: card.name,
-                          sublabel: [card.brand, card.last4 ? `•••• ${card.last4}` : ""].filter(Boolean).join(" · "),
-                        }))}
-                        onChange={setCardId}
-                        required
+                        id="tx-category"
+                        label={t("fields.category")}
+                        value={categoryId}
+                        options={categoryOptions}
+                        onChange={(next) => {
+                          setCategoryId(next);
+                          clearReview("category");
+                        }}
+                        emptyLabel={t("fields.noCategory")}
                       />
-                    ) : (
-                      <SearchableSelect
-                        id="tx-account"
-                        label={t("fields.account")}
-                        value={accountId}
-                        options={accountOptions}
-                        onChange={setAccountId}
-                        required
-                      />
-                    )}
-                    <SearchableSelect
-                      id="tx-category"
-                      label={t("fields.category")}
-                      value={categoryId}
-                      options={categoryOptions}
-                      onChange={setCategoryId}
-                      emptyLabel={t("fields.noCategory")}
-                    />
+                    </div>
                   </div>
+                  {scanned && (
+                    <div className={field}>
+                      <label className={fieldLabel} htmlFor="tx-notes">
+                        {t("fields.notes")}
+                      </label>
+                      <textarea
+                        id="tx-notes"
+                        className="min-h-20 w-full resize-y rounded-field bg-surface-2 px-3.5 py-2.5 text-sm leading-relaxed text-text ring-1 ring-transparent outline-none placeholder:text-faint focus:bg-surface focus:ring-accent disabled:opacity-60"
+                        value={notes}
+                        maxLength={1000}
+                        rows={Math.min(6, Math.max(2, notes.split("\n").length))}
+                        placeholder={t("scan.notesPlaceholder")}
+                        disabled={isCard}
+                        onChange={(event) => setNotes(event.target.value)}
+                      />
+                      {isCard && <p className="text-xs text-muted">{t("scan.notesCard")}</p>}
+                    </div>
+                  )}
                   <TagInput id="tx-tags" tags={knownTags} value={tagIds} onChange={setTagIds} disabled={pending} />
                   {isCard && (
                     <p className="rounded-lg bg-surface-2 px-3 py-2.5 text-xs leading-relaxed text-muted">

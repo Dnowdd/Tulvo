@@ -157,5 +157,11 @@
       "expenses": "Expenses",
       "income": "Income"
     }
+  },
+  "add": {
+    "entry": "New transaction",
+    "entrySub": "Expense, income or transfer",
+    "scan": "Scan receipt",
+    "scanSub": "Photo or PDF, read by AI"
   }
 }

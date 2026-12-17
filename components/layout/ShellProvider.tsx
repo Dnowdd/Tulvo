@@ -5,9 +5,14 @@ import { AssistantPanel } from "@/components/ai/AssistantPanel";
 import { TransactionModal } from "@/components/extrato/TransactionModal";
 import type { ShellData } from "@/components/layout/AppShell";
 
+interface AddOptions {
+  receipt?: File;
+  scan?: boolean;
+}
+
 interface ShellContextValue {
   openAssistant: () => void;
-  openAdd: () => void;
+  openAdd: (options?: AddOptions) => void;
   data: ShellData;
 }
 
@@ -15,15 +20,15 @@ const ShellContext = createContext<ShellContextValue | null>(null);
 
 export function ShellProvider({ data, children }: { data: ShellData; children: ReactNode }) {
   const [assistantOpen, setAssistantOpen] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
+  const [add, setAdd] = useState<AddOptions | null>(null);
 
   return (
     <ShellContext.Provider
-      value={{ openAssistant: () => setAssistantOpen(true), openAdd: () => setAddOpen(true), data }}
+      value={{ openAssistant: () => setAssistantOpen(true), openAdd: (options) => setAdd(options ?? {}), data }}
     >
       {children}
       {assistantOpen && <AssistantPanel status={data.ai} onClose={() => setAssistantOpen(false)} />}
-      {addOpen && (
+      {add && (
         <TransactionModal
           accounts={data.accounts}
           categories={data.categories}
@@ -31,7 +36,9 @@ export function ShellProvider({ data, children }: { data: ShellData; children: R
           cofrinhos={data.cofrinhos}
           tags={data.tags}
           ai={data.ai.available}
-          onClose={() => setAddOpen(false)}
+          receiptFile={add.receipt ?? null}
+          scanRequested={Boolean(add.scan)}
+          onClose={() => setAdd(null)}
         />
       )}
     </ShellContext.Provider>

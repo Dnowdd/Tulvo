@@ -3,13 +3,25 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { revalidatePath } from "next/cache";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import * as z from "zod/v4";
 import { describeAiError, getAiClient } from "@/lib/ai/client";
 import { encryptSecret } from "@/lib/ai/crypto";
 import { isAiModel } from "@/lib/ai/models";
+import {
+  RECEIPT_CONFIDENCE,
+  RECEIPT_PAYMENT_METHODS,
+  RECEIPT_UPLOAD_MAX_BYTES,
+  buildReceiptPrompt,
+  detectReceiptMedia,
+  normalizeReceipt,
+  type ReceiptDraft,
+} from "@/lib/ai/receipt";
 import { todayIso } from "@/lib/dates";
 import { isDemoEmail } from "@/lib/demo-config";
+import { loadMerchantCandidates, merchantSelect, toMerchantDTO, visibleMerchants } from "@/lib/merchants/data";
+import { guessMerchant } from "@/lib/merchants/match";
+import type { MerchantDTO } from "@/lib/merchants/types";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 
@@ -184,4 +196,89 @@ export async function suggestCategories(
   } catch (error) {
     return { ok: false, error: await describeAiError(error) };
   }
+}
+
+const confidence = z.enum(RECEIPT_CONFIDENCE);
+const ReceiptSchema = z.object({
+  isReceipt: z.boolean(),
+  kind: z.enum(["expense", "income"]),
+  kindConfidence: confidence,
+  merchant: z.string().nullable(),
+  merchantConfidence: confidence,
+  cnpj: z.string().nullable(),
+  date: z.string().nullable(),
+  dateConfidence: confidence,
+  total: z.string().nullable(),
+  totalConfidence: confidence,
+  currency: z.string().nullable(),
+  paymentMethod: z.enum(RECEIPT_PAYMENT_METHODS),
+  paymentConfidence: confidence,
+  accountId: z.string().nullable(),
+  cardId: z.string().nullable(),
+  categoryId: z.string().nullable(),
+  categoryConfidence: confidence,
+  items: z.array(z.object({ description: z.string(), quantity: z.string().nullable(), total: z.string().nullable() })),
+});
+
+export type ScannedReceipt = ReceiptDraft & { merchant: MerchantDTO | null };
+
+export async function scanReceipt(form: FormData): Promise<Result<ScannedReceipt>> {
+  const user = await requireUser();
+  const t = await getTranslations("ai.errors");
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: t("receiptMissing") };
+  if (file.size > RECEIPT_UPLOAD_MAX_BYTES) return { ok: false, error: t("receiptTooLarge") };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const media = detectReceiptMedia(bytes);
+  if (!media) return { ok: false, error: t("receiptType") };
+  const ai = await getAiClient(user);
+  if (!ai) return { ok: false, error: t("configure") };
+
+  const [accounts, cards, categories, locale] = await Promise.all([
+    prisma.bankAccount.findMany({
+      where: { userId: user.id, archivedAt: null },
+      select: { id: true, name: true, bank: true },
+    }),
+    prisma.creditCard.findMany({
+      where: { userId: user.id, archivedAt: null },
+      select: { id: true, name: true, brand: true, last4: true },
+    }),
+    prisma.category.findMany({ where: { userId: user.id }, select: { id: true, name: true, kind: true } }),
+    getLocale(),
+  ]);
+  const context = { today: todayIso(), locale, accounts, cards, categories };
+  const { system, instruction } = buildReceiptPrompt(context);
+  const data = Buffer.from(bytes).toString("base64");
+  const source: Anthropic.ContentBlockParam =
+    media === "application/pdf"
+      ? { type: "document", source: { type: "base64", media_type: media, data } }
+      : { type: "image", source: { type: "base64", media_type: media, data } };
+
+  let parsed: unknown;
+  try {
+    const response = await ai.client.messages.parse({
+      model: ai.model,
+      max_tokens: 16000,
+      system,
+      output_config: { effort: "medium", format: zodOutputFormat(ReceiptSchema) },
+      messages: [{ role: "user", content: [source, { type: "text", text: instruction }] }],
+    });
+    const problem = stopProblem(response, t);
+    if (problem) return { ok: false, error: problem };
+    parsed = response.parsed_output;
+  } catch (error) {
+    if (!(error instanceof Anthropic.APIError)) return { ok: false, error: t("receiptUnreadable") };
+    return { ok: false, error: await describeAiError(error) };
+  }
+
+  const result = normalizeReceipt(parsed, context);
+  if (!result.ok)
+    return { ok: false, error: result.reason === "notReceipt" ? t("notReceipt") : t("receiptUnreadable") };
+  const guess = result.draft.merchantName
+    ? guessMerchant(result.draft.merchantName, await loadMerchantCandidates(user.id))
+    : null;
+  const merchant = guess
+    ? await prisma.merchant.findFirst({ where: { id: guess.id, ...visibleMerchants(user.id) }, select: merchantSelect })
+    : null;
+  return { ok: true, data: { ...result.draft, merchant: toMerchantDTO(merchant) } };
 }

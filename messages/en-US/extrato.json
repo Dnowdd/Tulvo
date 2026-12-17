@@ -253,6 +253,29 @@
       "hint": "We found a transaction with the same amount in the other account. Using it avoids counting the money twice.",
       "joinNote": "Both transactions become the two sides of the same transfer. This movement no longer counts as income or expense.",
       "createNote": "The matching transaction will be created in the other account. This movement no longer counts as income or expense."
+    },
+    "scan": {
+      "title": "Scan a receipt",
+      "hint": "Photo or PDF of a receipt, invoice, boleto or Pix voucher.",
+      "reading": "Reading the receipt…",
+      "readingHint": "This takes a few seconds. Nothing is saved yet.",
+      "camera": "Take a photo",
+      "choose": "Choose file",
+      "off": "Set up AI in My account to scan receipts.",
+      "demo": "AI isn't available on the demo account.",
+      "configure": "Set up AI",
+      "review": "Filled in from the receipt. Check the highlighted fields before saving.",
+      "done": "Filled in from the receipt. Review it before saving.",
+      "notesPlaceholder": "Items, CNPJ, anything worth keeping",
+      "notesCard": "Notes are only saved on account transactions.",
+      "errors": {
+        "unsupported": "Use a JPEG, PNG, WebP or HEIC photo, or a PDF.",
+        "imageTooLarge": "Images must be under 25 MB.",
+        "pdfTooLarge": "PDFs must be under 4 MB.",
+        "heic": "This browser can't open HEIC photos. Take the photo again or export it as JPEG.",
+        "unreadable": "Couldn't open this file. Try another photo.",
+        "failed": "Couldn't read the receipt. Try again."
+      }
     }
   },
   "errors": {
@@ -268,7 +291,8 @@
     "differentAccounts": "Choose different accounts to transfer between.",
     "wrongSide": "The transaction must belong to one of the transfer's accounts.",
     "alreadyTransfer": "This transaction is already a transfer.",
-    "counterpartUnavailable": "The transaction chosen in the other account is no longer available."
+    "counterpartUnavailable": "The transaction chosen in the other account is no longer available.",
+    "notesLength": "Notes can have at most 1000 characters."
   },
   "tagFilterAria": "Show only entries tagged {name}"
 }

@@ -65,6 +65,11 @@
     "badRequest": "A IA não conseguiu processar esse pedido.",
     "connection": "Não foi possível falar com a IA agora. Tente de novo.",
     "unavailable": "A IA está indisponível no momento. Tente de novo.",
-    "generic": "Algo deu errado com a IA. Tente de novo."
+    "generic": "Algo deu errado com a IA. Tente de novo.",
+    "receiptMissing": "Escolha uma foto ou PDF do comprovante.",
+    "receiptTooLarge": "O arquivo é grande demais. Use um arquivo de até 4 MB.",
+    "receiptType": "Use uma foto JPEG, PNG, WebP ou um PDF.",
+    "receiptUnreadable": "Não foi possível ler este comprovante. Tente uma foto mais nítida.",
+    "notReceipt": "Isso não parece um cupom, nota fiscal, boleto ou comprovante Pix."
   }
 }

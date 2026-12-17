@@ -253,6 +253,29 @@
       "hint": "Encontramos um lançamento com o mesmo valor na outra conta. Usá-lo evita contar o dinheiro duas vezes.",
       "joinNote": "Os dois lançamentos viram as duas pontas da mesma transferência. A movimentação deixa de contar como receita ou despesa.",
       "createNote": "Será criado o lançamento correspondente na outra conta. A movimentação deixa de contar como receita ou despesa."
+    },
+    "scan": {
+      "title": "Escanear comprovante",
+      "hint": "Foto ou PDF de cupom, nota fiscal, boleto ou comprovante Pix.",
+      "reading": "Lendo o comprovante…",
+      "readingHint": "Leva alguns segundos. Nada é salvo ainda.",
+      "camera": "Tirar foto",
+      "choose": "Escolher arquivo",
+      "off": "Configure a IA em Minha conta para escanear comprovantes.",
+      "demo": "A IA não está disponível na conta demo.",
+      "configure": "Configurar IA",
+      "review": "Preenchido pelo comprovante. Confira os campos destacados antes de salvar.",
+      "done": "Preenchido pelo comprovante. Revise antes de salvar.",
+      "notesPlaceholder": "Itens, CNPJ, o que valer guardar",
+      "notesCard": "Observações só são salvas em lançamentos de conta.",
+      "errors": {
+        "unsupported": "Use uma foto JPEG, PNG, WebP ou HEIC, ou um PDF.",
+        "imageTooLarge": "Imagens devem ter menos de 25 MB.",
+        "pdfTooLarge": "PDFs devem ter menos de 4 MB.",
+        "heic": "Este navegador não abre fotos HEIC. Tire a foto de novo ou exporte como JPEG.",
+        "unreadable": "Não foi possível abrir este arquivo. Tente outra foto.",
+        "failed": "Não foi possível ler o comprovante. Tente de novo."
+      }
     }
   },
   "errors": {
@@ -268,7 +291,8 @@
     "differentAccounts": "Escolha contas diferentes para transferir.",
     "wrongSide": "O lançamento precisa ficar em uma das contas da transferência.",
     "alreadyTransfer": "Este lançamento já é uma transferência.",
-    "counterpartUnavailable": "O lançamento escolhido na outra conta não está mais disponível."
+    "counterpartUnavailable": "O lançamento escolhido na outra conta não está mais disponível.",
+    "notesLength": "As observações podem ter no máximo 1000 caracteres."
   },
   "tagFilterAria": "Mostrar só lançamentos com a tag {name}"
 }

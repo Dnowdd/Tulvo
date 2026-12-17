@@ -34,6 +34,7 @@ export function TopBar({ user }: { user: SessionUser }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -50,6 +51,8 @@ export function TopBar({ user }: { user: SessionUser }) {
   const bellRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const addRef = useRef<HTMLDivElement>(null);
+  const receiptInput = useRef<HTMLInputElement>(null);
   const reqId = useRef(0);
 
   useEffect(() => {
@@ -58,6 +61,7 @@ export function TopBar({ user }: { user: SessionUser }) {
       if (!menuRef.current?.contains(target)) setMenuOpen(false);
       if (!bellRef.current?.contains(target)) setBellOpen(false);
       if (!searchRef.current?.contains(target)) setSearchOpen(false);
+      if (!addRef.current?.contains(target)) setAddOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -160,20 +164,79 @@ export function TopBar({ user }: { user: SessionUser }) {
               {shortcut}
             </kbd>
           </label>
-          <button
-            type="button"
-            onClick={() => (mobileSearch ? setMobileSearch(false) : openAdd())}
-            className="flex h-9 flex-none cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 text-[13.5px] font-semibold text-ink-text transition-[transform,filter] hover:brightness-110 active:scale-95 max-md:px-2.5"
-            aria-label={mobileSearch ? t("search.close") : t("search.add")}
-          >
-            <span className="md:hidden">
-              <Icon name="close" size={16} sw={2.2} />
-            </span>
-            <span className="flex items-center gap-1.5 max-md:hidden">
-              <Icon name="plus" size={16} sw={2.2} />
-              {t("search.addShort")}
-            </span>
-          </button>
+          <div ref={addRef} className="flex-none">
+            <button
+              type="button"
+              onClick={() => (mobileSearch ? setMobileSearch(false) : setAddOpen((open) => !open))}
+              className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 text-[13.5px] font-semibold text-ink-text transition-[transform,filter] hover:brightness-110 active:scale-95 max-md:px-2.5"
+              aria-label={mobileSearch ? t("search.close") : t("search.add")}
+              aria-haspopup={mobileSearch ? undefined : "menu"}
+              aria-expanded={mobileSearch ? undefined : addOpen}
+            >
+              <span className="md:hidden">
+                <Icon name="close" size={16} sw={2.2} />
+              </span>
+              <span className="flex items-center gap-1.5 max-md:hidden">
+                <Icon name="plus" size={16} sw={2.2} />
+                {t("search.addShort")}
+              </span>
+            </button>
+            <input
+              ref={receiptInput}
+              type="file"
+              accept="image/*,application/pdf"
+              className="hidden"
+              tabIndex={-1}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) openAdd({ receipt: file });
+              }}
+            />
+            <AnimatePresence>
+              {addOpen && (
+                <motion.div
+                  {...pop}
+                  role="menu"
+                  className={`${popover} absolute top-[calc(100%+8px)] right-0 z-50 w-72 origin-top-right`}
+                >
+                  <button
+                    role="menuitem"
+                    className={menuItem}
+                    onClick={() => {
+                      setAddOpen(false);
+                      openAdd();
+                    }}
+                  >
+                    <span className="flex size-9 flex-none items-center justify-center rounded-full bg-surface-2 text-muted">
+                      <Icon name="plus" size={15} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13.5px] font-semibold text-text">{t("add.entry")}</span>
+                      <span className="block truncate text-[11.5px] font-medium text-faint">{t("add.entrySub")}</span>
+                    </span>
+                  </button>
+                  <button
+                    role="menuitem"
+                    className={menuItem}
+                    onClick={() => {
+                      setAddOpen(false);
+                      if (data.ai.available) receiptInput.current?.click();
+                      else openAdd({ scan: true });
+                    }}
+                  >
+                    <span className="flex size-9 flex-none items-center justify-center rounded-full bg-accent-soft text-accent-soft-text">
+                      <Icon name="receipt" size={15} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13.5px] font-semibold text-text">{t("add.scan")}</span>
+                      <span className="block truncate text-[11.5px] font-medium text-faint">{t("add.scanSub")}</span>
+                    </span>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
         <AnimatePresence>
           {showResults && (

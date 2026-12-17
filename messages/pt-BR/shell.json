@@ -157,5 +157,11 @@
       "expenses": "Despesas",
       "income": "Receitas"
     }
+  },
+  "add": {
+    "entry": "Novo lançamento",
+    "entrySub": "Despesa, receita ou transferência",
+    "scan": "Escanear comprovante",
+    "scanSub": "Foto ou PDF, lido pela IA"
   }
 }

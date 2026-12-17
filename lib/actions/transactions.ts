@@ -20,6 +20,7 @@ export interface TransactionInput {
   date: string;
   merchantId?: string | null;
   tagIds?: string[];
+  notes?: string | null;
 }
 
 export interface TransferInput {
@@ -74,6 +75,8 @@ export async function createTransaction(input: TransactionInput) {
   const user = await requireUser();
   const t = await getErrors();
   const { description, date, signed } = parseEntry(input, t);
+  const notes = input.notes?.trim() || null;
+  if (notes && notes.length > 1000) throw new Error(t("notesLength"));
 
   await prisma.$transaction(async (tx) => {
     const account = await tx.bankAccount.findFirst({
@@ -101,6 +104,7 @@ export async function createTransaction(input: TransactionInput) {
         categoryId,
         merchantId,
         description,
+        notes,
         amount: signed,
         date,
         kind: input.kind,
