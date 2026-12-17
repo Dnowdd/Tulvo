@@ -89,6 +89,64 @@
     "assistantTooManySteps": "A pergunta exigiu consultas demais. Tente perguntar algo mais específico.",
     "summaryCooldown": "Este resumo acabou de ser gerado. Aguarde um minuto para gerar de novo.",
     "summaryNoData": "Ainda não há lançamentos neste mês para resumir.",
-    "summaryEmpty": "A IA não conseguiu escrever o resumo. Tente de novo."
+    "summaryEmpty": "A IA não conseguiu escrever o resumo. Tente de novo.",
+    "categorizeMalformed": "Não foi possível ler a resposta da IA. Tente de novo.",
+    "categorizeInvalid": "Pedido inválido. Recarregue a página e tente de novo.",
+    "categorizeNoCategories": "Crie pelo menos uma categoria antes.",
+    "categorizeApply": "Não foi possível salvar as categorias. Tente de novo."
+  },
+  "categorize": {
+    "banner": {
+      "aria": "Lançamentos sem categoria",
+      "title": "{count, plural, one {# lançamento está sem categoria} other {# lançamentos estão sem categoria}}",
+      "body": "A IA pode sugerir uma categoria para cada um. Você revisa tudo antes de salvar.",
+      "off": "Configure a IA em Minha conta para receber sugestões de categoria.",
+      "demo": "As sugestões de categoria com IA não estão disponíveis na conta de demonstração.",
+      "action": "Categorizar com IA",
+      "configure": "Configurar IA",
+      "dismiss": "Ocultar até chegarem novos lançamentos"
+    },
+    "modal": {
+      "title": "Categorizar com IA",
+      "description": "Só enviamos a descrição, o estabelecimento, a data, o tipo de conta e uma faixa de valor. Nada muda até você aplicar.",
+      "loading": "Lendo até {count} lançamentos…",
+      "retry": "Tentar de novo",
+      "empty": "Todos os lançamentos já têm categoria.",
+      "summary": "{suggested, plural, =0 {Nenhuma sugestão} one {# sugestão} other {# sugestões}} para {total, plural, one {# lançamento} other {# lançamentos}}.",
+      "more": "{count, plural, one {Mais # lançamento espera} other {Mais # lançamentos esperam}} a próxima rodada.",
+      "selectionAria": "Seleção",
+      "acceptAll": "Selecionar todas ({count})",
+      "acceptHigh": "Só confiança alta ({count})",
+      "clear": "Limpar seleção",
+      "noSuggestion": "Sem sugestão",
+      "choose": "Escolha uma categoria",
+      "card": "Cartão {name}",
+      "categoryFor": "Categoria de {description}",
+      "selected": "{count} de {total} selecionadas",
+      "apply": "{count, plural, =0 {Aplicar} one {Aplicar # categoria} other {Aplicar # categorias}}",
+      "applying": "Aplicando…"
+    },
+    "confidence": {
+      "high": "Alta",
+      "medium": "Média",
+      "low": "Baixa"
+    },
+    "done": {
+      "applied": "{count, plural, =0 {Nenhum lançamento foi categorizado.} one {# lançamento categorizado.} other {# lançamentos categorizados.}}",
+      "skipped": "{count, plural, one {# lançamento foi ignorado porque mudou nesse meio-tempo.} other {# lançamentos foram ignorados porque mudaram nesse meio-tempo.}}",
+      "rulesTitle": "Deixe automático",
+      "rulesBody": "Crie uma regra de importação para que esses lançamentos já venham categorizados na próxima importação ou sincronização.",
+      "ruleExact": "Descrição é “{pattern}”",
+      "ruleContains": "Descrição contém “{pattern}”",
+      "scopeBank": "Contas bancárias",
+      "scopeCard": "Cartões",
+      "matched": "{count, plural, one {# lançamento} other {# lançamentos}} agora",
+      "ruleCreate": "Criar regra",
+      "ruleSaving": "Criando…",
+      "ruleSaved": "Regra criada",
+      "manageRules": "Gerenciar regras de importação",
+      "next": "Categorizar mais {count}",
+      "finish": "Concluir"
+    }
   }
 }

@@ -20,6 +20,7 @@ function matchScalar(value, condition) {
     if (op === "contains" && !text.includes(needle)) return false;
     if (op === "startsWith" && !text.startsWith(needle)) return false;
     if (op === "in" && !raw.map(comparable).includes(v)) return false;
+    if (op === "notIn" && raw.map(comparable).includes(v)) return false;
     if (op === "not" && matchScalar(value, raw)) return false;
     if (op === "gt" && !(v > c)) return false;
     if (op === "gte" && !(v >= c)) return false;
@@ -149,6 +150,12 @@ export function createFakeDb(tables) {
         return out;
       });
     },
+    updateMany: async ({ where, data } = {}) => {
+      const rows = scoped(name, where);
+      calls.push({ model: name, where, write: "updateMany", data });
+      for (const row of rows) Object.assign(row, data, { updatedAt: new Date() });
+      return { count: rows.length };
+    },
     upsert: async (args) => {
       calls.push({ model: name, where: args.where, write: "upsert" });
       const rows = (tables[name] ??= []);
@@ -159,7 +166,12 @@ export function createFakeDb(tables) {
       return found ?? rows.at(-1);
     },
   });
-  const db = new Proxy({}, { get: (_, key) => (typeof key === "string" ? model(key) : undefined) });
+  const db = new Proxy(
+    {},
+    {
+      get: (_, key) => (key === "$transaction" ? (work) => work(db) : typeof key === "string" ? model(key) : undefined),
+    },
+  );
   return { db, calls, tables };
 }
 

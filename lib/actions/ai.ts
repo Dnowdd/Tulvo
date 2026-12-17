@@ -5,6 +5,8 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { revalidatePath } from "next/cache";
 import { getLocale, getTranslations } from "next-intl/server";
 import * as z from "zod/v4";
+import { CATEGORIZE_MAX_ROWS } from "@/lib/ai/categorize";
+import { requestCategorySuggestions } from "@/lib/ai/categorize-request";
 import { describeAiError, getAiClient } from "@/lib/ai/client";
 import { encryptSecret } from "@/lib/ai/crypto";
 import { isAiModel } from "@/lib/ai/models";
@@ -147,17 +149,13 @@ export async function draftTransactionFromText(text: string): Promise<Result<Tra
   }
 }
 
-const SuggestionSchema = z.object({
-  items: z.array(z.object({ key: z.string(), categoryId: z.string().nullable() })),
-});
-
 export async function suggestCategories(
-  rows: { key: string; description: string; amount: number }[],
+  rows: { key: string; description: string; amount: number; date?: string }[],
 ): Promise<Result<Record<string, string>>> {
   const user = await requireUser();
   const t = await getTranslations("ai.errors");
   if (rows.length === 0) return { ok: true, data: {} };
-  if (rows.length > 300) return { ok: false, error: t("tooManyRows") };
+  if (rows.length > CATEGORIZE_MAX_ROWS) return { ok: false, error: t("tooManyRows") };
   const ai = await getAiClient(user);
   if (!ai) return { ok: false, error: t("configure") };
 
@@ -165,37 +163,27 @@ export async function suggestCategories(
     where: { userId: user.id },
     select: { id: true, name: true, kind: true },
   });
-  const known = new Map(categories.map((category) => [category.id, category]));
-  const payload = rows.map((row) => ({
-    key: row.key,
-    description: row.description.slice(0, 120),
-    amount: Math.round(row.amount * 100) / 100,
+  const entries = rows.map((row) => ({
+    id: row.key,
+    source: "transaction" as const,
+    description: row.description,
+    merchantName: null,
+    amount: Number.isFinite(row.amount) ? row.amount : 0,
+    date: row.date ?? "",
+    account: null,
   }));
-
-  try {
-    const response = await ai.client.messages.parse({
-      model: ai.model,
-      max_tokens: 16000,
-      system: [
-        "You categorize Brazilian bank statement lines for a personal finance app.",
-        "Negative amounts are spending, positive amounts are income. Match the category kind to the sign.",
-        "Return one item per input key. Use null when you are not reasonably sure.",
-        `Categories: ${JSON.stringify(categories)}`,
-      ].join("\n"),
-      output_config: { effort: "low", format: zodOutputFormat(SuggestionSchema) },
-      messages: [{ role: "user", content: JSON.stringify(payload) }],
-    });
-    const problem = stopProblem(response, t);
-    if (problem) return { ok: false, error: problem };
-    const keys = new Set(rows.map((row) => row.key));
-    const result: Record<string, string> = {};
-    for (const item of response.parsed_output?.items ?? []) {
-      if (item.categoryId && keys.has(item.key) && known.has(item.categoryId)) result[item.key] = item.categoryId;
-    }
-    return { ok: true, data: result };
-  } catch (error) {
-    return { ok: false, error: await describeAiError(error) };
+  const result = await requestCategorySuggestions(ai, entries, categories, [user.name, user.email]);
+  if (!result.ok) {
+    if (result.reason === "refusal") return { ok: false, error: t("refusal") };
+    if (result.reason === "incomplete") return { ok: false, error: t("incomplete") };
+    if (result.reason === "malformed") return { ok: false, error: t("categorizeMalformed") };
+    return { ok: false, error: await describeAiError(result.reason.api) };
   }
+  const data: Record<string, string> = {};
+  for (const suggestion of result.suggestions) {
+    if (suggestion.categoryId && suggestion.level !== "low") data[suggestion.id] = suggestion.categoryId;
+  }
+  return { ok: true, data };
 }
 
 const confidence = z.enum(RECEIPT_CONFIDENCE);

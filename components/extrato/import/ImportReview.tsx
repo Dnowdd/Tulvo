@@ -187,6 +187,7 @@ function AiCategorize({
         key: String(row.line),
         description: choices[row.line].description,
         amount: row.amountCents / 100,
+        date: row.date,
       })),
     );
     setPending(false);

@@ -89,6 +89,64 @@
     "assistantTooManySteps": "The question needed too many lookups. Try asking something more specific.",
     "summaryCooldown": "This summary was just generated. Wait a minute before generating it again.",
     "summaryNoData": "There are no transactions in this month to summarize yet.",
-    "summaryEmpty": "The AI couldn't write the summary. Try again."
+    "summaryEmpty": "The AI couldn't write the summary. Try again.",
+    "categorizeMalformed": "The AI's answer couldn't be read. Try again.",
+    "categorizeInvalid": "Invalid request. Reload the page and try again.",
+    "categorizeNoCategories": "Create at least one category first.",
+    "categorizeApply": "Couldn't save the categories. Try again."
+  },
+  "categorize": {
+    "banner": {
+      "aria": "Entries without a category",
+      "title": "{count, plural, one {# entry has no category} other {# entries have no category}}",
+      "body": "AI can suggest a category for each one. You review everything before it's saved.",
+      "off": "Set up AI in My account to get category suggestions.",
+      "demo": "AI category suggestions aren't available on the demo account.",
+      "action": "Categorize with AI",
+      "configure": "Set up AI",
+      "dismiss": "Hide until new entries arrive"
+    },
+    "modal": {
+      "title": "Categorize with AI",
+      "description": "Only the description, merchant, date, account type and an amount range are sent. Nothing changes until you apply.",
+      "loading": "Reading up to {count} entries…",
+      "retry": "Try again",
+      "empty": "Every entry already has a category.",
+      "summary": "{suggested, plural, =0 {No suggestions} one {# suggestion} other {# suggestions}} for {total, plural, one {# entry} other {# entries}}.",
+      "more": "{count, plural, one {# more entry is} other {# more entries are}} waiting for the next round.",
+      "selectionAria": "Selection",
+      "acceptAll": "Select all ({count})",
+      "acceptHigh": "High confidence only ({count})",
+      "clear": "Clear selection",
+      "noSuggestion": "No suggestion",
+      "choose": "Choose a category",
+      "card": "Card {name}",
+      "categoryFor": "Category for {description}",
+      "selected": "{count} of {total} selected",
+      "apply": "{count, plural, =0 {Apply} one {Apply # category} other {Apply # categories}}",
+      "applying": "Applying…"
+    },
+    "confidence": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "done": {
+      "applied": "{count, plural, =0 {No entries were categorized.} one {# entry categorized.} other {# entries categorized.}}",
+      "skipped": "{count, plural, one {# entry was skipped because it changed in the meantime.} other {# entries were skipped because they changed in the meantime.}}",
+      "rulesTitle": "Make it automatic",
+      "rulesBody": "Create an import rule so these get their category on the next import or sync.",
+      "ruleExact": "Description is “{pattern}”",
+      "ruleContains": "Description contains “{pattern}”",
+      "scopeBank": "Bank accounts",
+      "scopeCard": "Cards",
+      "matched": "{count, plural, one {# entry} other {# entries}} now",
+      "ruleCreate": "Create rule",
+      "ruleSaving": "Creating…",
+      "ruleSaved": "Rule created",
+      "manageRules": "Manage import rules",
+      "next": "Categorize {count} more",
+      "finish": "Done"
+    }
   }
 }

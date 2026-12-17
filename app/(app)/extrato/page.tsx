@@ -4,6 +4,7 @@ import { ExtratoView } from "@/components/views/ExtratoView";
 import { getCategories } from "@/lib/categories";
 import { getBankAccounts } from "@/lib/bank-accounts";
 import { getCardStatementEntries } from "@/lib/cards";
+import { countUncategorized } from "@/lib/ai/categorize-data";
 import { getAiStatus } from "@/lib/ai/client";
 import { pluggyMode, UUID_PATTERN } from "@/lib/pluggy/config";
 import { getPluggyStatus } from "@/lib/pluggy/status";
@@ -45,15 +46,17 @@ export default async function ExtratoPage({ searchParams }: { searchParams: Prom
   };
   const includeCards = params.cartao === "1";
 
-  const [{ entries, stats, total }, cardEntries, categories, accounts, options, ai, pluggy] = await Promise.all([
-    getStatement(user.id, filters, locale),
-    includeCards ? getCardStatementEntries(user.id, filters, locale) : Promise.resolve([]),
-    getCategories(user.id),
-    getBankAccounts(user.id),
-    getStatementOptions(user.id),
-    getAiStatus(user),
-    getPluggyStatus(user),
-  ]);
+  const [{ entries, stats, total }, cardEntries, categories, accounts, options, ai, pluggy, uncategorized] =
+    await Promise.all([
+      getStatement(user.id, filters, locale),
+      includeCards ? getCardStatementEntries(user.id, filters, locale) : Promise.resolve([]),
+      getCategories(user.id),
+      getBankAccounts(user.id),
+      getStatementOptions(user.id),
+      getAiStatus(user),
+      getPluggyStatus(user),
+      countUncategorized(user.id),
+    ]);
 
   return (
     <ExtratoView
@@ -82,6 +85,7 @@ export default async function ExtratoPage({ searchParams }: { searchParams: Prom
       tags={options.tags}
       filters={filters}
       ai={ai.available}
+      uncategorized={uncategorized}
       pluggy={pluggyMode(pluggy)}
     />
   );

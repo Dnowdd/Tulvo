@@ -220,6 +220,17 @@ async function main() {
     draft.push({ accountId: nubank.id, description, amount: -amount, date: daysAgo(ago), category, tag });
   }
 
+  const uncategorized: [string, number, number][] = [
+    ["PAG*PADARIAREAL", -18.9, 1],
+    ["UBER *TRIP HELP.UBER.COM", -32.4, 2],
+    ["SMARTFIT MENSALIDADE", -119.9, 4],
+    ["DROGASIL 0423", -56.7, 6],
+    ["PIX RECEBIDO REEMBOLSO", 120, 8],
+  ];
+  for (const [description, amount, ago] of uncategorized) {
+    draft.push({ accountId: nubank.id, description, amount, date: daysAgo(ago) });
+  }
+
   const balances = { ...opening };
   const entries = draft.filter((entry) => notFuture(entry.date));
   for (const entry of entries) balances[entry.accountId] = (balances[entry.accountId] ?? 0) + entry.amount;
@@ -289,6 +300,19 @@ async function main() {
       description,
       amount,
       date: daysAgo(2 + index * 3),
+    })),
+  });
+  const uncategorizedCard: [string, number, number][] = [
+    ["SHELL SELECT 2231", 89, 1],
+    ["KALUNGA COM", 64.5, 3],
+  ];
+  await prisma.cardExpense.createMany({
+    data: uncategorizedCard.map(([description, amount, ago]) => ({
+      userId,
+      cardId: roxinho.id,
+      description,
+      amount,
+      date: daysAgo(ago),
     })),
   });
   const tripCard = await prisma.cardExpense.findFirstOrThrow({ where: { userId, description: "Airbnb Paraty" } });

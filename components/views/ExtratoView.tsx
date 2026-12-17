@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
 import { CategoriesModal } from "@/components/categorias/CategoriesModal";
+import { AiCategorizeBanner, AiCategorizeModal } from "@/components/extrato/AiCategorize";
 import { StatementOriginDialog } from "@/components/extrato/StatementOriginDialog";
 import { TransactionModal, type EditableEntry } from "@/components/extrato/TransactionModal";
 import { StatementImport } from "@/components/extrato/import/StatementImport";
@@ -63,6 +64,7 @@ interface ExtratoViewProps {
   tags: TagOption[];
   filters: StatementFilters;
   ai?: boolean;
+  uncategorized?: number;
   pluggy?: PluggyMode;
 }
 
@@ -97,6 +99,7 @@ export function ExtratoView({
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [tagsModalOpen, setTagsModalOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [categorizeOpen, setCategorizeOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const searchParams = useSearchParams();
   const source = searchParams.get("source");
@@ -126,11 +129,13 @@ export function ExtratoView({
         key={snapshot}
         {...props}
         onImport={() => setImportOpen(true)}
+        onCategorize={() => setCategorizeOpen(true)}
         onManageCategories={() => setCatModalOpen(true)}
         onManageTags={() => setTagsModalOpen(true)}
         mobileFiltersOpen={mobileFiltersOpen}
         onToggleMobileFilters={() => setMobileFiltersOpen((open) => !open)}
       />
+      {categorizeOpen && <AiCategorizeModal categories={props.categories} onClose={() => setCategorizeOpen(false)} />}
       {(importOpen || linkedImport) && (
         <StatementImport
           key={reviewLinkId ?? `${initialSource ?? "standalone"}:${linkedPluggy ? (initialPluggyAccountId ?? "") : ""}`}
@@ -165,15 +170,18 @@ function StatementContent({
   tags,
   filters,
   ai,
+  uncategorized = 0,
   onManageCategories,
   onManageTags,
   onImport,
+  onCategorize,
   mobileFiltersOpen,
   onToggleMobileFilters,
 }: ExtratoViewProps & {
   onManageCategories: () => void;
   onManageTags: () => void;
   onImport: () => void;
+  onCategorize: () => void;
   mobileFiltersOpen: boolean;
   onToggleMobileFilters: () => void;
 }) {
@@ -335,6 +343,8 @@ function StatementContent({
           </button>
           <AddBtn onClick={() => setForm({ mode: "new" })}>{t("header.newEntry")}</AddBtn>
         </PageHeader>
+
+        <AiCategorizeBanner count={uncategorized} ai={Boolean(ai)} onOpen={onCategorize} />
 
         <section className={`${card} gap-0 overflow-hidden !p-0`} aria-label={t("list.ariaLabel")}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
