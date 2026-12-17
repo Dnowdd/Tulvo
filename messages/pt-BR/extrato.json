@@ -269,5 +269,6 @@
     "wrongSide": "O lançamento precisa ficar em uma das contas da transferência.",
     "alreadyTransfer": "Este lançamento já é uma transferência.",
     "counterpartUnavailable": "O lançamento escolhido na outra conta não está mais disponível."
-  }
+  },
+  "tagFilterAria": "Mostrar só lançamentos com a tag {name}"
 }

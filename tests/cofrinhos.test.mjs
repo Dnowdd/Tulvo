@@ -188,6 +188,7 @@ function setup({
       "@/lib/ledger-write": ledgerWrite,
       "@/lib/merchants/data": { resolveMerchantId: async (_tx, _user, merchantId) => merchantId ?? null },
       "@/lib/transactions": {},
+      "@/lib/tags": { ownedTagIds: async () => [] },
     }),
     state: () => state,
   };

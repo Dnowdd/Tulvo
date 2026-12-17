@@ -20,6 +20,7 @@ interface ExtratoSearchParams {
   importar?: string;
   q?: string;
   categoria?: string;
+  tag?: string;
   conta?: string;
   tipo?: string;
   cartao?: string;
@@ -37,6 +38,7 @@ export default async function ExtratoPage({ searchParams }: { searchParams: Prom
   const filters: StatementFilters = {
     q: params.q?.trim() || undefined,
     categoryId: params.categoria || undefined,
+    tagId: params.tag || undefined,
     accountId: params.conta || undefined,
     type: params.tipo === "entradas" || params.tipo === "saidas" ? params.tipo : undefined,
     month: params.mes || undefined,
@@ -77,6 +79,7 @@ export default async function ExtratoPage({ searchParams }: { searchParams: Prom
       accounts={accounts.map((a) => ({ id: a.id, name: a.name, bank: a.bank, balance: a.balance }))}
       cards={options.cards}
       cofrinhos={options.cofrinhos}
+      tags={options.tags}
       filters={filters}
       ai={ai.available}
       pluggy={pluggyMode(pluggy)}

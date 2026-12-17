@@ -16,7 +16,13 @@ export async function searchEntities(query: string): Promise<SearchResult[]> {
   const t = await getTranslations("shell.search");
   const like = { contains: q, mode: "insensitive" as const };
 
-  const [txs, accounts, cards] = await Promise.all([
+  const [tags, txs, accounts, cards] = await Promise.all([
+    prisma.tag.findMany({
+      where: { userId: user.id, name: like },
+      orderBy: { name: "asc" },
+      take: 3,
+      select: { id: true, name: true, _count: { select: { transactions: true, cardExpenses: true } } },
+    }),
     prisma.transaction.findMany({
       where: { userId: user.id, description: like },
       orderBy: { date: "desc" },
@@ -36,6 +42,16 @@ export async function searchEntities(query: string): Promise<SearchResult[]> {
   ]);
 
   const results: SearchResult[] = [];
+
+  for (const tag of tags) {
+    results.push({
+      id: `tag-${tag.id}`,
+      icon: "tag",
+      title: `#${tag.name}`,
+      sub: t("tag", { count: tag._count.transactions + tag._count.cardExpenses }),
+      href: `/extrato?tag=${encodeURIComponent(tag.id)}&cartao=1`,
+    });
+  }
 
   for (const tx of txs) {
     results.push({

@@ -6,11 +6,13 @@ import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/Modal";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { MerchantSelect } from "@/components/merchants/MerchantSelect";
+import { TagInput } from "@/components/tags/TagInput";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { FieldSelect } from "@/components/ui/FieldSelect";
 import { createCardExpense } from "@/lib/actions/cards";
 import { todayIso } from "@/lib/dates";
 import type { MerchantDTO } from "@/lib/merchants/types";
+import type { TagRef } from "@/lib/tag-math";
 import type { CategoryOption } from "@/lib/transactions";
 import { btn, field, fieldLabel, inputWrap } from "@/lib/ui";
 
@@ -20,10 +22,11 @@ interface CardExpenseModalProps {
   cardId: string;
   cardName: string;
   categories: CategoryOption[];
+  tags: TagRef[];
   onClose: () => void;
 }
 
-export function CardExpenseModal({ cardId, cardName, categories, onClose }: CardExpenseModalProps) {
+export function CardExpenseModal({ cardId, cardName, categories, tags, onClose }: CardExpenseModalProps) {
   const router = useRouter();
   const t = useTranslations("cards.expense");
   const tc = useTranslations("common");
@@ -32,6 +35,7 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(todayIso());
   const [categoryId, setCategoryId] = useState("");
+  const [tagIds, setTagIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -48,6 +52,7 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
         amount: Number(amount.replace(",", ".")),
         date,
         merchantId: merchant?.id ?? null,
+        tagIds,
       });
       router.refresh();
       onClose();
@@ -105,6 +110,7 @@ export function CardExpenseModal({ cardId, cardName, categories, onClose }: Card
           onChange={setCategoryId}
           emptyLabel={t("uncategorized")}
         />
+        <TagInput id="exp-tags" tags={tags} value={tagIds} onChange={setTagIds} disabled={pending} />
 
         {error && (
           <div

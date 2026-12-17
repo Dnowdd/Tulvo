@@ -9,6 +9,7 @@ import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
 import type { AiStatus } from "@/lib/ai/models";
 import type { AppNotification } from "@/lib/notifications";
 import type { AccountOption, CategoryOption } from "@/lib/transactions";
+import type { TagRef } from "@/lib/tag-math";
 
 export interface SessionUser {
   name: string;
@@ -24,6 +25,7 @@ export interface ShellData {
   ai: AiStatus;
   cards: CardOption[];
   cofrinhos: CofrinhoOption[];
+  tags: TagRef[];
 }
 
 function buildUser({ name, email }: { name: string; email: string }): SessionUser {

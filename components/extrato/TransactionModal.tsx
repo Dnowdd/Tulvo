@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { motion } from "motion/react";
 import { MerchantSelect } from "@/components/merchants/MerchantSelect";
+import { TagInput } from "@/components/tags/TagInput";
 import { Modal } from "@/components/ui/Modal";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Icon } from "@/components/ui/Icon";
@@ -27,6 +28,7 @@ import { guardarCofrinho, resgatarCofrinho } from "@/lib/actions/cofrinhos";
 import { todayIso } from "@/lib/dates";
 import { fmt } from "@/lib/format";
 import type { MerchantDTO } from "@/lib/merchants/types";
+import type { TagRef } from "@/lib/tag-math";
 import type { AccountOption, CategoryOption } from "@/lib/transactions";
 import type { CardOption, CofrinhoOption } from "@/lib/statement-options";
 import { btn, btnAccent, field, fieldLabel, inputWrap, link } from "@/lib/ui";
@@ -45,6 +47,7 @@ export interface EditableEntry {
   accountId: string;
   categoryId: string | null;
   merchant?: MerchantDTO | null;
+  tags?: TagRef[];
 }
 
 interface TransactionModalProps {
@@ -52,6 +55,7 @@ interface TransactionModalProps {
   categories: CategoryOption[];
   cards?: CardOption[];
   cofrinhos?: CofrinhoOption[];
+  tags?: TagRef[];
   editing?: EditableEntry;
   duplicating?: EditableEntry;
   initialDate?: string;
@@ -66,6 +70,7 @@ export function TransactionModal({
   categories,
   cards = [],
   cofrinhos = [],
+  tags = [],
   editing,
   duplicating,
   initialDate,
@@ -107,6 +112,8 @@ export function TransactionModal({
   );
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
   const [merchant, setMerchant] = useState<MerchantDTO | null>(initial?.merchant ?? null);
+  const [tagIds, setTagIds] = useState<string[]>(initial?.tags?.map((tag) => tag.id) ?? []);
+  const knownTags = [...tags, ...(initial?.tags ?? []).filter((tag) => !tags.some((item) => item.id === tag.id))];
   const [cardId, setCardId] = useState(cards[0]?.id ?? "");
   const [cofrinhoId, setCofrinhoId] = useState(cofrinhos[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -243,6 +250,7 @@ export function TransactionModal({
           kind: mode as "ENTRADA" | "SAIDA",
           date,
           merchantId: merchant?.id ?? null,
+          tagIds,
         });
         message = t("toast.updated");
       } else if (isCard) {
@@ -253,6 +261,7 @@ export function TransactionModal({
           amount: value,
           date,
           merchantId: merchant?.id ?? null,
+          tagIds,
         });
         message = t("toast.cardAdded");
       } else if (isTransfer) {
@@ -274,6 +283,7 @@ export function TransactionModal({
           kind: mode as "ENTRADA" | "SAIDA",
           date,
           merchantId: merchant?.id ?? null,
+          tagIds,
         });
         message = duplicating ? t("toast.duplicated") : t("toast.created");
       }
@@ -590,6 +600,7 @@ export function TransactionModal({
                       emptyLabel={t("fields.noCategory")}
                     />
                   </div>
+                  <TagInput id="tx-tags" tags={knownTags} value={tagIds} onChange={setTagIds} disabled={pending} />
                   {isCard && (
                     <p className="rounded-lg bg-surface-2 px-3 py-2.5 text-xs leading-relaxed text-muted">
                       {t("hints.card")}

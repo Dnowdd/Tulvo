@@ -3,6 +3,8 @@ import type { Locale } from "@/i18n/config";
 import { monthName } from "@/lib/dates";
 import type { CategoryTrend, MonthFlow, ReportData, ReportPeriodKey } from "@/lib/report-types";
 import { prisma } from "@/lib/prisma";
+import { aggregateTagSpend, type TagSpend } from "@/lib/tag-math";
+import { tagSelect } from "@/lib/tags";
 
 interface YearMonth {
   y: number;
@@ -50,6 +52,22 @@ async function categorySpend(userId: string, ym: YearMonth) {
   return map;
 }
 
+async function tagSpend(userId: string, start: Date, end: Date): Promise<TagSpend[]> {
+  const where = { userId, date: { gte: start, lt: end }, tags: { some: {} } };
+  const select = { amount: true, tags: { select: { id: true } } };
+  const [transactions, cardExpenses, tags] = await Promise.all([
+    prisma.transaction.findMany({ where: { ...where, kind: "SAIDA" }, select }),
+    prisma.cardExpense.findMany({ where, select }),
+    prisma.tag.findMany({ where: { userId }, select: tagSelect }),
+  ]);
+  if (!tags.length) return [];
+  const rows = [
+    ...transactions.map((row) => ({ tagIds: row.tags.map((tag) => tag.id), spent: -row.amount.toNumber() })),
+    ...cardExpenses.map((row) => ({ tagIds: row.tags.map((tag) => tag.id), spent: row.amount.toNumber() })),
+  ];
+  return aggregateTagSpend(rows, tags);
+}
+
 export async function getReport(userId: string, period: ReportPeriodKey, locale: Locale): Promise<ReportData> {
   const t = await getTranslations({ locale, namespace: "reports.data" });
   const months = monthsFor(period, new Date());
@@ -90,7 +108,11 @@ export async function getReport(userId: string, period: ReportPeriodKey, locale:
     return { y: d.getUTCFullYear(), m: d.getUTCMonth() };
   })();
 
-  const [refSpend, prevSpend] = await Promise.all([categorySpend(userId, last), categorySpend(userId, prevMonth)]);
+  const [refSpend, prevSpend, tags] = await Promise.all([
+    categorySpend(userId, last),
+    categorySpend(userId, prevMonth),
+    tagSpend(userId, windowStart, windowEnd),
+  ]);
   const categoryIds = [...new Set([...refSpend.keys(), ...prevSpend.keys()])].filter((id) => id !== "—");
   const names = await prisma.category.findMany({
     where: { id: { in: categoryIds } },
@@ -120,6 +142,7 @@ export async function getReport(userId: string, period: ReportPeriodKey, locale:
     avgExpense,
     saveRate,
     categories,
+    tags,
     refMonthLabel: monthLabel(last, locale, true),
   };
 }

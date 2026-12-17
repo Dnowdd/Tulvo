@@ -124,7 +124,8 @@
     "addShort": "Adicionar",
     "none": "Nada encontrado para “{query}”",
     "placeholder": "Buscar lançamentos, contas, metas…",
-    "searching": "Buscando…"
+    "searching": "Buscando…",
+    "tag": "{count, plural, =0 {Tag} one {Tag · # lançamento} other {Tag · # lançamentos}}"
   },
   "select": {
     "choose": "Selecione…",

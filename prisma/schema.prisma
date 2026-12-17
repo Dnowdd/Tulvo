@@ -44,6 +44,7 @@ model User {
   budgets              Budget[]
   recurringEntries     RecurringEntry[]
   recurringOccurrences RecurringOccurrence[]
+  tags                 Tag[]
 
   @@unique([email])
   @@map("user")
@@ -198,6 +199,7 @@ model CardExpense {
 
   subscriptionCharge SubscriptionCharge?
   pluggyTransaction  PluggyCardTransaction?
+  tags               Tag[]
 
   @@unique([id, userId, cardId])
   @@index([userId])
@@ -279,6 +281,23 @@ model Goal {
 
   @@index([userId])
   @@map("goal")
+}
+
+model Tag {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  normalizedName String
+  hue            Int
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  transactions   Transaction[]
+  cardExpenses   CardExpense[]
+
+  @@unique([userId, normalizedName])
+  @@index([userId])
+  @@map("tag")
 }
 
 model Budget {
@@ -411,6 +430,7 @@ model Transaction {
   subscriptionCharge      SubscriptionCharge?
   investmentMovementMatch PluggyInvestmentMovementMatch?
   recurringOccurrence     RecurringOccurrence?
+  tags                    Tag[]
 
   @@unique([id, userId])
   @@index([userId, date])

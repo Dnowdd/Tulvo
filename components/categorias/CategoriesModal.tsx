@@ -9,23 +9,12 @@ import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { Segmented } from "@/components/ui/Segmented";
 import { createCategory, deleteCategory, updateCategory } from "@/lib/actions/categories";
-import { hueColor } from "@/lib/colors";
+import { COLOR_CHOICES as CATEGORY_COLORS, hueColor } from "@/lib/colors";
 import type { CategoryKind } from "@/lib/generated/prisma/enums";
 import type { CategoryOption } from "@/lib/transactions";
 import { btn, btnAccent, field, fieldLabel, iconBtn, inputWrap } from "@/lib/ui";
 
 const input = "min-w-0 flex-1 bg-transparent text-sm font-medium text-text outline-none placeholder:text-faint";
-const CATEGORY_COLORS = [
-  { hue: 158, key: "green" },
-  { hue: 256, key: "violet" },
-  { hue: 28, key: "orange" },
-  { hue: 218, key: "blue" },
-  { hue: 280, key: "purple" },
-  { hue: 340, key: "pink" },
-  { hue: 200, key: "cyan" },
-  { hue: 80, key: "lime" },
-  { hue: 12, key: "coral" },
-] as const;
 
 interface CategoriesModalProps {
   categories: CategoryOption[];

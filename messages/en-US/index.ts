@@ -32,6 +32,7 @@ import cofrinhos from "./cofrinhos.json";
 import debts from "./debts.json";
 import calculators from "./calculators.json";
 import reports from "./reports.json";
+import tags from "./tags.json";
 
 const messages: typeof ptBR = {
   common,
@@ -67,6 +68,7 @@ const messages: typeof ptBR = {
   debts,
   calculators,
   reports,
+  tags,
 };
 
 export default messages;

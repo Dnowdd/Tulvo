@@ -8,6 +8,7 @@ import { loadCardInvoices } from "@/lib/actions/cards";
 import type { PaidInvoiceDTO } from "@/lib/cards";
 import { num } from "@/lib/ui";
 import { MerchantLogo } from "@/components/merchants/MerchantLogo";
+import { TagChipList } from "@/components/tags/TagChip";
 
 interface InvoiceHistoryModalProps {
   cardId: string;
@@ -75,7 +76,10 @@ export function InvoiceHistoryModal({ cardId, cardName, onClose }: InvoiceHistor
                     {invoice.expenses.map((expense) => (
                       <div key={expense.id} className="flex items-center gap-3 py-1.5">
                         {expense.merchant && <MerchantLogo merchant={expense.merchant} size={24} />}
-                        <span className="min-w-0 flex-1 truncate text-[13px] text-text">{expense.description}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[13px] text-text">{expense.description}</span>
+                          <TagChipList tags={expense.tags} />
+                        </span>
                         <span className="text-[12px] text-muted">{expense.categoryName ?? t("uncategorized")}</span>
                         <span className={`${num} w-12 text-right text-[12px] text-faint`}>{expense.dayLabel}</span>
                         <span className="w-20 text-right">

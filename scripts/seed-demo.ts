@@ -77,6 +77,7 @@ async function main() {
     date: Date;
     category?: string;
     kind?: "ENTRADA" | "SAIDA" | "MOVIMENTACAO";
+    tag?: "trip" | "home";
   };
   const draft: Entry[] = [];
   const opening: Record<string, number> = { [nubank.id]: 2400, [itau.id]: 900, [inter.id]: 8200 };
@@ -207,22 +208,45 @@ async function main() {
     }
   }
 
+  const tagged: [string, string, number, number, "trip" | "home"][] = [
+    ["Jantar no centro histórico", "Alimentação", 212.4, 19, "trip"],
+    ["Passeio de escuna em Paraty", "Lazer", 180, 18, "trip"],
+    ["Gasolina viagem Paraty", "Transporte", 265, 21, "trip"],
+    ["Pedágio Rio-Santos", "Transporte", 38.6, 17, "trip"],
+    ["Tinta e material de pintura", "Moradia", 742.9, 40, "home"],
+    ["Pintor da sala", "Moradia", 1200, 33, "home"],
+  ];
+  for (const [description, category, amount, ago, tag] of tagged) {
+    draft.push({ accountId: nubank.id, description, amount: -amount, date: daysAgo(ago), category, tag });
+  }
+
   const balances = { ...opening };
   const entries = draft.filter((entry) => notFuture(entry.date));
   for (const entry of entries) balances[entry.accountId] = (balances[entry.accountId] ?? 0) + entry.amount;
 
-  await prisma.transaction.createMany({
-    data: entries.map((entry) => ({
-      userId,
-      accountId: entry.accountId,
-      description: entry.description,
-      amount: Math.round(entry.amount * 100) / 100,
-      date: entry.date,
-      categoryId: entry.category ? categories[entry.category] : null,
-      kind: entry.kind ?? (entry.amount >= 0 ? "ENTRADA" : "SAIDA"),
-    })),
+  const tags = {
+    trip: await prisma.tag.create({
+      data: { userId, name: "viagem-paraty", normalizedName: "viagem-paraty", hue: 200 },
+    }),
+    home: await prisma.tag.create({ data: { userId, name: "reforma", normalizedName: "reforma", hue: 28 } }),
+  };
+  const transactionData = (entry: Entry) => ({
+    userId,
+    accountId: entry.accountId,
+    description: entry.description,
+    amount: Math.round(entry.amount * 100) / 100,
+    date: entry.date,
+    categoryId: entry.category ? categories[entry.category] : null,
+    kind: entry.kind ?? (entry.amount >= 0 ? ("ENTRADA" as const) : ("SAIDA" as const)),
   });
-
+  for (const entry of entries.filter((item) => item.tag)) {
+    await prisma.transaction.create({
+      data: { ...transactionData(entry), tags: { connect: { id: tags[entry.tag!].id } } },
+    });
+  }
+  await prisma.transaction.createMany({
+    data: entries.filter((entry) => !entry.tag).map(transactionData),
+  });
   const roxinho = await prisma.creditCard.create({
     data: {
       userId,
@@ -266,6 +290,19 @@ async function main() {
       amount,
       date: daysAgo(2 + index * 3),
     })),
+  });
+  const tripCard = await prisma.cardExpense.findFirstOrThrow({ where: { userId, description: "Airbnb Paraty" } });
+  await prisma.tag.update({ where: { id: tags.trip.id }, data: { cardExpenses: { connect: { id: tripCard.id } } } });
+  await prisma.cardExpense.create({
+    data: {
+      userId,
+      cardId: roxinho.id,
+      categoryId: categories["Moradia"],
+      description: "Luminária Tok&Stok",
+      amount: 389.9,
+      date: daysAgo(30),
+      tags: { connect: { id: tags.home.id } },
+    },
   });
 
   const monthWhere = { userId, date: { gte: monthDay(0, 1), lt: monthDay(1, 1) } };

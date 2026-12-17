@@ -5,10 +5,13 @@ import type { CategoryKind, TransactionKind } from "@/lib/generated/prisma/enums
 import { merchantSelect, toMerchantDTO } from "@/lib/merchants/data";
 import type { MerchantDTO } from "@/lib/merchants/types";
 import { prisma } from "@/lib/prisma";
+import type { TagRef } from "@/lib/tag-math";
+import { sortTags, tagSelect } from "@/lib/tags";
 
 export interface StatementFilters {
   q?: string;
   categoryId?: string;
+  tagId?: string;
   accountId?: string;
   type?: "entradas" | "saidas";
   month?: string; // YYYY-MM
@@ -32,6 +35,7 @@ export interface StatementEntryDTO {
   isTransfer: boolean;
   source: "tx" | "card";
   merchant: MerchantDTO | null;
+  tags: TagRef[];
 }
 
 export interface StatementStats {
@@ -63,9 +67,11 @@ function buildWhere(userId: string, filters: StatementFilters): Prisma.Transacti
       { category: { is: { name: { contains: filters.q, mode: "insensitive" } } } },
       { account: { is: { name: { contains: filters.q, mode: "insensitive" } } } },
       { merchant: { is: { name: { contains: filters.q, mode: "insensitive" } } } },
+      { tags: { some: { name: { contains: filters.q, mode: "insensitive" } } } },
     ];
   }
   if (filters.categoryId) where.categoryId = filters.categoryId;
+  if (filters.tagId) where.tags = { some: { id: filters.tagId } };
   if (filters.accountId) where.accountId = filters.accountId;
   if (filters.type === "entradas") where.amount = { gt: 0 };
   if (filters.type === "saidas") where.amount = { lt: 0 };
@@ -91,6 +97,7 @@ export async function fetchStatementEntries(
       category: { select: { name: true, hue: true } },
       account: { select: { name: true, bank: true } },
       merchant: { select: merchantSelect },
+      tags: { select: tagSelect },
     },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     skip,
@@ -115,6 +122,7 @@ export async function fetchStatementEntries(
     isTransfer: row.transferGroupId != null,
     source: "tx",
     merchant: toMerchantDTO(row.merchant),
+    tags: sortTags(row.tags),
   }));
 }
 

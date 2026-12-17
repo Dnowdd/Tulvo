@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import type { StatementEntryDTO, StatementFilters } from "@/lib/transactions";
 import { merchantSelect, toMerchantDTO } from "@/lib/merchants/data";
 import type { MerchantDTO } from "@/lib/merchants/types";
+import type { TagRef } from "@/lib/tag-math";
+import { sortTags, tagSelect } from "@/lib/tags";
 
 export interface CardExpenseDTO {
   id: string;
@@ -12,6 +14,7 @@ export interface CardExpenseDTO {
   categoryName: string | null;
   dayLabel: string;
   amount: number;
+  tags: TagRef[];
 }
 
 export interface CreditCardDTO {
@@ -47,12 +50,14 @@ export async function getCardStatementEntries(
       card: { is: { archivedAt: null } },
       ...monthFilter,
       ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
+      ...(filters.tagId ? { tags: { some: { id: filters.tagId } } } : {}),
       ...(filters.q
         ? {
             OR: [
               { description: { contains: filters.q, mode: "insensitive" } },
               { category: { is: { name: { contains: filters.q, mode: "insensitive" } } } },
               { card: { is: { name: { contains: filters.q, mode: "insensitive" } } } },
+              { tags: { some: { name: { contains: filters.q, mode: "insensitive" } } } },
             ],
           }
         : {}),
@@ -61,6 +66,7 @@ export async function getCardStatementEntries(
       category: { select: { name: true, hue: true } },
       card: { select: { name: true } },
       merchant: { select: merchantSelect },
+      tags: { select: tagSelect },
     },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     take: 100,
@@ -84,6 +90,7 @@ export async function getCardStatementEntries(
     isTransfer: false,
     source: "card",
     merchant: toMerchantDTO(row.merchant),
+    tags: sortTags(row.tags),
   }));
 }
 
@@ -106,7 +113,11 @@ export async function getCardInvoices(
   const rows = await prisma.cardExpense.findMany({
     where: { userId, cardId, paidAt: { not: null } },
     orderBy: [{ paidAt: "desc" }, { date: "desc" }],
-    include: { category: { select: { name: true } }, merchant: { select: merchantSelect } },
+    include: {
+      category: { select: { name: true } },
+      merchant: { select: merchantSelect },
+      tags: { select: tagSelect },
+    },
   });
 
   const invoices = new Map<string, PaidInvoiceDTO>();
@@ -127,6 +138,7 @@ export async function getCardInvoices(
       categoryName: row.category?.name ?? null,
       dayLabel: dayLabel(row.date, locale),
       amount,
+      tags: sortTags(row.tags),
     });
   }
 
@@ -143,7 +155,11 @@ export async function getCreditCards(userId: string, locale: Locale = "pt-BR"): 
           where: { paidAt: null },
           orderBy: [{ date: "desc" }, { createdAt: "desc" }],
           take: 4,
-          include: { category: { select: { name: true } }, merchant: { select: merchantSelect } },
+          include: {
+            category: { select: { name: true } },
+            merchant: { select: merchantSelect },
+            tags: { select: tagSelect },
+          },
         },
       },
     }),
@@ -173,6 +189,7 @@ export async function getCreditCards(userId: string, locale: Locale = "pt-BR"): 
       categoryName: expense.category?.name ?? null,
       dayLabel: dayLabel(expense.date, locale),
       amount: expense.amount.toNumber(),
+      tags: sortTags(expense.tags),
     })),
   }));
 }

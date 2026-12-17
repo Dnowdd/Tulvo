@@ -34,6 +34,13 @@
     "categories": {
       "title": "Categorias vs mês anterior",
       "empty": "Sem despesas em {month}"
+    },
+    "tags": {
+      "title": "Por tag",
+      "empty": "Marque seus gastos com tags para ver viagens e projetos somados aqui.",
+      "emptyAction": "Ir para o extrato",
+      "entries": "{count, plural, one {# lançamento} other {# lançamentos}}",
+      "viewAria": "Ver lançamentos com a tag {name} no extrato"
     }
   },
   "pdf": {

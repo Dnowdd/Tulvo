@@ -11,6 +11,9 @@ import { StatementOriginDialog } from "@/components/extrato/StatementOriginDialo
 import { TransactionModal, type EditableEntry } from "@/components/extrato/TransactionModal";
 import { StatementImport } from "@/components/extrato/import/StatementImport";
 import { MerchantLogo } from "@/components/merchants/MerchantLogo";
+import { EntryTagsModal } from "@/components/tags/EntryTagsModal";
+import { TagChipList } from "@/components/tags/TagChip";
+import { TagsModal } from "@/components/tags/TagsModal";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MonthPicker } from "@/components/ui/DatePicker";
@@ -21,6 +24,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Select } from "@/components/ui/Select";
 import { deleteTransaction, loadStatementPage } from "@/lib/actions/transactions";
 import { hueColor } from "@/lib/colors";
+import type { TagOption } from "@/lib/tags";
 import type {
   AccountOption,
   CategoryOption,
@@ -56,6 +60,7 @@ interface ExtratoViewProps {
   pluggyReviewLinkId?: string;
   cards?: CardOption[];
   cofrinhos?: CofrinhoOption[];
+  tags: TagOption[];
   filters: StatementFilters;
   ai?: boolean;
   pluggy?: PluggyMode;
@@ -79,6 +84,7 @@ function editableEntry(entry: StatementEntryDTO): EditableEntry {
     accountId: entry.accountId,
     categoryId: entry.categoryId,
     merchant: entry.merchant,
+    tags: entry.tags,
   };
 }
 
@@ -89,6 +95,7 @@ export function ExtratoView({
   ...props
 }: ExtratoViewProps) {
   const [catModalOpen, setCatModalOpen] = useState(false);
+  const [tagsModalOpen, setTagsModalOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const searchParams = useSearchParams();
@@ -120,6 +127,7 @@ export function ExtratoView({
         {...props}
         onImport={() => setImportOpen(true)}
         onManageCategories={() => setCatModalOpen(true)}
+        onManageTags={() => setTagsModalOpen(true)}
         mobileFiltersOpen={mobileFiltersOpen}
         onToggleMobileFilters={() => setMobileFiltersOpen((open) => !open)}
       />
@@ -139,6 +147,7 @@ export function ExtratoView({
         />
       )}
       {catModalOpen && <CategoriesModal categories={props.categories} onClose={() => setCatModalOpen(false)} />}
+      {tagsModalOpen && <TagsModal tags={props.tags} onClose={() => setTagsModalOpen(false)} />}
     </>
   );
 }
@@ -153,19 +162,23 @@ function StatementContent({
   accounts,
   cards,
   cofrinhos,
+  tags,
   filters,
   ai,
   onManageCategories,
+  onManageTags,
   onImport,
   mobileFiltersOpen,
   onToggleMobileFilters,
 }: ExtratoViewProps & {
   onManageCategories: () => void;
+  onManageTags: () => void;
   onImport: () => void;
   mobileFiltersOpen: boolean;
   onToggleMobileFilters: () => void;
 }) {
   const t = useTranslations("extrato");
+  const tTags = useTranslations("tags");
   const tc = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
@@ -175,6 +188,7 @@ function StatementContent({
   const [form, setForm] = useState<FormState | null>(null);
   const [deleting, setDeleting] = useState<StatementEntryDTO | null>(null);
   const [originEntry, setOriginEntry] = useState<StatementEntryDTO | null>(null);
+  const [tagging, setTagging] = useState<StatementEntryDTO | null>(null);
   const [extra, setExtra] = useState<StatementEntryDTO[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -201,6 +215,7 @@ function StatementContent({
       const params = new URLSearchParams();
       if (merged.q) params.set("q", merged.q);
       if (merged.categoryId) params.set("categoria", merged.categoryId);
+      if (merged.tagId) params.set("tag", merged.tagId);
       if (merged.accountId) params.set("conta", merged.accountId);
       if (merged.type) params.set("tipo", merged.type);
       if (merged.month) params.set("mes", merged.month);
@@ -258,7 +273,7 @@ function StatementContent({
   });
   const hasMore = !exhausted && txList.length < total;
   const hasFilters = Boolean(
-    q || filters.categoryId || filters.accountId || filters.type || filters.month || includeCards,
+    q || filters.categoryId || filters.tagId || filters.accountId || filters.type || filters.month || includeCards,
   );
   const activeChips: { key: string; label: string; onRemove: () => void }[] = [];
   if (q) activeChips.push({ key: "search", label: t("chips.search", { query: q }), onRemove: () => setQ("") });
@@ -273,6 +288,12 @@ function StatementContent({
       key: "category",
       label: categories.find((c) => c.id === filters.categoryId)?.name ?? t("chips.categoryFallback"),
       onRemove: () => applyFilters({ categoryId: undefined }),
+    });
+  if (filters.tagId)
+    activeChips.push({
+      key: "tag",
+      label: `#${tags.find((tag) => tag.id === filters.tagId)?.name ?? tTags("filter.fallback")}`,
+      onRemove: () => applyFilters({ tagId: undefined }),
     });
   if (filters.accountId)
     activeChips.push({
@@ -292,7 +313,10 @@ function StatementContent({
 
   const clearAll = () => {
     setQ("");
-    applyFilters({ categoryId: undefined, accountId: undefined, type: undefined, month: undefined, q: "" }, false);
+    applyFilters(
+      { categoryId: undefined, tagId: undefined, accountId: undefined, type: undefined, month: undefined, q: "" },
+      false,
+    );
   };
 
   return (
@@ -319,10 +343,18 @@ function StatementContent({
               <Money value={stats.net} size={18} weight={650} color={stats.net > 0 ? "var(--pos)" : "var(--text)"} />
               <span className="text-[11px] text-faint">{t("summary.count", { count: stats.count })}</span>
             </div>
-            <button className={`${btn} !h-8 !px-2.5 !text-xs`} onClick={onManageCategories}>
-              <Icon name="tag" size={14} />
-              {t("summary.categories")}
-            </button>
+            <div className="flex items-center gap-2">
+              <button className={`${btn} !h-8 !px-2.5 !text-xs`} onClick={onManageCategories}>
+                <Icon name="tag" size={14} />
+                {t("summary.categories")}
+              </button>
+              <button className={`${btn} !h-8 !px-2.5 !text-xs`} onClick={onManageTags}>
+                <span aria-hidden="true" className="text-[13px] leading-none font-bold text-muted">
+                  #
+                </span>
+                {tTags("filter.manage")}
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-col gap-2.5 border-b border-border px-4 py-3 sm:px-5">
@@ -392,6 +424,19 @@ function StatementContent({
                 ]}
                 onChange={(value) => applyFilters({ categoryId: value || undefined })}
               />
+              {(tags.length > 0 || filters.tagId) && (
+                <Select
+                  label={tTags("filter.label")}
+                  icon="tag"
+                  className="!h-9 !rounded-lg !px-2.5 !pr-7 !text-xs sm:w-40"
+                  value={filters.tagId ?? ""}
+                  options={[
+                    { value: "", label: tTags("filter.all") },
+                    ...tags.map((tag) => ({ value: tag.id, label: `#${tag.name}` })),
+                  ]}
+                  onChange={(value) => applyFilters({ tagId: value || undefined })}
+                />
+              )}
               <Select
                 label={t("filters.account")}
                 icon="wallet"
@@ -573,6 +618,11 @@ function StatementContent({
                                     : t("entry.cofrinhoMovement")}
                               </span>
                             )}
+                            <TagChipList
+                              tags={entry.tags}
+                              onSelect={filters.tagId ? undefined : (tagId) => applyFilters({ tagId })}
+                              selectLabel={(name) => t("tagFilterAria", { name })}
+                            />
                             {entry.notes && (
                               <details className="mt-1">
                                 <summary className="w-fit cursor-pointer rounded px-1 py-1.5 text-sm font-semibold text-accent-soft-text hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
@@ -627,6 +677,17 @@ function StatementContent({
                           >
                             <Icon name="help" size={15} />
                           </button>
+                          {isCard && (
+                            <button
+                              type="button"
+                              className={actionButton}
+                              onClick={() => setTagging(entry)}
+                              title={tTags("entry.edit")}
+                              aria-label={tTags("entry.editAria", { description: entry.description })}
+                            >
+                              <Icon name="tag" size={14} />
+                            </button>
+                          )}
                           {isCard || savingsMovement ? (
                             <Link
                               className={actionButton}
@@ -726,6 +787,7 @@ function StatementContent({
           duplicating={form.mode === "duplicate" ? form.entry : undefined}
           initialDate={form.mode === "new" ? form.date : undefined}
           initialAccountId={filters.accountId}
+          tags={tags}
           ai={ai}
           onClose={() => setForm(null)}
           onSuccess={(_message, source) => {
@@ -736,6 +798,17 @@ function StatementContent({
                 true,
               );
           }}
+        />
+      )}
+      {tagging && (
+        <EntryTagsModal
+          source={tagging.source}
+          entryId={tagging.id}
+          description={tagging.description}
+          tags={tags}
+          value={tagging.tags}
+          onClose={() => setTagging(null)}
+          onSaved={resetPagination}
         />
       )}
       {deleting && (

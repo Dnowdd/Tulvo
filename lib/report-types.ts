@@ -1,3 +1,5 @@
+import type { TagSpend } from "@/lib/tag-math";
+
 export type ReportPeriodKey = "6m" | "ano" | "ano-1";
 
 export const REPORT_PERIOD_KEYS: ReportPeriodKey[] = ["6m", "ano", "ano-1"];
@@ -25,5 +27,6 @@ export interface ReportData {
   avgExpense: number;
   saveRate: number;
   categories: CategoryTrend[];
+  tags: TagSpend[];
   refMonthLabel: string;
 }

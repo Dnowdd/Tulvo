@@ -8,6 +8,7 @@ import { incrementAccountBalances, transferEntries } from "@/lib/ledger-write";
 import { resolveMerchantId } from "@/lib/merchants/data";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
+import { ownedTagIds } from "@/lib/tags";
 import { fetchStatementEntries, type StatementEntryDTO, type StatementFilters } from "@/lib/transactions";
 
 export interface TransactionInput {
@@ -18,6 +19,7 @@ export interface TransactionInput {
   kind: "ENTRADA" | "SAIDA";
   date: string;
   merchantId?: string | null;
+  tagIds?: string[];
 }
 
 export interface TransferInput {
@@ -29,6 +31,11 @@ export interface TransferInput {
 
 const getErrors = () => getTranslations("extrato.errors");
 type ErrorT = Awaited<ReturnType<typeof getErrors>>;
+
+async function entryTagIds(tx: Prisma.TransactionClient, userId: string, ids: string[] | undefined) {
+  const t = await getTranslations("tags.errors");
+  return ownedTagIds(tx, userId, ids, t("tooMany"), t("notFound"));
+}
 
 function parseAmount(value: number, t: ErrorT) {
   if (!Number.isFinite(value) || value <= 0 || value > 999_999_999) throw new Error(t("invalidAmount"));
@@ -86,6 +93,7 @@ export async function createTransaction(input: TransactionInput) {
     }
 
     const merchantId = await resolveMerchantId(tx, user.id, input.merchantId, description);
+    const tagIds = await entryTagIds(tx, user.id, input.tagIds);
     await tx.transaction.create({
       data: {
         userId: user.id,
@@ -96,6 +104,7 @@ export async function createTransaction(input: TransactionInput) {
         amount: signed,
         date,
         kind: input.kind,
+        tags: { connect: tagIds.map((id) => ({ id })) },
       },
     });
     await tx.bankAccount.update({ where: { id: account.id }, data: { balance: { increment: signed } } });
@@ -144,9 +153,22 @@ export async function updateTransaction(id: string, input: TransactionInput) {
     }
     await tx.bankAccount.update({ where: { id: target.accountId }, data: { balance: { decrement: target.amount } } });
     await tx.bankAccount.update({ where: { id: account.id }, data: { balance: { increment: signed } } });
+    const tags =
+      input.tagIds === undefined
+        ? undefined
+        : { set: (await entryTagIds(tx, user.id, input.tagIds)).map((tagId) => ({ id: tagId })) };
     await tx.transaction.update({
       where: { id: target.id },
-      data: { accountId: account.id, categoryId, merchantId, description, amount: signed, date, kind: input.kind },
+      data: {
+        accountId: account.id,
+        categoryId,
+        merchantId,
+        description,
+        amount: signed,
+        date,
+        kind: input.kind,
+        tags,
+      },
     });
   });
 

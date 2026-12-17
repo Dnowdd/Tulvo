@@ -1,0 +1,71 @@
+{
+  "errors": {
+    "nameLength": "O nome da tag deve ter de 1 a 32 caracteres.",
+    "invalidColor": "Escolha uma cor válida.",
+    "duplicate": "Você já tem uma tag chamada “{name}”.",
+    "tooMany": "Um lançamento pode ter até 10 tags.",
+    "notFound": "Uma das tags não existe mais. Recarregue a página e tente de novo.",
+    "entryNotFound": "Este lançamento não existe mais.",
+    "saveFailed": "Não foi possível salvar as tags. Tente de novo."
+  },
+  "input": {
+    "label": "Tags",
+    "placeholder": "Adicionar tag…",
+    "searchLabel": "Buscar ou criar tag",
+    "optionsLabel": "Sugestões de tags",
+    "create": "Criar “{name}”",
+    "creating": "Criando “{name}”…",
+    "empty": "Digite um nome para criar sua primeira tag",
+    "noMatches": "Nenhuma outra tag",
+    "remove": "Remover tag {name}",
+    "limit": "Até {max} tags por lançamento"
+  },
+  "modal": {
+    "title": "Tags",
+    "description": "Agrupe gastos de várias categorias, como uma viagem, uma reforma ou um casamento."
+  },
+  "form": {
+    "newTitle": "Nova tag",
+    "editTitle": "Editar tag",
+    "nameLabel": "Nome",
+    "namePlaceholder": "ex.: viagem-sp",
+    "colorLabel": "Cor",
+    "colorGroup": "Cor da tag",
+    "add": "Adicionar tag",
+    "cancelEdit": "Cancelar"
+  },
+  "list": {
+    "title": "Suas tags",
+    "uses": "{count, plural, =0 {Ainda sem uso} one {# lançamento} other {# lançamentos}}",
+    "viewAria": "Ver lançamentos com a tag {name} no extrato",
+    "editAria": "Editar tag {name}",
+    "deleteAria": "Excluir tag {name}",
+    "empty": {
+      "title": "Nenhuma tag ainda",
+      "description": "Crie uma aqui ou direto em um lançamento."
+    }
+  },
+  "delete": {
+    "title": "Excluir tag?",
+    "description": "<strong>{name}</strong> será removida de todos os lançamentos que a usam. Os lançamentos continuam.",
+    "confirm": "Excluir tag"
+  },
+  "toast": {
+    "added": "Tag criada",
+    "updated": "Tag atualizada",
+    "deleted": "Tag excluída",
+    "saved": "Tags atualizadas"
+  },
+  "entry": {
+    "title": "Editar tags",
+    "edit": "Editar tags",
+    "editAria": "Editar tags de {description}",
+    "save": "Salvar tags"
+  },
+  "filter": {
+    "label": "Tag",
+    "all": "Todas as tags",
+    "fallback": "Tag",
+    "manage": "Tags"
+  }
+}

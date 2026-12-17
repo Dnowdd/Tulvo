@@ -13,6 +13,8 @@ import { PluggyCardDetails } from "@/components/pluggy/PluggyCardDetails";
 import { PluggyManagementLinks } from "@/components/pluggy/PluggyConnectionLinks";
 import { PluggyLinkDialog } from "@/components/pluggy/PluggyLinkDialog";
 import { PluggyLinkRow, type LinkedSource } from "@/components/pluggy/PluggyLinkRow";
+import { EntryTagsModal } from "@/components/tags/EntryTagsModal";
+import { TagChipList } from "@/components/tags/TagChip";
 import { AddBtn } from "@/components/ui/AddBtn";
 import { Bar } from "@/components/ui/Bar";
 import { Icon } from "@/components/ui/Icon";
@@ -21,7 +23,8 @@ import { Money } from "@/components/ui/Money";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Stat } from "@/components/ui/Stat";
 import { deleteCardExpense } from "@/lib/actions/cards";
-import type { CreditCardDTO } from "@/lib/cards";
+import type { CardExpenseDTO, CreditCardDTO } from "@/lib/cards";
+import type { TagRef } from "@/lib/tag-math";
 import { fmt0 } from "@/lib/format";
 import type { AccountOption, CategoryOption } from "@/lib/transactions";
 import { btn, btnAccent, card as cardCls, emptyIc, iconBtn, label, num, page, statGrid } from "@/lib/ui";
@@ -30,6 +33,7 @@ interface CartoesViewProps {
   cards: CreditCardDTO[];
   accounts: AccountOption[];
   categories: CategoryOption[];
+  tags: TagRef[];
   pluggy: { enabled: boolean; configured: boolean; links: LinkedSource[] };
 }
 
@@ -51,11 +55,13 @@ function nextDueLabel(cards: CreditCardDTO[]) {
   return days[0].day;
 }
 
-export function CartoesView({ cards, accounts, categories, pluggy }: CartoesViewProps) {
+export function CartoesView({ cards, accounts, categories, tags, pluggy }: CartoesViewProps) {
   const router = useRouter();
   const t = useTranslations("cards.view");
   const tp = useTranslations("pluggy.links");
   const tc = useTranslations("common");
+  const tTags = useTranslations("tags");
+  const [tagging, setTagging] = useState<CardExpenseDTO | null>(null);
   const [modal, setModal] = useState<ModalState>(null);
   const [expenseToDelete, setExpenseToDelete] = useState<{ id: string; description: string } | null>(null);
 
@@ -197,8 +203,11 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
                             <Icon name="card" size={14} />
                           </span>
                         )}
-                        <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-text">
-                          {expense.description}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[13.5px] font-semibold text-text">
+                            {expense.description}
+                          </span>
+                          <TagChipList tags={expense.tags} />
                         </span>
                         <span className="hidden text-[12.5px] text-muted sm:inline">
                           {expense.categoryName ?? t("uncategorized")}
@@ -209,6 +218,15 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
                         <span className="w-24 text-right">
                           <Money value={-expense.amount} size={13.5} weight={650} />
                         </span>
+                        <button
+                          type="button"
+                          className={`${iconBtn} size-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100`}
+                          onClick={() => setTagging(expense)}
+                          title={tTags("entry.edit")}
+                          aria-label={tTags("entry.editAria", { description: expense.description })}
+                        >
+                          <Icon name="tag" size={13} />
+                        </button>
                         <button
                           className={`${iconBtn} size-7 opacity-0 transition-opacity group-hover:opacity-100 hover:text-neg focus-visible:opacity-100 [@media(hover:none)]:opacity-100`}
                           onClick={() => setExpenseToDelete({ id: expense.id, description: expense.description })}
@@ -286,7 +304,18 @@ export function CartoesView({ cards, accounts, categories, pluggy }: CartoesView
           cardId={modal.card.id}
           cardName={modal.card.name}
           categories={categories}
+          tags={tags}
           onClose={() => setModal(null)}
+        />
+      )}
+      {tagging && (
+        <EntryTagsModal
+          source="card"
+          entryId={tagging.id}
+          description={tagging.description}
+          tags={tags}
+          value={tagging.tags}
+          onClose={() => setTagging(null)}
         />
       )}
       {paymentCard && <PayInvoiceModal card={paymentCard} accounts={accounts} onClose={() => setModal(null)} />}

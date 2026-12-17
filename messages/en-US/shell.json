@@ -124,7 +124,8 @@
     "addShort": "Add",
     "none": "Nothing found for “{query}”",
     "placeholder": "Search transactions, accounts, goals…",
-    "searching": "Searching…"
+    "searching": "Searching…",
+    "tag": "{count, plural, =0 {Tag} one {Tag · # entry} other {Tag · # entries}}"
   },
   "select": {
     "choose": "Select…",

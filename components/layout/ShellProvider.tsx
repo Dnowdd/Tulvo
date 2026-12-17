@@ -29,6 +29,7 @@ export function ShellProvider({ data, children }: { data: ShellData; children: R
           categories={data.categories}
           cards={data.cards}
           cofrinhos={data.cofrinhos}
+          tags={data.tags}
           ai={data.ai.available}
           onClose={() => setAddOpen(false)}
         />

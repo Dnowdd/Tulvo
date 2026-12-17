@@ -1,0 +1,71 @@
+{
+  "errors": {
+    "nameLength": "Tag names must have 1 to 32 characters.",
+    "invalidColor": "Choose a valid color.",
+    "duplicate": "You already have a tag named “{name}”.",
+    "tooMany": "An entry can have up to 10 tags.",
+    "notFound": "One of the tags no longer exists. Reload the page and try again.",
+    "entryNotFound": "This entry no longer exists.",
+    "saveFailed": "Couldn't save the tags. Try again."
+  },
+  "input": {
+    "label": "Tags",
+    "placeholder": "Add a tag…",
+    "searchLabel": "Search or create a tag",
+    "optionsLabel": "Tag suggestions",
+    "create": "Create “{name}”",
+    "creating": "Creating “{name}”…",
+    "empty": "Type a name to create your first tag",
+    "noMatches": "No other tags",
+    "remove": "Remove tag {name}",
+    "limit": "Up to {max} tags per entry"
+  },
+  "modal": {
+    "title": "Tags",
+    "description": "Group expenses across categories, like a trip, a renovation or a wedding."
+  },
+  "form": {
+    "newTitle": "New tag",
+    "editTitle": "Edit tag",
+    "nameLabel": "Name",
+    "namePlaceholder": "e.g. trip-sp",
+    "colorLabel": "Color",
+    "colorGroup": "Tag color",
+    "add": "Add tag",
+    "cancelEdit": "Cancel"
+  },
+  "list": {
+    "title": "Your tags",
+    "uses": "{count, plural, =0 {Not used yet} one {# entry} other {# entries}}",
+    "viewAria": "Show entries tagged {name} in the statement",
+    "editAria": "Edit tag {name}",
+    "deleteAria": "Delete tag {name}",
+    "empty": {
+      "title": "No tags yet",
+      "description": "Create one here or right from a transaction."
+    }
+  },
+  "delete": {
+    "title": "Delete tag?",
+    "description": "<strong>{name}</strong> will be removed from every entry that uses it. The entries themselves are kept.",
+    "confirm": "Delete tag"
+  },
+  "toast": {
+    "added": "Tag created",
+    "updated": "Tag updated",
+    "deleted": "Tag deleted",
+    "saved": "Tags updated"
+  },
+  "entry": {
+    "title": "Edit tags",
+    "edit": "Edit tags",
+    "editAria": "Edit tags of {description}",
+    "save": "Save tags"
+  },
+  "filter": {
+    "label": "Tag",
+    "all": "All tags",
+    "fallback": "Tag",
+    "manage": "Tags"
+  }
+}

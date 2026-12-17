@@ -269,5 +269,6 @@
     "wrongSide": "The transaction must belong to one of the transfer's accounts.",
     "alreadyTransfer": "This transaction is already a transfer.",
     "counterpartUnavailable": "The transaction chosen in the other account is no longer available."
-  }
+  },
+  "tagFilterAria": "Show only entries tagged {name}"
 }

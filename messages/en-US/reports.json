@@ -34,6 +34,13 @@
     "categories": {
       "title": "Categories vs previous month",
       "empty": "No expenses in {month}"
+    },
+    "tags": {
+      "title": "By tag",
+      "empty": "Tag your expenses to see trips and projects add up here.",
+      "emptyAction": "Go to the statement",
+      "entries": "{count, plural, one {# entry} other {# entries}}",
+      "viewAria": "See entries tagged {name} in the statement"
     }
   },
   "pdf": {

@@ -7,6 +7,7 @@ import { parseDay } from "@/lib/dates";
 import { resolveMerchantId } from "@/lib/merchants/data";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
+import { ownedTagIds } from "@/lib/tags";
 
 export async function loadCardInvoices(cardId: string): Promise<PaidInvoiceDTO[]> {
   const user = await requireUser();
@@ -30,6 +31,7 @@ export interface CardExpenseInput {
   amount: number;
   date: string;
   merchantId?: string | null;
+  tagIds?: string[];
 }
 
 async function parseCardInput(input: CreditCardInput) {
@@ -115,8 +117,19 @@ export async function createCardExpense(input: CardExpenseInput) {
   }
 
   const merchantId = await resolveMerchantId(prisma, user.id, input.merchantId, description);
+  const tagErrors = await getTranslations("tags.errors");
+  const tagIds = await ownedTagIds(prisma, user.id, input.tagIds, tagErrors("tooMany"), tagErrors("notFound"));
   await prisma.cardExpense.create({
-    data: { userId: user.id, cardId: card.id, categoryId, merchantId, description, amount, date },
+    data: {
+      userId: user.id,
+      cardId: card.id,
+      categoryId,
+      merchantId,
+      description,
+      amount,
+      date,
+      tags: { connect: tagIds.map((id) => ({ id })) },
+    },
   });
   revalidatePath("/", "layout");
 }
