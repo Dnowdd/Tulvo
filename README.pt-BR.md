@@ -1,8 +1,8 @@
 <div align="center">
 
-<!-- Logo em breve -->
+<img src="app/icon.svg" alt="" width="72" />
 
-# Minhas Finanças
+# Tulvo
 
 **Seu dinheiro num retrato honesto: contas, cartões, metas e investimentos num só lugar, com uma IA que lê os seus números em vez de chutar.**
 
@@ -24,7 +24,7 @@
   <img src="docs/screenshots/dashboard.png" alt="Painel com patrimônio, resumo do mês, contas, cartões e gastos por categoria" width="100%" />
 </div>
 
-## Por que o Minhas Finanças
+## Por que o Tulvo
 
 A maioria dos apps de finanças pede a senha do seu banco ou obriga você a digitar cada cafezinho. Este fica no meio do caminho. Você importa o extrato que o banco já entrega, revisa o que mudou e mantém um extrato em que dá para confiar.
 
@@ -222,7 +222,7 @@ Para importar uma vez, use **Extrato → Importar extrato → Meu Pluggy**, esco
 | `BETTER_AUTH_SECRET`                       | sim               | Segredo das sessões (`openssl rand -base64 32`)                                      |
 | `BETTER_AUTH_URL`                          | sim               | URL pública do app                                                                   |
 | `RESEND_API_KEY`                           | produção          | Envia e-mails de verificação e redefinição de senha. Em dev, os links vão para o log |
-| `EMAIL_FROM`                               | produção          | Remetente, ex.: `Minhas Finanças <nao-responda@seu-dominio.com>`                     |
+| `EMAIL_FROM`                               | produção          | Remetente, ex.: `Tulvo <nao-responda@seu-dominio.com>`                     |
 | `CONTACT_EMAIL`                            | build de produção | Contato exibido nos Termos e na Privacidade                                          |
 | `AUTH_RATE_LIMIT`                          | não               | O limite de tentativas fica ligado em produção. Use `on` para testar em dev          |
 | `DEMO_MODE`, `DEMO_EMAIL`, `DEMO_PASSWORD` | não               | Conta demo compartilhada                                                             |
@@ -279,7 +279,7 @@ proxy.ts             middleware das requisições
 
 ## 🤝 Contribuindo
 
-Issues e pull requests são bem-vindos. Antes de abrir um PR, rode as verificações acima. Código e commits ficam em inglês, no padrão [Conventional Commits](https://www.conventionalcommits.org). Os textos da interface ficam em português.
+Issues e pull requests são bem-vindos. Antes de abrir um PR, rode as verificações acima. Código e commits ficam em inglês, no padrão [Conventional Commits](https://www.conventionalcommits.org). Os textos da interface ficam em `messages/`, em inglês e em português.
 
 ## 📄 Licença
 

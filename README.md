@@ -1,8 +1,8 @@
 <div align="center">
 
-<!-- Logo coming soon -->
+<img src="app/icon.svg" alt="" width="72" />
 
-# Minhas Finanças
+# Tulvo
 
 **Your money, one honest picture: accounts, cards, goals and investments in one place, with an AI that reads your numbers instead of guessing them.**
 
@@ -21,13 +21,13 @@
 </div>
 
 > [!NOTE]
-> The interface is in Brazilian Portuguese for now, and the app is built around Brazilian banking (Pix, card invoices, CSV exports from Brazilian banks). An English interface is planned.
+> The interface is available in English and Brazilian Portuguese. The app is built around Brazilian banking: Pix, card invoices and CSV exports from Brazilian banks.
 
 <div align="center">
   <img src="docs/screenshots/dashboard.png" alt="Dashboard with net worth, monthly summary, accounts, cards and spending by category" width="100%" />
 </div>
 
-## Why Minhas Finanças
+## Why Tulvo
 
 Most personal finance apps either want your bank password or make you type every coffee by hand. This one sits in the middle. Import the statement your bank already gives you, review what changed, and keep a ledger you trust.
 
@@ -225,7 +225,7 @@ For a one-time import, use **Statement → Import statement → Meu Pluggy**, se
 | `BETTER_AUTH_SECRET`                       | yes              | Session secret (`openssl rand -base64 32`)                             |
 | `BETTER_AUTH_URL`                          | yes              | Public URL of the app                                                  |
 | `RESEND_API_KEY`                           | production       | Sends verification and password reset emails. In dev, links are logged |
-| `EMAIL_FROM`                               | production       | Sender, e.g. `Minhas Finanças <no-reply@your-domain.com>`              |
+| `EMAIL_FROM`                               | production       | Sender, e.g. `Tulvo <no-reply@your-domain.com>`              |
 | `CONTACT_EMAIL`                            | production build | Contact shown on the Terms and Privacy pages                           |
 | `AUTH_RATE_LIMIT`                          | no               | Rate limiting is on in production. Set `on` to test it in dev          |
 | `DEMO_MODE`, `DEMO_EMAIL`, `DEMO_PASSWORD` | no               | Shared demo account                                                    |
@@ -282,7 +282,7 @@ proxy.ts             request middleware
 
 ## 🤝 Contributing
 
-Issues and pull requests are welcome. Before opening a PR, run the checks above. Code and commits are in English, using [Conventional Commits](https://www.conventionalcommits.org). The interface copy is in Portuguese.
+Issues and pull requests are welcome. Before opening a PR, run the checks above. Code and commits are in English, using [Conventional Commits](https://www.conventionalcommits.org). The interface copy lives in `messages/`, in English and Portuguese.
 
 ## 📄 License
 
