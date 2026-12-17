@@ -133,3 +133,32 @@
 html {
   -webkit-tap-highlight-color: transparent;
 }
+
+.rc-story {
+  --rc-night: oklch(0.2 0.075 282);
+  --rc-grape: oklch(0.34 0.16 281);
+  --rc-violet: oklch(0.52 0.23 280);
+  --rc-lilac: oklch(0.8 0.1 287);
+  --rc-mist: oklch(0.955 0.03 290);
+}
+
+@keyframes rc-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes rc-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes rc-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}

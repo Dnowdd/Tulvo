@@ -1,0 +1,115 @@
+{
+  "meta": {
+    "title": "Your year in Tulvo"
+  },
+  "story": {
+    "label": "Your {year} in Tulvo",
+    "close": "Close",
+    "previous": "Previous card",
+    "next": "Next card",
+    "pause": "Pause",
+    "play": "Play",
+    "paused": "Paused",
+    "progress": "Card {current} of {total}",
+    "inProgress": "So far this year"
+  },
+  "cards": {
+    "intro": {
+      "kicker": "Your year in Tulvo",
+      "title": "{year}, in your numbers",
+      "body": "{count, plural, one {# entry} other {# entries}} later, here is how the year went."
+    },
+    "money": {
+      "spent": "You spent",
+      "kept": "and kept",
+      "lost": "and spent more than you earned by",
+      "income": "Out of {amount} that came in",
+      "rate": "{rate} of what came in stayed with you",
+      "noIncome": "No income was recorded this year",
+      "spentBar": "Spent",
+      "keptBar": "Kept"
+    },
+    "months": {
+      "title": "{month} cost the most",
+      "most": "{amount} in {month}",
+      "least": "{month} was the lightest, at {amount}",
+      "chart": "Spending by month"
+    },
+    "categories": {
+      "title": "Where the money went",
+      "uncategorized": "Uncategorized",
+      "share": "{share} of spending"
+    },
+    "merchants": {
+      "title": "Your usual spot",
+      "visits": "{count, plural, one {# visit} other {# visits}}",
+      "favoriteBody": "{visits}, {amount} in total",
+      "topTitle": "Most money went to",
+      "same": "It also took the most money: {amount}"
+    },
+    "purchase": {
+      "title": "Your biggest one-off purchase",
+      "on": "on {date}"
+    },
+    "subscriptions": {
+      "title": "Subscriptions took",
+      "body": "{charges, plural, one {# charge} other {# charges}} across {services, plural, one {# service} other {# services}}",
+      "monthly": "About {amount} a month"
+    },
+    "savings": {
+      "title": "Your savings jars grew",
+      "shrank": "Your savings jars went down",
+      "body": "From {start} to {end}",
+      "deposited": "You put in {amount}",
+      "goals": "{count, plural, one {Goal reached} other {# goals reached}}",
+      "noJars": "Goals you reached"
+    },
+    "netWorth": {
+      "up": "Your net worth grew",
+      "down": "Your net worth went down",
+      "body": "From {start} on Jan 1 to {end}",
+      "bodyClosed": "From {start} on Jan 1 to {end} on Dec 31",
+      "pct": "{pct} over the year"
+    },
+    "summary": {
+      "title": "My {year} in Tulvo",
+      "spent": "Spent",
+      "kept": "Kept",
+      "rate": "Savings rate",
+      "topCategory": "Top category",
+      "favorite": "Usual spot",
+      "netWorth": "Net worth",
+      "busiestMonth": "Priciest month",
+      "goals": "Goals reached",
+      "shareOf": "{name}, {share}",
+      "visitsOf": "{name}, {visits}"
+    }
+  },
+  "share": {
+    "hide": "Hide amounts",
+    "hideHint": "The image shows percentages and ranks instead of R$ values",
+    "download": "Download image",
+    "busy": "Preparing image…",
+    "failed": "The image could not be created. Try again.",
+    "file": "tulvo-{year}"
+  },
+  "empty": {
+    "title": "{year} is still a short story",
+    "body": "Your recap needs at least {entries} expenses spread over {months} months. Keep recording entries and come back.",
+    "other": "Try another year",
+    "statement": "Add entries"
+  },
+  "banner": {
+    "title": "Your {year} in Tulvo is ready",
+    "body": "A quick look back at what you spent, kept and reached this year.",
+    "bodyPast": "A quick look back at what you spent, kept and reached last year.",
+    "play": "Play your {year}",
+    "dismiss": "Hide this"
+  },
+  "reports": {
+    "title": "Your year in Tulvo",
+    "body": "Your year as a short story: biggest months, favorite places, goals and how your net worth moved.",
+    "year": "Year",
+    "play": "Play {year}"
+  }
+}

@@ -13,6 +13,7 @@ import { OrcamentosCard } from "@/components/dashboard/OrcamentosCard";
 import { PatrimonioCard } from "@/components/dashboard/PatrimonioCard";
 import { MonthSummaryCard } from "@/components/dashboard/MonthSummaryCard";
 import { ResumoMesCard } from "@/components/dashboard/ResumoMesCard";
+import { RecapBanner } from "@/components/recap/RecapBanner";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import { loadPluggyReviewCenter } from "@/lib/actions/pluggy-review-center";
@@ -24,6 +25,8 @@ import { todayIso } from "@/lib/dates";
 import { getBudgetHighlights } from "@/lib/budgets";
 import { getDashboard } from "@/lib/dashboard";
 import { getPluggyStatus } from "@/lib/pluggy/status";
+import { hasRecap } from "@/lib/recap";
+import { recapBannerYear } from "@/lib/recap-math";
 import { requireUser } from "@/lib/session";
 import { btn } from "@/lib/ui";
 
@@ -43,13 +46,16 @@ export default async function DashboardPage() {
   const t = await getTranslations("dashboard.header");
   const bills = await getUpcomingBills(user.id);
   const summaryMonths = summaryMonthOptions(todayIso());
-  const [data, budgets, status, reviewText, ai, summary] = await Promise.all([
+  const now = new Date();
+  const recapYear = recapBannerYear(now);
+  const [data, budgets, status, reviewText, ai, summary, recapReady] = await Promise.all([
     getDashboard(user.id, locale),
     getBudgetHighlights(user.id),
     getPluggyStatus(user),
     getTranslations("pluggyReview"),
     getAiStatus(user),
     getMonthSummary(user.id, summaryMonths[0], locale),
+    recapYear != null ? hasRecap(user.id, recapYear) : false,
   ]);
   const review = status.enabled ? await loadPluggyReviewCenter().catch(() => null) : null;
 
@@ -67,6 +73,7 @@ export default async function DashboardPage() {
           {t("importStatement")}
         </Link>
       </Reveal>
+      {recapYear != null && recapReady && <RecapBanner year={recapYear} current={recapYear === now.getUTCFullYear()} />}
       {!!review?.total && (
         <div className="mb-4 flex flex-wrap gap-2 rounded-card border border-border bg-surface p-3">
           <Link className={btn} href="/open-finance/review">

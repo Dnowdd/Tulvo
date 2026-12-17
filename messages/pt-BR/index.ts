@@ -33,6 +33,7 @@ import calculators from "./calculators.json";
 import reports from "./reports.json";
 import tags from "./tags.json";
 import tax from "./tax.json";
+import recap from "./recap.json";
 
 const messages = {
   common,
@@ -70,6 +71,7 @@ const messages = {
   reports,
   tags,
   tax,
+  recap,
 };
 
 export default messages;

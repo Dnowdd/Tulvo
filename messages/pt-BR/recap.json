@@ -1,0 +1,115 @@
+{
+  "meta": {
+    "title": "Seu ano no Tulvo"
+  },
+  "story": {
+    "label": "Seu {year} no Tulvo",
+    "close": "Fechar",
+    "previous": "Card anterior",
+    "next": "Próximo card",
+    "pause": "Pausar",
+    "play": "Continuar",
+    "paused": "Pausado",
+    "progress": "Card {current} de {total}",
+    "inProgress": "Até agora neste ano"
+  },
+  "cards": {
+    "intro": {
+      "kicker": "Seu ano no Tulvo",
+      "title": "{year}, em números",
+      "body": "{count, plural, one {# lançamento} other {# lançamentos}} depois, veja como foi o ano."
+    },
+    "money": {
+      "spent": "Você gastou",
+      "kept": "e guardou",
+      "lost": "e gastou mais do que ganhou em",
+      "income": "De {amount} que entraram",
+      "rate": "{rate} do que entrou ficou com você",
+      "noIncome": "Nenhuma receita registrada neste ano",
+      "spentBar": "Gasto",
+      "keptBar": "Guardado"
+    },
+    "months": {
+      "title": "{month} foi o mês mais caro",
+      "most": "{amount} em {month}",
+      "least": "{month} foi o mais leve, com {amount}",
+      "chart": "Gastos por mês"
+    },
+    "categories": {
+      "title": "Para onde foi o dinheiro",
+      "uncategorized": "Sem categoria",
+      "share": "{share} dos gastos"
+    },
+    "merchants": {
+      "title": "Seu lugar de sempre",
+      "visits": "{count, plural, one {# visita} other {# visitas}}",
+      "favoriteBody": "{visits}, {amount} no total",
+      "topTitle": "Onde foi mais dinheiro",
+      "same": "Também foi onde você mais gastou: {amount}"
+    },
+    "purchase": {
+      "title": "Sua maior compra avulsa",
+      "on": "em {date}"
+    },
+    "subscriptions": {
+      "title": "As assinaturas levaram",
+      "body": "{charges, plural, one {# cobrança} other {# cobranças}} em {services, plural, one {# serviço} other {# serviços}}",
+      "monthly": "Cerca de {amount} por mês"
+    },
+    "savings": {
+      "title": "Seus cofrinhos cresceram",
+      "shrank": "Seus cofrinhos diminuíram",
+      "body": "De {start} para {end}",
+      "deposited": "Você guardou {amount}",
+      "goals": "{count, plural, one {Meta alcançada} other {# metas alcançadas}}",
+      "noJars": "Metas que você alcançou"
+    },
+    "netWorth": {
+      "up": "Seu patrimônio cresceu",
+      "down": "Seu patrimônio diminuiu",
+      "body": "De {start} em 1º de janeiro para {end}",
+      "bodyClosed": "De {start} em 1º de janeiro para {end} em 31 de dezembro",
+      "pct": "{pct} no ano"
+    },
+    "summary": {
+      "title": "Meu {year} no Tulvo",
+      "spent": "Gastei",
+      "kept": "Guardei",
+      "rate": "Taxa de poupança",
+      "topCategory": "Categoria campeã",
+      "favorite": "Lugar de sempre",
+      "netWorth": "Patrimônio",
+      "busiestMonth": "Mês mais caro",
+      "goals": "Metas alcançadas",
+      "shareOf": "{name}, {share}",
+      "visitsOf": "{name}, {visits}"
+    }
+  },
+  "share": {
+    "hide": "Ocultar valores",
+    "hideHint": "A imagem mostra porcentagens e posições em vez de valores em R$",
+    "download": "Baixar imagem",
+    "busy": "Preparando imagem…",
+    "failed": "Não foi possível criar a imagem. Tente de novo.",
+    "file": "tulvo-{year}"
+  },
+  "empty": {
+    "title": "{year} ainda é uma história curta",
+    "body": "A retrospectiva precisa de pelo menos {entries} gastos espalhados em {months} meses. Continue registrando e volte depois.",
+    "other": "Ver outro ano",
+    "statement": "Adicionar lançamentos"
+  },
+  "banner": {
+    "title": "Seu {year} no Tulvo está pronto",
+    "body": "Um resumo rápido do que você gastou, guardou e conquistou neste ano.",
+    "bodyPast": "Um resumo rápido do que você gastou, guardou e conquistou no ano passado.",
+    "play": "Ver seu {year}",
+    "dismiss": "Ocultar"
+  },
+  "reports": {
+    "title": "Seu ano no Tulvo",
+    "body": "Seu ano como uma história curta: meses mais caros, lugares favoritos, metas e como seu patrimônio mudou.",
+    "year": "Ano",
+    "play": "Ver {year}"
+  }
+}

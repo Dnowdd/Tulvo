@@ -351,6 +351,135 @@ async function main() {
     }
   }
 
+  const thisYear = today.getFullYear();
+  const recentStart = monthDay(-5, 1);
+  const filledMonths = recentStart.getUTCFullYear() === thisYear ? recentStart.getUTCMonth() : 0;
+  for (let month = 0; month < filledMonths; month++) {
+    const at = (day: number) => utc(thisYear, month, day);
+    draft.push({ accountId: itau.id, description: "Salário", amount: 7850, date: at(5), category: "Receita" });
+    draft.push({
+      accountId: itau.id,
+      description: "Transferência para Nubank",
+      amount: -5200,
+      date: at(5),
+      kind: "MOVIMENTACAO",
+    });
+    draft.push({
+      accountId: nubank.id,
+      description: "Transferência do Itaú",
+      amount: 5200,
+      date: at(5),
+      kind: "MOVIMENTACAO",
+    });
+    draft.push({
+      accountId: itau.id,
+      description: "Transferência para reserva",
+      amount: -800,
+      date: at(6),
+      kind: "MOVIMENTACAO",
+    });
+    draft.push({
+      accountId: inter.id,
+      description: "Transferência do Itaú",
+      amount: 800,
+      date: at(6),
+      kind: "MOVIMENTACAO",
+    });
+    draft.push({ accountId: nubank.id, description: "Aluguel", amount: -2100, date: at(8), category: "Moradia" });
+    draft.push({ accountId: nubank.id, description: "Condomínio", amount: -480, date: at(9), category: "Moradia" });
+    draft.push({
+      accountId: nubank.id,
+      description: "Conta de luz",
+      amount: -between(140, 260),
+      date: at(12),
+      category: "Moradia",
+    });
+    draft.push({
+      accountId: nubank.id,
+      description: "Internet fibra",
+      amount: -119.9,
+      date: at(12),
+      category: "Moradia",
+    });
+    for (const day of [3, 17]) {
+      draft.push({
+        accountId: nubank.id,
+        description: pick(["Pão de Açúcar", "Carrefour", "Feira", "Hortifruti"]),
+        amount: -between(140, 340),
+        date: at(day),
+        category: "Mercado",
+      });
+    }
+    for (const day of [4, 11, 18, 25]) {
+      draft.push({
+        accountId: nubank.id,
+        description: pick(["Uber", "99", "Metrô", "Posto Shell"]),
+        amount: -between(18, 140),
+        date: at(day),
+        category: "Transporte",
+      });
+    }
+    for (const day of [6, 13, 27]) {
+      draft.push({
+        accountId: nubank.id,
+        description: pick(["iFood", "Padaria", "Restaurante japonês", "Café"]),
+        amount: -between(25, 110),
+        date: at(day),
+        category: "Alimentação",
+      });
+    }
+    draft.push({
+      accountId: nubank.id,
+      description: pick(["Cinema", "Show", "Bar com amigos", "Ingresso teatro"]),
+      amount: -between(80, 260),
+      date: at(20),
+      category: "Lazer",
+    });
+    draft.push({
+      accountId: nubank.id,
+      description: "Farmácia",
+      amount: -between(40, 150),
+      date: at(16),
+      category: "Saúde",
+    });
+    draft.push({
+      accountId: nubank.id,
+      description: "Curso de inglês",
+      amount: -390,
+      date: at(15),
+      category: "Educação",
+    });
+    if (month % 2 === 1) {
+      draft.push({
+        accountId: nubank.id,
+        description: "Projeto freelance",
+        amount: between(1200, 2600),
+        date: at(18),
+        category: "Freelance",
+      });
+    }
+  }
+  if (filledMonths > 4) {
+    draft.push({
+      accountId: nubank.id,
+      description: "Passagens aéreas Lisboa",
+      amount: -3480,
+      date: utc(thisYear, 4, 14),
+      category: "Lazer",
+    });
+  }
+  for (let month = 0; month <= today.getMonth(); month++) {
+    const date = utc(thisYear, month, 10);
+    if (!notFuture(date)) continue;
+    draft.push({
+      accountId: nubank.id,
+      description: "Academia Smart Fit",
+      amount: -139.9,
+      date,
+      category: "Assinaturas",
+    });
+  }
+
   const tagged: [string, string, number, number, "trip" | "home"][] = [
     ["Jantar no centro histórico", "Alimentação", 212.4, 19, "trip"],
     ["Passeio de escuna em Paraty", "Lazer", 180, 18, "trip"],
@@ -533,6 +662,9 @@ async function main() {
     data: { userId, name: "Viagem para o Japão", target: 25000, current: 0, monthly: 1200 },
   });
   await prisma.goal.create({ data: { userId, name: "Trocar de notebook", target: 9000, current: 5400, monthly: 600 } });
+  await prisma.goal.create({
+    data: { userId, name: "Curso de fotografia", target: 2400, current: 2400, monthly: 400 },
+  });
   await prisma.cofrinho.create({
     data: {
       userId,
@@ -611,9 +743,44 @@ async function main() {
   ];
   for (const sub of subs) {
     const next = notFuture(monthDay(0, sub.billingDay)) ? monthDay(1, sub.billingDay) : monthDay(0, sub.billingDay);
-    await prisma.subscription.create({
+    const subscription = await prisma.subscription.create({
       data: { userId, categoryId: categories["Assinaturas"], nextChargeDate: next, ...sub },
     });
+    for (let month = 0; month <= today.getMonth(); month++) {
+      const dueDate = utc(thisYear, month, sub.billingDay);
+      if (!notFuture(dueDate)) continue;
+      if (sub.cardId) {
+        const paid = utc(thisYear, month + 1, 10);
+        const expense = await prisma.cardExpense.create({
+          data: {
+            userId,
+            cardId: sub.cardId,
+            categoryId: categories["Assinaturas"],
+            description: sub.name,
+            amount: sub.amount,
+            date: dueDate,
+            paidAt: notFuture(paid) ? paid : null,
+          },
+        });
+        await prisma.subscriptionCharge.create({
+          data: { userId, subscriptionId: subscription.id, dueDate, amount: sub.amount, cardExpenseId: expense.id },
+        });
+      } else {
+        const charge = await prisma.transaction.findFirst({
+          where: { userId, description: sub.name, date: utc(thisYear, month, 10) },
+          select: { id: true },
+        });
+        await prisma.subscriptionCharge.create({
+          data: {
+            userId,
+            subscriptionId: subscription.id,
+            dueDate,
+            amount: sub.amount,
+            transactionId: charge?.id ?? null,
+          },
+        });
+      }
+    }
   }
 
   const tomorrow = daysAgo(-1);

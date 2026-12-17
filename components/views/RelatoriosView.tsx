@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/config";
 import { CashflowBars } from "@/components/charts/CashflowBars";
+import { RecapReportsCard } from "@/components/recap/RecapReportsCard";
 import { Bar } from "@/components/ui/Bar";
 import { CardLabel } from "@/components/ui/CardLabel";
 import { Delta } from "@/components/ui/Delta";
@@ -22,6 +23,7 @@ import { btn, card, emptyIc, label, link, num, page, statGrid } from "@/lib/ui";
 interface RelatoriosViewProps {
   data: ReportData;
   period: ReportPeriodKey;
+  recap: { years: number[]; initial: number };
 }
 
 function exportCsv(data: ReportData, period: ReportPeriodKey, headers: string[]) {
@@ -36,7 +38,7 @@ function exportCsv(data: ReportData, period: ReportPeriodKey, headers: string[])
   URL.revokeObjectURL(url);
 }
 
-export function RelatoriosView({ data, period }: RelatoriosViewProps) {
+export function RelatoriosView({ data, period, recap }: RelatoriosViewProps) {
   const router = useRouter();
   const t = useTranslations("reports.view");
   const tPdf = useTranslations("reports.pdf");
@@ -208,6 +210,7 @@ export function RelatoriosView({ data, period }: RelatoriosViewProps) {
           </div>
         )}
       </section>
+      <RecapReportsCard years={recap.years} initial={recap.initial} />
     </div>
   );
 }

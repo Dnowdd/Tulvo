@@ -4,6 +4,8 @@ import type { Locale } from "@/i18n/config";
 import { RelatoriosView } from "@/components/views/RelatoriosView";
 import { getReport } from "@/lib/reports";
 import { parseReportPeriod } from "@/lib/report-types";
+import { getRecapYears } from "@/lib/recap";
+import { parseRecapYear } from "@/lib/recap-math";
 import { requireUser } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,6 +16,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RelatoriosPage({ searchParams }: { searchParams: Promise<{ periodo?: string }> }) {
   const user = await requireUser();
   const period = parseReportPeriod((await searchParams).periodo);
-  const data = await getReport(user.id, period, (await getLocale()) as Locale);
-  return <RelatoriosView data={data} period={period} />;
+  const [data, years] = await Promise.all([
+    getReport(user.id, period, (await getLocale()) as Locale),
+    getRecapYears(user.id),
+  ]);
+  return (
+    <RelatoriosView
+      data={data}
+      period={period}
+      recap={{ years, initial: parseRecapYear(undefined, years, new Date()) }}
+    />
+  );
 }
