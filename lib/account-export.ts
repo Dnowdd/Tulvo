@@ -23,6 +23,7 @@ export async function exportUserData(userId: string) {
     recurringEntries,
     recurringOccurrences,
     tags,
+    monthlySummaries,
   ] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
@@ -53,6 +54,7 @@ export async function exportUserData(userId: string) {
       orderBy: { name: "asc" },
       include: { transactions: { select: { id: true } }, cardExpenses: { select: { id: true } } },
     }),
+    prisma.monthlySummary.findMany({ ...owned, orderBy: { month: "asc" } }),
   ]);
 
   return {
@@ -81,5 +83,6 @@ export async function exportUserData(userId: string) {
       transactionIds: taggedTransactions.map((row) => row.id),
       cardExpenseIds: taggedCardExpenses.map((row) => row.id),
     })),
+    monthlySummaries,
   };
 }

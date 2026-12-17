@@ -45,6 +45,7 @@ model User {
   recurringEntries     RecurringEntry[]
   recurringOccurrences RecurringOccurrence[]
   tags                 Tag[]
+  monthlySummaries     MonthlySummary[]
 
   @@unique([email])
   @@map("user")
@@ -617,6 +618,23 @@ model AiSettings {
   updatedAt       DateTime @updatedAt
 
   @@map("ai_settings")
+}
+
+model MonthlySummary {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month       String
+  locale      String
+  model       String
+  facts       Json
+  narrative   Json
+  fingerprint String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, month])
+  @@map("monthly_summary")
 }
 
 model PluggySettings {

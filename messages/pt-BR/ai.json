@@ -86,6 +86,9 @@
     "receiptType": "Use uma foto JPEG, PNG, WebP ou um PDF.",
     "receiptUnreadable": "Não foi possível ler este comprovante. Tente uma foto mais nítida.",
     "notReceipt": "Isso não parece um cupom, nota fiscal, boleto ou comprovante Pix.",
-    "assistantTooManySteps": "A pergunta exigiu consultas demais. Tente perguntar algo mais específico."
+    "assistantTooManySteps": "A pergunta exigiu consultas demais. Tente perguntar algo mais específico.",
+    "summaryCooldown": "Este resumo acabou de ser gerado. Aguarde um minuto para gerar de novo.",
+    "summaryNoData": "Ainda não há lançamentos neste mês para resumir.",
+    "summaryEmpty": "A IA não conseguiu escrever o resumo. Tente de novo."
   }
 }

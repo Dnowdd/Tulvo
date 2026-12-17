@@ -11,11 +11,16 @@ import { MetasCard } from "@/components/dashboard/MetasCard";
 import { OnboardingCard } from "@/components/dashboard/OnboardingCard";
 import { OrcamentosCard } from "@/components/dashboard/OrcamentosCard";
 import { PatrimonioCard } from "@/components/dashboard/PatrimonioCard";
+import { MonthSummaryCard } from "@/components/dashboard/MonthSummaryCard";
 import { ResumoMesCard } from "@/components/dashboard/ResumoMesCard";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import { loadPluggyReviewCenter } from "@/lib/actions/pluggy-review-center";
+import { getAiStatus } from "@/lib/ai/client";
+import { getMonthSummary } from "@/lib/ai/month-summary";
+import { summaryMonthOptions } from "@/lib/ai/month-summary-math";
 import { getUpcomingBills } from "@/lib/bills";
+import { todayIso } from "@/lib/dates";
 import { getBudgetHighlights } from "@/lib/budgets";
 import { getDashboard } from "@/lib/dashboard";
 import { getPluggyStatus } from "@/lib/pluggy/status";
@@ -37,11 +42,14 @@ export default async function DashboardPage() {
   const locale = await getLocale();
   const t = await getTranslations("dashboard.header");
   const bills = await getUpcomingBills(user.id);
-  const [data, budgets, status, reviewText] = await Promise.all([
+  const summaryMonths = summaryMonthOptions(todayIso());
+  const [data, budgets, status, reviewText, ai, summary] = await Promise.all([
     getDashboard(user.id, locale),
     getBudgetHighlights(user.id),
     getPluggyStatus(user),
     getTranslations("pluggyReview"),
+    getAiStatus(user),
+    getMonthSummary(user.id, summaryMonths[0], locale),
   ]);
   const review = status.enabled ? await loadPluggyReviewCenter().catch(() => null) : null;
 
@@ -80,6 +88,13 @@ export default async function DashboardPage() {
         </StaggerItem>
         <StaggerItem className="col-span-12 md:col-span-6 lg:col-span-4">
           <ResumoMesCard month={data.month} />
+        </StaggerItem>
+        <StaggerItem className="col-span-12">
+          <MonthSummaryCard
+            months={summaryMonths}
+            initial={summary}
+            status={{ available: ai.available, canEdit: ai.canEdit }}
+          />
         </StaggerItem>
         <StaggerItem className="col-span-12 md:col-span-6 xl:col-span-4">
           <ContasCard accounts={data.accounts} />

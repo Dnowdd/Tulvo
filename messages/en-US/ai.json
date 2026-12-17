@@ -86,6 +86,9 @@
     "receiptType": "Use a JPEG, PNG, WebP photo or a PDF.",
     "receiptUnreadable": "Couldn't read this receipt. Try a sharper photo.",
     "notReceipt": "This doesn't look like a receipt, invoice, boleto or Pix voucher.",
-    "assistantTooManySteps": "The question needed too many lookups. Try asking something more specific."
+    "assistantTooManySteps": "The question needed too many lookups. Try asking something more specific.",
+    "summaryCooldown": "This summary was just generated. Wait a minute before generating it again.",
+    "summaryNoData": "There are no transactions in this month to summarize yet.",
+    "summaryEmpty": "The AI couldn't write the summary. Try again."
   }
 }
