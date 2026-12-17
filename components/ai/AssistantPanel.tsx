@@ -2,14 +2,15 @@
 
 import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 import { AI_MODELS, type AiStatus } from "@/lib/ai/models";
+import type { DataSource } from "@/lib/ai/sources";
 import { iconBtn } from "@/lib/ui";
 
-type Turn = { role: "user" | "assistant"; content: string };
+type Turn = { role: "user" | "assistant"; content: string; sources?: DataSource[] };
 
-const SUGGESTION_KEYS = ["spent", "save", "compare", "goals"] as const;
+const SUGGESTION_KEYS = ["spent", "compare", "subscriptions", "afford"] as const;
 
 function inline(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
@@ -48,6 +49,48 @@ function RichText({ text }: { text: string }) {
   );
 }
 
+function period(from: string | undefined, to: string | undefined, locale: string) {
+  if (!from || !to) return null;
+  const format = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return format.formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
+}
+
+function SourcesNote({ sources, onNavigate }: { sources: DataSource[]; onNavigate: () => void }) {
+  const t = useTranslations("ai.assistant.sources");
+  const locale = useLocale();
+  if (sources.length === 0) return null;
+  return (
+    <ul className="mt-2.5 flex flex-col gap-1 border-t border-border pt-2 text-[12px] leading-snug text-faint">
+      {sources.map((source, i) => {
+        const range = period(source.from, source.to, locale);
+        return (
+          <li key={i} className="flex items-start gap-1.5">
+            <span className="mt-px flex-none">
+              <Icon name="list" size={12} />
+            </span>
+            <span className="min-w-0">
+              {t("basedOn", { what: t(`kinds.${source.kind}`, { count: source.count }) })}
+              {range && ` · ${range}`}
+              {source.href && (
+                <>
+                  {" · "}
+                  <Link
+                    href={source.href}
+                    onClick={onNavigate}
+                    className="font-semibold text-accent-soft-text hover:underline"
+                  >
+                    {t("open")}
+                  </Link>
+                </>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function AssistantPanel({ status, onClose }: { status: AiStatus; onClose: () => void }) {
   const t = useTranslations("ai.assistant");
   const tCommon = useTranslations("common");
@@ -83,11 +126,15 @@ export function AssistantPanel({ status, onClose }: { status: AiStatus; onClose:
       const response = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: next.slice(-20) }),
+        body: JSON.stringify({ messages: next.slice(-20).map(({ role, content }) => ({ role, content })) }),
       });
-      const data = (await response.json().catch(() => ({}))) as { reply?: string; error?: string };
+      const data = (await response.json().catch(() => ({}))) as {
+        reply?: string;
+        sources?: DataSource[];
+        error?: string;
+      };
       if (!response.ok || !data.reply) throw new Error(data.error ?? t("noReply"));
-      setTurns([...next, { role: "assistant", content: data.reply }]);
+      setTurns([...next, { role: "assistant", content: data.reply, sources: data.sources ?? [] }]);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("noReply"));
       setTurns(turns);
@@ -196,6 +243,7 @@ export function AssistantPanel({ status, onClose }: { status: AiStatus; onClose:
                 ) : (
                   <div key={i} className="max-w-[95%] text-[14px] leading-relaxed text-muted">
                     <RichText text={turn.content} />
+                    {turn.sources && <SourcesNote sources={turn.sources} onNavigate={() => dialog.current?.close()} />}
                   </div>
                 ),
               )}

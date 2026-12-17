@@ -1,8 +1,9 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import * as z from "zod/v4";
 import { runAssistant } from "@/lib/ai/assistant";
 import { describeAiError, getAiClient } from "@/lib/ai/client";
 import { auth } from "@/lib/auth";
+import { isLocale } from "@/i18n/config";
 
 export const maxDuration = 120;
 
@@ -26,9 +27,16 @@ export async function POST(request: Request) {
   if (!ai) return Response.json({ error: t("configureAssistant") }, { status: 409 });
 
   try {
-    const result = await runAssistant(ai.client, ai.model, session.user, parsed.data.messages);
+    const locale = await getLocale();
+    const result = await runAssistant(
+      ai.client,
+      ai.model,
+      session.user,
+      parsed.data.messages,
+      isLocale(locale) ? locale : "pt-BR",
+    );
     if (!result.ok) return Response.json({ error: result.error }, { status: 422 });
-    return Response.json({ reply: result.text });
+    return Response.json({ reply: result.text, sources: result.sources });
   } catch (error) {
     console.error("assistant failed", error);
     return Response.json({ error: await describeAiError(error) }, { status: 502 });

@@ -28,18 +28,33 @@
     "offBody": "Para ligar o assistente, cole uma chave da API da Anthropic e escolha o modelo. O uso é cobrado na sua conta da Anthropic, e o Claude Haiku custa centavos por mês.",
     "configure": "Configurar a IA",
     "demoUnavailable": "A IA não está disponível na conta de demonstração.",
-    "intro": "Eu consulto suas contas, cartões, metas e lançamentos para responder. Não altero nada.",
+    "intro": "Eu consulto suas contas, cartões, orçamentos, contas a pagar, assinaturas e lançamentos para responder. Não altero nada.",
     "suggestions": {
       "spent": "Quanto gastei este mês?",
-      "save": "Onde eu poderia economizar?",
       "compare": "Compare meus gastos com o mês passado",
-      "goals": "Como estão minhas metas?"
+      "subscriptions": "Quais assinaturas ficaram mais caras este ano?",
+      "afford": "Consigo fazer uma compra de R$ 3.000 no mês que vem?"
     },
     "thinking": "Consultando seus dados…",
     "inputLabel": "Sua pergunta",
     "placeholder": "Pergunte sobre suas finanças…",
     "send": "Enviar",
-    "noReply": "O assistente não respondeu. Tente de novo."
+    "noReply": "O assistente não respondeu. Tente de novo.",
+    "sources": {
+      "basedOn": "Com base em {what}",
+      "open": "Ver no extrato",
+      "kinds": {
+        "transactions": "{count, plural, =0 {nenhum lançamento} one {# lançamento} other {# lançamentos}}",
+        "cardExpenses": "{count, plural, =0 {nenhuma compra no cartão} one {# compra no cartão} other {# compras no cartão}}",
+        "spending": "{count, plural, =0 {nenhum gasto} one {# gasto} other {# gastos}}",
+        "budgets": "{count, plural, =0 {nenhum orçamento} one {# orçamento} other {# orçamentos}}",
+        "bills": "{count, plural, =0 {nenhuma conta a pagar} one {# conta a pagar} other {# contas a pagar}}",
+        "subscriptions": "{count, plural, =0 {nenhuma assinatura} one {# assinatura} other {# assinaturas}}",
+        "overview": "seus saldos atuais",
+        "cashflow": "{count, plural, =0 {nenhum lançamento} one {# lançamento} other {# lançamentos}}",
+        "projection": "sua projeção de caixa"
+      }
+    }
   },
   "errors": {
     "demoKeys": "A conta de demonstração não pode guardar chaves.",
@@ -70,6 +85,7 @@
     "receiptTooLarge": "O arquivo é grande demais. Use um arquivo de até 4 MB.",
     "receiptType": "Use uma foto JPEG, PNG, WebP ou um PDF.",
     "receiptUnreadable": "Não foi possível ler este comprovante. Tente uma foto mais nítida.",
-    "notReceipt": "Isso não parece um cupom, nota fiscal, boleto ou comprovante Pix."
+    "notReceipt": "Isso não parece um cupom, nota fiscal, boleto ou comprovante Pix.",
+    "assistantTooManySteps": "A pergunta exigiu consultas demais. Tente perguntar algo mais específico."
   }
 }

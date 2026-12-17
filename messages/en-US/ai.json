@@ -28,18 +28,33 @@
     "offBody": "To turn on the assistant, paste an Anthropic API key and choose a model. Usage is billed to your Anthropic account, and Claude Haiku costs cents per month.",
     "configure": "Set up AI",
     "demoUnavailable": "AI isn't available on the demo account.",
-    "intro": "I look at your accounts, cards, goals and transactions to answer. I don't change anything.",
+    "intro": "I look at your accounts, cards, budgets, bills, subscriptions and transactions to answer. I don't change anything.",
     "suggestions": {
       "spent": "How much did I spend this month?",
-      "save": "Where could I save money?",
       "compare": "Compare my spending with last month",
-      "goals": "How are my goals doing?"
+      "subscriptions": "Which subscriptions went up this year?",
+      "afford": "Can I afford a R$ 3,000 purchase next month?"
     },
     "thinking": "Looking at your data…",
     "inputLabel": "Your question",
     "placeholder": "Ask about your finances…",
     "send": "Send",
-    "noReply": "The assistant didn't respond. Try again."
+    "noReply": "The assistant didn't respond. Try again.",
+    "sources": {
+      "basedOn": "Based on {what}",
+      "open": "View in statement",
+      "kinds": {
+        "transactions": "{count, plural, =0 {no transactions} one {# transaction} other {# transactions}}",
+        "cardExpenses": "{count, plural, =0 {no card purchases} one {# card purchase} other {# card purchases}}",
+        "spending": "{count, plural, =0 {no expenses} one {# expense} other {# expenses}}",
+        "budgets": "{count, plural, =0 {no budgets} one {# budget} other {# budgets}}",
+        "bills": "{count, plural, =0 {no upcoming bills} one {# upcoming bill} other {# upcoming bills}}",
+        "subscriptions": "{count, plural, =0 {no subscriptions} one {# subscription} other {# subscriptions}}",
+        "overview": "your current balances",
+        "cashflow": "{count, plural, =0 {no account entries} one {# account entry} other {# account entries}}",
+        "projection": "your cash projection"
+      }
+    }
   },
   "errors": {
     "demoKeys": "The demo account can't store keys.",
@@ -70,6 +85,7 @@
     "receiptTooLarge": "The file is too large. Use a file under 4 MB.",
     "receiptType": "Use a JPEG, PNG, WebP photo or a PDF.",
     "receiptUnreadable": "Couldn't read this receipt. Try a sharper photo.",
-    "notReceipt": "This doesn't look like a receipt, invoice, boleto or Pix voucher."
+    "notReceipt": "This doesn't look like a receipt, invoice, boleto or Pix voucher.",
+    "assistantTooManySteps": "The question needed too many lookups. Try asking something more specific."
   }
 }
