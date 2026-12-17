@@ -138,6 +138,23 @@ function automaticCandidate(row: CardReviewRow, candidates: CardCandidate[]) {
   return null;
 }
 
+export function unmatchedCardReviewIds(rows: CardReviewRow[], candidates: CardCandidate[], selected = rows) {
+  return new Set(
+    selected
+      .filter((row) => {
+        if (row.issue || row.amountCents <= 0 || automaticCandidate(row, candidates)?.expenseId !== null) return false;
+        return !rows.some(
+          (other) =>
+            other !== row &&
+            (other.externalId === row.externalId ||
+              (row.sourcePluggyId && other.sourcePluggyId === row.sourcePluggyId) ||
+              (row.amountCents === other.amountCents && sharesPurchase(row, other))),
+        );
+      })
+      .map(({ externalId }) => externalId),
+  );
+}
+
 function reportedPurchases(current: FetchedCardRow[], identitiesFor: (row: FetchedCardRow) => CardIdentity[]) {
   const seen = new Set<FetchedCardRow>();
   const visitedAliases = new Set<string>();

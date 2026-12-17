@@ -27,6 +27,7 @@ import {
   isCardNoticeVersion,
   isCardReviewMatch,
   planCardSync,
+  unmatchedCardReviewIds,
 } from "@/lib/pluggy/sync-card";
 import {
   historySourceName,
@@ -68,6 +69,7 @@ type SyncUser = NonNullable<Awaited<ReturnType<typeof pluggyAllowedUser>>>;
 type SyncLink = Prisma.PluggyLinkGetPayload<Record<string, never>>;
 type Connection = Awaited<ReturnType<typeof getPluggyConnection>>;
 type CardReviewWithRules = PluggyCardReviewEntry & {
+  canImportInBatch: boolean;
   importDefaults?: { description?: string; merchant?: string; category?: string };
 };
 export type PluggyBatchLinkResult =
@@ -879,11 +881,12 @@ export async function loadPluggyCardReview(id: string): Promise<Result<{ rows: C
     ]);
     const merchantNames = new Map(rules.map(({ merchantId, merchantName }) => [merchantId, merchantName]));
     const categoryNames = new Map(rules.map(({ categoryId, categoryName }) => [categoryId, categoryName]));
+    const batch = unmatchedCardReviewIds(rows, candidates);
     return {
       ok: true,
       data: {
         rows: rows.map((row) => {
-          const entry = cardReviewEntry(row, candidates);
+          const entry = { ...cardReviewEntry(row, candidates), canImportInBatch: batch.has(row.externalId) };
           if (row.issue) return entry;
           const defaults = cardRuleDefaults(row, rules);
           return {
@@ -921,7 +924,10 @@ export async function savePluggyCardReview(
         typeof decision.version !== "string" ||
         decision.version.length !== 43 ||
         allIds.has(decision.externalId) ||
-        (decision.action !== "import" && decision.action !== "match" && decision.action !== "skip") ||
+        (decision.action !== "import" &&
+          decision.action !== "importUnmatched" &&
+          decision.action !== "match" &&
+          decision.action !== "skip") ||
         (decision.action === "match" && (!validId(decision.expenseId) || expenseIds.has(decision.expenseId)))
       ) {
         throw new SyncError("invalidDecision");
@@ -930,7 +936,11 @@ export async function savePluggyCardReview(
       if (decision.action === "match" && decision.expenseId) expenseIds.add(decision.expenseId);
     }
 
-    const merchants = decisions.some(({ action }) => action === "import") ? await loadMerchantCandidates(user.id) : [];
+    const imports = decisions.some(({ action }) => action === "import" || action === "importUnmatched");
+    const batchIds = new Set(
+      decisions.filter(({ action }) => action === "importUnmatched").map(({ externalId }) => externalId),
+    );
+    const merchants = imports ? await loadMerchantCandidates(user.id) : [];
     const summary = await serializable(async (tx) => {
       const link = await tx.pluggyLink.findFirst({ where: linkFilter(user.id, id) });
       const cardId = link?.creditCardId;
@@ -939,6 +949,12 @@ export async function savePluggyCardReview(
       const rows = readReview(link.pendingReview, "card");
       const byId = new Map(rows.map((row) => [row.externalId, row]));
       const selectedRows = rows.filter(({ externalId }) => allIds.has(externalId));
+      if (batchIds.size) {
+        const batchRows = selectedRows.filter(({ externalId }) => batchIds.has(externalId));
+        const candidates = await getCardReviewCandidates(tx, user.id, cardId, batchRows);
+        if (unmatchedCardReviewIds(rows, candidates, batchRows).size !== batchIds.size)
+          throw new SyncError("reviewChanged");
+      }
       const known = await tx.pluggyCardTransaction.findMany({
         where: { creditCardId: cardId, ...cardIdentityFilter(selectedRows) },
         select: { externalId: true, sourcePluggyId: true, sourceVersion: true, cardExpenseId: true },
@@ -954,7 +970,7 @@ export async function savePluggyCardReview(
         },
       });
       const expenses = new Map(existing.map((entry) => [entry.id, entry]));
-      const rules = decisions.some(({ action }) => action === "import") ? await loadImportRules(user.id, tx) : [];
+      const rules = imports ? await loadImportRules(user.id, tx) : [];
       let added = 0;
       let alreadyPresent = 0;
       for (const decision of decisions) {
@@ -989,7 +1005,7 @@ export async function savePluggyCardReview(
           cardExpenseId = expense.id;
           matchReason = "manual";
           alreadyPresent++;
-        } else if (decision.action === "import") {
+        } else if (decision.action === "import" || decision.action === "importUnmatched") {
           cardExpenseId = await importCardPurchase(tx, user.id, cardId, row, merchants, rules);
           matchReason = "created";
           added++;

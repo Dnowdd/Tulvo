@@ -47,7 +47,8 @@ export function PluggyCardReview({ id, onClose }: { id: string; onClose: () => v
     const decisions = rows.flatMap<PluggyCardDecision>(({ externalId, version }) => {
       const choice = choices[externalId];
       if (!choice) return [];
-      if (choice === "import" || choice === "skip") return [{ externalId, version, action: choice }];
+      if (choice === "import" || choice === "importUnmatched" || choice === "skip")
+        return [{ externalId, version, action: choice }];
       return [{ externalId, version, action: "match", expenseId: choice }];
     });
     if (!decisions.length) return;
@@ -72,6 +73,17 @@ export function PluggyCardReview({ id, onClose }: { id: string; onClose: () => v
 
   const dateLabel = (date: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(date));
+  const ready = rows?.filter(({ externalId, canImportInBatch }) => canImportInBatch && !choices[externalId]) ?? [];
+  const inBatch = rows?.filter(({ externalId }) => choices[externalId] === "importUnmatched") ?? [];
+
+  function selectUnmatched() {
+    setChoices((current) => ({
+      ...current,
+      ...Object.fromEntries(
+        ready.filter(({ externalId }) => !current[externalId]).map(({ externalId }) => [externalId, "importUnmatched"]),
+      ),
+    }));
+  }
 
   return (
     <Modal title={t("reviewCard")} description={t("reviewCardHelp")} onClose={onClose} busy={busy} wide>
@@ -99,8 +111,27 @@ export function PluggyCardReview({ id, onClose }: { id: string; onClose: () => v
           </button>
         )}
         {rows?.length === 0 && <p className="text-sm text-muted">{t("nothingToReview")}</p>}
+        {(ready.length > 0 || inBatch.length > 0) && (
+          <div className="grid min-w-0 justify-items-start gap-2 rounded-field bg-surface-2 p-3">
+            <p className="text-sm text-muted">{t("cardBatchHelp")}</p>
+            {ready.length > 0 && (
+              <button type="button" className={btn} onClick={selectUnmatched} disabled={busy}>
+                {t("selectCardBatch", { count: ready.length })}
+              </button>
+            )}
+            {inBatch.length > 0 && (
+              <p role="status" className="text-sm text-muted">
+                {t("cardBatchSelection", {
+                  count: inBatch.length,
+                  amount: fmt(inBatch.reduce((sum, row) => sum + row.amount, 0)),
+                })}
+              </p>
+            )}
+          </div>
+        )}
         {rows?.map((row) => {
-          const choice = choices[row.externalId] ?? "";
+          const savedChoice = choices[row.externalId];
+          const choice = savedChoice === "importUnmatched" ? "import" : (savedChoice ?? "");
           const candidate = row.issue
             ? undefined
             : (row.candidates.find(({ id }) => id === choice) ?? row.candidates[0]);

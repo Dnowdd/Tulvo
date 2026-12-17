@@ -29,7 +29,7 @@ const {
 const { signPluggyStatement, verifyPluggyStatement } = await import(
   moduleUrl("../lib/pluggy/source-proof.ts", (code) => code.replace('import "server-only";', ""))
 );
-const { cardNoticeVersion, cardReviewVersion, planCardSync } = await import(
+const { cardNoticeVersion, cardReviewVersion, planCardSync, unmatchedCardReviewIds } = await import(
   moduleUrl("../lib/pluggy/sync-card.ts", (code) =>
     code
       .replace('import "server-only";', "")
@@ -151,6 +151,24 @@ const cardPurchase = {
   creditCardMetadata: { paymentType: "SINGLE" },
 };
 const cardWindow = { firstDay: "2026-11-01", lastDay: "2026-11-30" };
+
+test("card review bulk selection excludes provider notices, possible duplicates and already recorded purchases", () => {
+  const clear = { externalId: "clear", date: "2026-11-14", description: "Corner shop", amountCents: 900 };
+  const refund = { ...clear, externalId: "refund", amountCents: 800, issue: "refund" };
+  const paired = { ...clear, externalId: "paired", description: "Book store", amountCents: 2500 };
+  const duplicate = { ...paired, externalId: "duplicate" };
+  const recorded = { ...clear, externalId: "recorded", description: "Cinema", amountCents: 3500 };
+  const candidates = [
+    {
+      id: "saved",
+      date: new Date("2026-11-15"),
+      description: "Cinema",
+      amount: { toNumber: () => 35 },
+      pluggyTransaction: { externalId: "old" },
+    },
+  ];
+  assert.deepEqual([...unmatchedCardReviewIds([clear, refund, paired, duplicate, recorded], candidates)], ["clear"]);
+});
 
 function cardPlan(transactions, options = {}) {
   return planCardSync({

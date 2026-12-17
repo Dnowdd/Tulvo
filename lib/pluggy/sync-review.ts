@@ -35,7 +35,7 @@ export type PluggySyncSummary = {
 export type PluggyCardDecision = {
   externalId: string;
   version: string;
-  action: "import" | "match" | "skip";
+  action: "import" | "importUnmatched" | "match" | "skip";
   expenseId?: string;
 };
 
