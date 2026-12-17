@@ -27,6 +27,7 @@ import subscriptions from "./subscriptions.json";
 import investments from "./investments.json";
 import goals from "./goals.json";
 import budgets from "./budgets.json";
+import bills from "./bills.json";
 import cofrinhos from "./cofrinhos.json";
 import debts from "./debts.json";
 import calculators from "./calculators.json";
@@ -61,6 +62,7 @@ const messages: typeof ptBR = {
   investments,
   goals,
   budgets,
+  bills,
   cofrinhos,
   debts,
   calculators,

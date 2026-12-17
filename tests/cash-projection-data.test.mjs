@@ -65,7 +65,15 @@ function subscription(id, overrides = {}) {
   };
 }
 
-function fixture({ salaries = [], bank = [], subscriptions = [], cards = [], cardExpenses = [], cardProjection } = {}) {
+function fixture({
+  salaries = [],
+  bank = [],
+  subscriptions = [],
+  cards = [],
+  cardExpenses = [],
+  bills = [],
+  cardProjection,
+} = {}) {
   globalThis.cashProjectionFixture = {
     bankAccount: {
       findMany: ({ where }) => {
@@ -106,6 +114,15 @@ function fixture({ salaries = [], bank = [], subscriptions = [], cards = [], car
         assert.equal(where.userId, userId);
         assert.deepEqual(where.card, { userId, archivedAt: null });
         return cardExpenses;
+      },
+    },
+    recurringEntry: {
+      findMany: ({ where }) => {
+        assert.equal(where.userId, userId);
+        assert.equal(where.kind, "SAIDA");
+        assert.equal(where.endedAt, null);
+        assert.deepEqual(where.account, { userId, archivedAt: null });
+        return bills;
       },
     },
     cardProjection: cardProjection ?? (() => ({ commitments: [], representedInvoices: new Map() })),
@@ -203,4 +220,45 @@ test("a future manual card expense does not consume a projected subscription bef
   });
   const data = await getCashProjection(userId, "2027-01-10");
   assert.equal(data.commitments[0].kind, "subscription");
+});
+
+test("includes pending recurring bills up to the horizon and leaves resolved dates out", async () => {
+  fixture({
+    bills: [
+      {
+        id: "rent",
+        description: "Rent",
+        amount: amount(1500),
+        frequency: "MONTH",
+        anchorDay: 31,
+        startDate: new Date("2026-11-01"),
+        endDate: null,
+        maxOccurrences: null,
+        resumeOn: null,
+        occurrences: [{ dueDate: new Date("2026-11-30") }],
+      },
+      {
+        id: "power",
+        description: "Power",
+        amount: amount(180.5),
+        frequency: "MONTH",
+        anchorDay: 10,
+        startDate: new Date("2026-11-01"),
+        endDate: null,
+        maxOccurrences: null,
+        resumeOn: null,
+        occurrences: [],
+      },
+    ],
+  });
+  const { commitments } = await getCashProjection(userId, "2027-01-31");
+  assert.deepEqual(
+    commitments.map(({ id, day, amountCents, kind }) => [id, day, amountCents, kind]),
+    [
+      ["bill:power:2026-12-10", "2026-12-10", 18_050, "bill"],
+      ["bill:rent:2026-12-31", "2026-12-31", 150_000, "bill"],
+      ["bill:power:2027-01-10", "2027-01-10", 18_050, "bill"],
+      ["bill:rent:2027-01-31", "2027-01-31", 150_000, "bill"],
+    ],
+  );
 });

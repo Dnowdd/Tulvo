@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CartoesCard } from "@/components/dashboard/CartoesCard";
+import { ContasAPagarCard } from "@/components/dashboard/ContasAPagarCard";
 import { ContasCard } from "@/components/dashboard/ContasCard";
 import { DistribuicaoCard } from "@/components/dashboard/DistribuicaoCard";
 import { DividasCard } from "@/components/dashboard/DividasCard";
@@ -14,6 +15,7 @@ import { ResumoMesCard } from "@/components/dashboard/ResumoMesCard";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import { loadPluggyReviewCenter } from "@/lib/actions/pluggy-review-center";
+import { getUpcomingBills } from "@/lib/bills";
 import { getBudgetHighlights } from "@/lib/budgets";
 import { getDashboard } from "@/lib/dashboard";
 import { getPluggyStatus } from "@/lib/pluggy/status";
@@ -34,6 +36,7 @@ export default async function DashboardPage() {
   const user = await requireUser();
   const locale = await getLocale();
   const t = await getTranslations("dashboard.header");
+  const bills = await getUpcomingBills(user.id);
   const [data, budgets, status, reviewText] = await Promise.all([
     getDashboard(user.id, locale),
     getBudgetHighlights(user.id),
@@ -87,7 +90,10 @@ export default async function DashboardPage() {
         <StaggerItem className="col-span-12 md:col-span-6 xl:col-span-4">
           <DistribuicaoCard categories={data.categories} />
         </StaggerItem>
-        <StaggerItem className="col-span-12 lg:col-span-6 xl:col-span-12">
+        <StaggerItem className="col-span-12 lg:col-span-6 xl:col-span-4">
+          <ContasAPagarCard {...bills} />
+        </StaggerItem>
+        <StaggerItem className="col-span-12 xl:col-span-8">
           <OrcamentosCard budgets={budgets.budgets} total={budgets.total} />
         </StaggerItem>
         <StaggerItem className="col-span-12 lg:col-span-7">

@@ -6,6 +6,7 @@ export type NavItemKey =
   | "accounts"
   | "cards"
   | "subscriptions"
+  | "bills"
   | "budgets"
   | "investments"
   | "goals"
@@ -36,6 +37,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/contas", icon: "wallet", key: "accounts" },
       { href: "/cartoes", icon: "card", key: "cards" },
       { href: "/assinaturas", icon: "repeat", key: "subscriptions" },
+      { href: "/contas-a-pagar", icon: "calendar", key: "bills" },
       { href: "/orcamentos", icon: "gauge", key: "budgets" },
     ],
   },

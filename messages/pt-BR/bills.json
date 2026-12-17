@@ -1,0 +1,146 @@
+{
+  "meta": {
+    "title": "Contas a pagar"
+  },
+  "errors": {
+    "descriptionLength": "Informe uma descrição de até 80 caracteres.",
+    "invalidKind": "Escolha receita ou despesa.",
+    "invalidFrequency": "Escolha com que frequência se repete.",
+    "invalidMode": "Escolha o que acontece no vencimento.",
+    "invalidAmount": "Informe um valor maior que zero.",
+    "invalidDate": "Data inválida.",
+    "invalidDay": "Escolha um dia válido.",
+    "endBeforeStart": "A data final precisa ser igual ou posterior ao início.",
+    "invalidCount": "Informe entre 1 e 600 ocorrências.",
+    "accountNotFound": "Escolha uma conta ativa.",
+    "categoryNotFound": "Escolha uma categoria compatível com o tipo.",
+    "notFound": "Lançamento recorrente não encontrado.",
+    "ended": "Esta série foi encerrada.",
+    "notScheduled": "Esta data não faz parte da série.",
+    "alreadyResolved": "Esta data já foi confirmada ou pulada."
+  },
+  "view": {
+    "title": "Contas a pagar",
+    "subtitle": "Receitas e despesas recorrentes e o que vence em seguida",
+    "newEntry": "Novo recorrente",
+    "empty": {
+      "title": "Nenhum lançamento recorrente ainda",
+      "description": "Cadastre salário, aluguel, condomínio ou contas de consumo uma vez. O Tulvo lista cada vencimento e pode lançar por você.",
+      "action": "Adicionar recorrente"
+    },
+    "stats": {
+      "overdue": "Em atraso",
+      "overdueFoot": "{count, plural, =0 {Nada em atraso} =1 {# conta para acertar} other {# contas para acertar}}",
+      "week": "Vence nos próximos 7 dias",
+      "weekFoot": "{amount} a receber",
+      "horizon": "Saldo dos próximos {days} dias",
+      "horizonFoot": "{pay} saindo · {receive} entrando"
+    },
+    "sections": {
+      "overdue": "Em atraso",
+      "today": "Hoje",
+      "week": "Próximos 7 dias",
+      "later": "Depois"
+    },
+    "totalPay": "{amount} a pagar",
+    "totalReceive": "{amount} a receber",
+    "nothingDue": "Nada vence nos próximos {days} dias.",
+    "row": {
+      "confirm": "Confirmar",
+      "skip": "Pular",
+      "skipNamed": "Pular {name} em {date}",
+      "skipped": "Pulada",
+      "editSeries": "Editar série",
+      "auto": "Automático",
+      "autoHint": "Lançado automaticamente no vencimento",
+      "income": "Receita",
+      "daysOverdue": "{days, plural, =1 {# dia de atraso} other {# dias de atraso}}"
+    },
+    "series": {
+      "title": "Lançamentos recorrentes",
+      "next": "Próximo: {date}",
+      "none": "Sem próximas datas",
+      "ended": "Encerrada",
+      "posted": "{count, plural, =0 {Nada lançado ainda} =1 {# lançado} other {# lançados}}",
+      "edit": "Editar {name}"
+    },
+    "rule": {
+      "MONTH": "Todo mês no dia {day}",
+      "WEEK": "Toda semana, {weekday}",
+      "YEAR": "Todo ano em {date}",
+      "until": "até {date}",
+      "times": "{count, plural, =1 {# vez} other {# vezes}}"
+    }
+  },
+  "form": {
+    "titleNew": "Novo lançamento recorrente",
+    "titleEdit": "Editar lançamento recorrente",
+    "description": "Salário, aluguel, contas de consumo, transferências para a poupança… tudo que se repete.",
+    "kinds": {
+      "SAIDA": "Despesa",
+      "ENTRADA": "Receita"
+    },
+    "name": "Descrição",
+    "namePlaceholder": "Ex.: Aluguel",
+    "amount": "Valor",
+    "account": "Conta",
+    "category": "Categoria",
+    "uncategorized": "Sem categoria",
+    "frequency": "Repete",
+    "frequencies": {
+      "MONTH": "Mensal",
+      "WEEK": "Semanal",
+      "YEAR": "Anual"
+    },
+    "dayOfMonth": "Dia do mês",
+    "dayHint": "Dias 29 a 31 caem no último dia dos meses mais curtos.",
+    "weekday": "Dia da semana",
+    "startDate": "Começa em",
+    "yearDate": "Data",
+    "yearHint": "Repete todo ano nesta data. 29/02 cai em 28/02 nos outros anos.",
+    "ends": "Termina",
+    "endOptions": {
+      "never": "Nunca",
+      "date": "Em uma data",
+      "count": "Após"
+    },
+    "endDate": "Data final",
+    "count": "Quantidade de vezes",
+    "mode": "No vencimento",
+    "modes": {
+      "CONFIRM": "Me lembrar",
+      "AUTO": "Lançar automaticamente"
+    },
+    "modeHints": {
+      "CONFIRM": "Fica em Contas a pagar até você confirmar ou pular.",
+      "AUTO": "O Tulvo lança a transação na conta no dia do vencimento."
+    },
+    "noAccounts": "Cadastre uma conta bancária primeiro. Os recorrentes são lançados em uma conta.",
+    "goToAccounts": "Ir para contas",
+    "submitNew": "Adicionar",
+    "added": "Lançamento recorrente adicionado",
+    "updated": "Lançamento recorrente atualizado",
+    "end": "Encerrar série",
+    "endTitle": "Encerrar esta série?",
+    "endDescription": "{name} deixa de se repetir. Datas ainda não confirmadas somem; transações já lançadas continuam.",
+    "endConfirm": "Encerrar série",
+    "endedToast": "Série encerrada",
+    "resume": "Retomar",
+    "resumed": "Série retomada",
+    "deleteTitle": "Excluir esta série?",
+    "deleteDescription": "{name} e seu histórico serão excluídos. Transações já lançadas continuam no extrato.",
+    "deleted": "Série excluída",
+    "saveFailed": "Não foi possível salvar. Tente de novo."
+  },
+  "confirm": {
+    "title": "Confirmar {name}",
+    "description": "Vence em {date}. Isso cria uma transação em {account}.",
+    "amount": "Valor",
+    "paidOn": "Pago em",
+    "receivedOn": "Recebido em",
+    "submit": "Confirmar e lançar",
+    "skip": "Pular esta",
+    "confirmed": "Lançado em {account}",
+    "skipped": "Pulada"
+  }
+}

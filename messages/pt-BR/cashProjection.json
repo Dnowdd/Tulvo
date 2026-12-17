@@ -29,7 +29,8 @@
   "kinds": {
     "invoice": "Fatura do cartão",
     "installment": "Parcela do cartão",
-    "subscription": "Cobrança recorrente"
+    "subscription": "Cobrança recorrente",
+    "bill": "Conta recorrente"
   },
   "evidence": {
     "confirmed": "Confirmado",

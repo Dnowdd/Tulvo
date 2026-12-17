@@ -8,9 +8,11 @@ import { AppShell } from "@/components/layout/AppShell";
 import { getBankAccounts } from "@/lib/bank-accounts";
 import { getCategories } from "@/lib/categories";
 import { getNotifications } from "@/lib/notifications";
+import { materializeRecurring } from "@/lib/bills";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
+  await materializeRecurring(user.id);
   const [accounts, categories, notifications, options, ai, pluggy] = await Promise.all([
     getBankAccounts(user.id),
     getCategories(user.id),

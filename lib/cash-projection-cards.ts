@@ -11,7 +11,7 @@ export type CashCommitment = {
   day: string;
   amountCents: number;
   confidence: "confirmed" | "estimated";
-  kind: "invoice" | "installment" | "subscription";
+  kind: "invoice" | "installment" | "subscription" | "bill";
   cardId?: string;
 };
 

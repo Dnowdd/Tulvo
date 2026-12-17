@@ -34,14 +34,16 @@ model User {
   simulations       SavedSimulation[]
   debts             Debt[]
 
-  subscriptions       Subscription[]
-  subscriptionCharges SubscriptionCharge[]
-  aiSettings          AiSettings?
-  pluggySettings      PluggySettings?
-  pluggySyncRuns      PluggySyncRun[]
-  merchants           Merchant[]
-  importRules         ImportRule[]
-  budgets             Budget[]
+  subscriptions        Subscription[]
+  subscriptionCharges  SubscriptionCharge[]
+  aiSettings           AiSettings?
+  pluggySettings       PluggySettings?
+  pluggySyncRuns       PluggySyncRun[]
+  merchants            Merchant[]
+  importRules          ImportRule[]
+  budgets              Budget[]
+  recurringEntries     RecurringEntry[]
+  recurringOccurrences RecurringOccurrence[]
 
   @@unique([email])
   @@map("user")
@@ -101,9 +103,10 @@ model Category {
   transactions Transaction[]
   cardExpenses CardExpense[]
 
-  subscriptions Subscription[]
-  importRules   ImportRule[]
-  budget        Budget?
+  subscriptions    Subscription[]
+  importRules      ImportRule[]
+  budget           Budget?
+  recurringEntries RecurringEntry[]
 
   @@unique([userId, name])
   @@index([userId])
@@ -135,7 +138,8 @@ model BankAccount {
   pluggyLink                PluggyLink?
   pluggyIgnored             PluggyBankIgnored[]
 
-  subscriptions Subscription[]
+  subscriptions    Subscription[]
+  recurringEntries RecurringEntry[]
 
   @@index([userId])
   @@map("bank_account")
@@ -406,6 +410,7 @@ model Transaction {
 
   subscriptionCharge      SubscriptionCharge?
   investmentMovementMatch PluggyInvestmentMovementMatch?
+  recurringOccurrence     RecurringOccurrence?
 
   @@unique([id, userId])
   @@index([userId, date])
@@ -502,6 +507,63 @@ model SubscriptionCharge {
   @@index([subscriptionId, dueDate])
   @@index([userId, dueDate])
   @@map("subscription_charge")
+}
+
+enum RecurringMode {
+  AUTO
+  CONFIRM
+}
+
+enum RecurringOccurrenceStatus {
+  POSTED
+  SKIPPED
+}
+
+model RecurringEntry {
+  id             String                @id @default(cuid())
+  userId         String
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  description    String
+  amount         Decimal               @db.Decimal(14, 2)
+  kind           TransactionKind
+  accountId      String
+  account        BankAccount           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  categoryId     String?
+  category       Category?             @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  merchantId     String?
+  merchant       Merchant?             @relation(fields: [merchantId], references: [id], onDelete: SetNull)
+  frequency      SubscriptionInterval  @default(MONTH)
+  anchorDay      Int
+  startDate      DateTime              @db.Date
+  endDate        DateTime?             @db.Date
+  maxOccurrences Int?
+  resumeOn       DateTime?             @db.Date
+  mode           RecurringMode         @default(CONFIRM)
+  endedAt        DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  occurrences    RecurringOccurrence[]
+
+  @@index([userId, endedAt])
+  @@map("recurring_entry")
+}
+
+model RecurringOccurrence {
+  id            String                    @id @default(cuid())
+  userId        String
+  user          User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entryId       String
+  entry         RecurringEntry            @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  dueDate       DateTime                  @db.Date
+  status        RecurringOccurrenceStatus
+  amount        Decimal?                  @db.Decimal(14, 2)
+  transactionId String?                   @unique
+  transaction   Transaction?              @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  createdAt     DateTime                  @default(now())
+
+  @@unique([entryId, dueDate])
+  @@index([userId, dueDate])
+  @@map("recurring_occurrence")
 }
 
 model Verification {
@@ -752,21 +814,22 @@ model PluggyBankIgnored {
 }
 
 model Merchant {
-  id            String         @id @default(cuid())
-  userId        String?
-  user          User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name          String
-  aliases       String[]
-  color         String?
-  iconPath      String?
-  image         Bytes?
-  imageType     String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  transactions  Transaction[]
-  subscriptions Subscription[]
-  cardExpenses  CardExpense[]
-  importRules   ImportRule[]
+  id               String           @id @default(cuid())
+  userId           String?
+  user             User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name             String
+  aliases          String[]
+  color            String?
+  iconPath         String?
+  image            Bytes?
+  imageType        String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  transactions     Transaction[]
+  subscriptions    Subscription[]
+  cardExpenses     CardExpense[]
+  importRules      ImportRule[]
+  recurringEntries RecurringEntry[]
 
   @@index([userId, name])
   @@map("merchant")

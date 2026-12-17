@@ -130,5 +130,19 @@
     "remaining": "Restam {amount}",
     "over": "{amount} acima",
     "more": "{count, plural, =1 {+# orçamento} other {+# orçamentos}}"
+  },
+  "bills": {
+    "title": "Próximas contas",
+    "action": "Contas",
+    "dueWeek": "Vence em 7 dias",
+    "incoming": "{amount} a receber",
+    "empty": "Nenhuma conta recorrente ainda",
+    "emptyHint": "Cadastre aluguel, contas de consumo ou salário para ver o que vence em seguida.",
+    "create": "Adicionar conta",
+    "overdue": "Atrasada",
+    "today": "Hoje",
+    "tomorrow": "Amanhã",
+    "allClear": "Nada vence nos próximos 7 dias. Mais adiante:",
+    "more": "{count, plural, =1 {+# outra} other {+# outras}}"
   }
 }

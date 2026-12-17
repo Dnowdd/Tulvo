@@ -29,7 +29,8 @@
   "kinds": {
     "invoice": "Card bill",
     "installment": "Card installment",
-    "subscription": "Recurring charge"
+    "subscription": "Recurring charge",
+    "bill": "Recurring bill"
   },
   "evidence": {
     "confirmed": "Confirmed",

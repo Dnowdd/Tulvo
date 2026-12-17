@@ -20,6 +20,8 @@ export async function exportUserData(userId: string) {
     subscriptionCharges,
     merchants,
     budgets,
+    recurringEntries,
+    recurringOccurrences,
   ] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
@@ -43,6 +45,8 @@ export async function exportUserData(userId: string) {
       select: { id: true, name: true, imageType: true, createdAt: true, updatedAt: true },
     }),
     prisma.budget.findMany(owned),
+    prisma.recurringEntry.findMany(owned),
+    prisma.recurringOccurrence.findMany({ ...owned, orderBy: { dueDate: "asc" } }),
   ]);
 
   return {
@@ -64,5 +68,7 @@ export async function exportUserData(userId: string) {
     subscriptionCharges,
     merchants,
     budgets,
+    recurringEntries,
+    recurringOccurrences,
   };
 }

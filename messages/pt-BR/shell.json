@@ -36,6 +36,7 @@
     },
     "items": {
       "accounts": "Contas",
+      "bills": "Contas a pagar",
       "budgets": "Orçamentos",
       "calculators": "Calculadoras",
       "cards": "Cartões",
@@ -58,6 +59,15 @@
     }
   },
   "notifications": {
+    "bill": {
+      "overdueTitle": "{name} está em atraso",
+      "overdueReceiveTitle": "{name} ainda não entrou",
+      "tomorrowTitle": "{name} vence amanhã",
+      "tomorrowReceiveTitle": "{name} previsto para amanhã",
+      "paySub": "{amount} a pagar",
+      "receiveSub": "{amount} a receber",
+      "autoSub": "{amount} · lançado automaticamente"
+    },
     "budget": {
       "warnTitle": "Orçamento de {name} em {pct}%",
       "overTitle": "Orçamento de {name} estourado",

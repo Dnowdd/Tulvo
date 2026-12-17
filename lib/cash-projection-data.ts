@@ -5,6 +5,8 @@ import { normalizeText } from "@/lib/merchants/match";
 import { readPluggyInvoiceEvidence } from "@/lib/pluggy/invoice-evidence";
 import { pluggyToday } from "@/lib/pluggy/statement";
 import { prisma } from "@/lib/prisma";
+import { pendingOccurrences } from "@/lib/recurrence-math";
+import { toRule } from "@/lib/recurring-post";
 import { addInterval, daysBetween, projectCharges } from "@/lib/subscription-schedule";
 import {
   cardDueDay,
@@ -156,7 +158,7 @@ export async function getCashProjection(userId: string, requestedDay?: string): 
   const latestDay = shift(today, MAX_DAYS);
   const manual = validRequestedDay(requestedDay, today, latestDay);
   const recentDay = shift(today, -30);
-  const [accounts, cardRows, salaries, subscriptions] = await Promise.all([
+  const [accounts, cardRows, salaries, subscriptions, bills] = await Promise.all([
     prisma.bankAccount.findMany({
       where: { userId, archivedAt: null },
       select: { id: true, balance: true },
@@ -219,6 +221,27 @@ export async function getCashProjection(userId: string, requestedDay?: string): 
           where: { userId, dueDate: { gte: parseDay(recentDay), lte: parseDay(latestDay) } },
           select: { dueDate: true },
         },
+      },
+    }),
+    prisma.recurringEntry.findMany({
+      where: {
+        userId,
+        kind: "SAIDA",
+        endedAt: null,
+        startDate: { lte: parseDay(latestDay) },
+        account: { userId, archivedAt: null },
+      },
+      select: {
+        id: true,
+        description: true,
+        amount: true,
+        frequency: true,
+        anchorDay: true,
+        startDate: true,
+        endDate: true,
+        maxOccurrences: true,
+        resumeOn: true,
+        occurrences: { where: { dueDate: { gte: parseDay(recentDay) } }, select: { dueDate: true } },
       },
     }),
   ]);
@@ -423,6 +446,19 @@ export async function getCashProjection(userId: string, requestedDay?: string): 
       kind: "subscription",
       ...(charge.sourceKind === "card" && charge.sourceId ? { cardId: charge.sourceId } : {}),
     });
+  }
+  for (const bill of bills) {
+    const resolved = new Set(bill.occurrences.map(({ dueDate }) => isoDay(dueDate)));
+    for (const day of pendingOccurrences(toRule(bill), resolved, recentDay, endDay, 60)) {
+      commitments.push({
+        id: `bill:${bill.id}:${day}`,
+        label: bill.description,
+        day,
+        amountCents: cents(bill.amount),
+        confidence: "estimated",
+        kind: "bill",
+      });
+    }
   }
   return {
     today,

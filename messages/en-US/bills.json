@@ -1,0 +1,146 @@
+{
+  "meta": {
+    "title": "Bills"
+  },
+  "errors": {
+    "descriptionLength": "Enter a description up to 80 characters.",
+    "invalidKind": "Choose income or expense.",
+    "invalidFrequency": "Choose how often it repeats.",
+    "invalidMode": "Choose what happens on the due date.",
+    "invalidAmount": "Enter an amount greater than zero.",
+    "invalidDate": "Invalid date.",
+    "invalidDay": "Choose a valid day.",
+    "endBeforeStart": "The end date must be on or after the start date.",
+    "invalidCount": "Enter between 1 and 600 occurrences.",
+    "accountNotFound": "Choose an active account.",
+    "categoryNotFound": "Choose a category that matches the type.",
+    "notFound": "Recurring entry not found.",
+    "ended": "This series has ended.",
+    "notScheduled": "This date isn't part of the series.",
+    "alreadyResolved": "This date was already confirmed or skipped."
+  },
+  "view": {
+    "title": "Bills",
+    "subtitle": "Recurring income and expenses, and what's due next",
+    "newEntry": "New recurring entry",
+    "empty": {
+      "title": "No recurring entries yet",
+      "description": "Add your salary, rent, condo fee or utilities once. Tulvo lists every due date and can post them for you.",
+      "action": "Add a recurring entry"
+    },
+    "stats": {
+      "overdue": "Overdue",
+      "overdueFoot": "{count, plural, =0 {Nothing overdue} =1 {# bill to settle} other {# bills to settle}}",
+      "week": "Due in the next 7 days",
+      "weekFoot": "{amount} coming in",
+      "horizon": "Balance for the next {days} days",
+      "horizonFoot": "{pay} out · {receive} in"
+    },
+    "sections": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "week": "Next 7 days",
+      "later": "Later"
+    },
+    "totalPay": "{amount} to pay",
+    "totalReceive": "{amount} to receive",
+    "nothingDue": "Nothing due in the next {days} days.",
+    "row": {
+      "confirm": "Confirm",
+      "skip": "Skip",
+      "skipNamed": "Skip {name} on {date}",
+      "skipped": "Skipped",
+      "editSeries": "Edit series",
+      "auto": "Auto",
+      "autoHint": "Posted automatically on the due date",
+      "income": "Income",
+      "daysOverdue": "{days, plural, =1 {# day late} other {# days late}}"
+    },
+    "series": {
+      "title": "Recurring entries",
+      "next": "Next: {date}",
+      "none": "No upcoming dates",
+      "ended": "Ended",
+      "posted": "{count, plural, =0 {Nothing posted yet} =1 {# posted} other {# posted}}",
+      "edit": "Edit {name}"
+    },
+    "rule": {
+      "MONTH": "Monthly on day {day}",
+      "WEEK": "Weekly on {weekday}",
+      "YEAR": "Yearly on {date}",
+      "until": "until {date}",
+      "times": "{count, plural, =1 {# time} other {# times}}"
+    }
+  },
+  "form": {
+    "titleNew": "New recurring entry",
+    "titleEdit": "Edit recurring entry",
+    "description": "Salary, rent, utilities, transfers to savings… anything that repeats.",
+    "kinds": {
+      "SAIDA": "Expense",
+      "ENTRADA": "Income"
+    },
+    "name": "Description",
+    "namePlaceholder": "e.g. Rent",
+    "amount": "Amount",
+    "account": "Account",
+    "category": "Category",
+    "uncategorized": "No category",
+    "frequency": "Repeats",
+    "frequencies": {
+      "MONTH": "Monthly",
+      "WEEK": "Weekly",
+      "YEAR": "Yearly"
+    },
+    "dayOfMonth": "Day of the month",
+    "dayHint": "Days 29–31 fall on the last day of shorter months.",
+    "weekday": "Day of the week",
+    "startDate": "Starts on",
+    "yearDate": "Date",
+    "yearHint": "Repeats every year on this date. Feb 29 falls on Feb 28 in other years.",
+    "ends": "Ends",
+    "endOptions": {
+      "never": "Never",
+      "date": "On a date",
+      "count": "After"
+    },
+    "endDate": "End date",
+    "count": "Number of times",
+    "mode": "On the due date",
+    "modes": {
+      "CONFIRM": "Remind me",
+      "AUTO": "Post automatically"
+    },
+    "modeHints": {
+      "CONFIRM": "It stays in Bills until you confirm or skip it.",
+      "AUTO": "Tulvo adds the transaction to the account on the due date."
+    },
+    "noAccounts": "Add a bank account first. Recurring entries are posted to an account.",
+    "goToAccounts": "Go to accounts",
+    "submitNew": "Add entry",
+    "added": "Recurring entry added",
+    "updated": "Recurring entry updated",
+    "end": "End series",
+    "endTitle": "End this series?",
+    "endDescription": "{name} stops repeating. Dates not yet confirmed are dropped; posted transactions stay.",
+    "endConfirm": "End series",
+    "endedToast": "Series ended",
+    "resume": "Resume",
+    "resumed": "Series resumed",
+    "deleteTitle": "Delete this series?",
+    "deleteDescription": "{name} and its history are deleted. Transactions already posted stay in your statement.",
+    "deleted": "Series deleted",
+    "saveFailed": "Couldn't save. Try again."
+  },
+  "confirm": {
+    "title": "Confirm {name}",
+    "description": "Due {date}. This creates a transaction in {account}.",
+    "amount": "Amount",
+    "paidOn": "Paid on",
+    "receivedOn": "Received on",
+    "submit": "Confirm and post",
+    "skip": "Skip this one",
+    "confirmed": "Posted to {account}",
+    "skipped": "Skipped"
+  }
+}

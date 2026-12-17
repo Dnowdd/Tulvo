@@ -378,6 +378,80 @@ async function main() {
     });
   }
 
+  const tomorrow = daysAgo(-1);
+  const overdueDay = daysAgo(4);
+  const cleanerDay = daysAgo(-2);
+  const freelanceDay = daysAgo(-5);
+  const recurring = [
+    { description: "Salário", amount: 7850, kind: "ENTRADA", account: itau, category: "Receita", day: 5, mode: "AUTO" },
+    { description: "Aluguel", amount: 2100, kind: "SAIDA", account: nubank, category: "Moradia", day: 8 },
+    {
+      description: "Condomínio",
+      amount: 480,
+      kind: "SAIDA",
+      account: nubank,
+      category: "Moradia",
+      day: 9,
+      mode: "AUTO",
+    },
+    { description: "Conta de luz", amount: 185, kind: "SAIDA", account: nubank, category: "Moradia", day: 12 },
+    {
+      description: "Internet fibra",
+      amount: 119.9,
+      kind: "SAIDA",
+      account: nubank,
+      category: "Moradia",
+      day: 12,
+      mode: "AUTO",
+    },
+    {
+      description: "Conta de água",
+      amount: 96.4,
+      kind: "SAIDA",
+      account: nubank,
+      category: "Moradia",
+      day: overdueDay.getUTCDate(),
+      start: overdueDay,
+    },
+    {
+      description: "Diarista",
+      amount: 180,
+      kind: "SAIDA",
+      account: nubank,
+      category: "Moradia",
+      frequency: "WEEK",
+      day: cleanerDay.getUTCDay(),
+      start: daysAgo(0),
+    },
+    {
+      description: "Freelance Estúdio Norte",
+      amount: 1800,
+      kind: "ENTRADA",
+      account: itau,
+      category: "Freelance",
+      day: freelanceDay.getUTCDate(),
+      start: freelanceDay,
+      maxOccurrences: 6,
+    },
+  ] as const;
+  for (const item of recurring) {
+    await prisma.recurringEntry.create({
+      data: {
+        userId,
+        description: item.description,
+        amount: item.amount,
+        kind: item.kind,
+        accountId: item.account.id,
+        categoryId: categories[item.category],
+        frequency: "frequency" in item ? item.frequency : "MONTH",
+        anchorDay: item.day,
+        startDate: "start" in item ? item.start : tomorrow,
+        maxOccurrences: "maxOccurrences" in item ? item.maxOccurrences : null,
+        mode: "mode" in item ? item.mode : "CONFIRM",
+      },
+    });
+  }
+
   for (const [id, balance] of Object.entries(balances)) {
     await prisma.bankAccount.update({ where: { id }, data: { balance: Math.round(balance * 100) / 100 } });
   }

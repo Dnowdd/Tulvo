@@ -36,6 +36,7 @@
     },
     "items": {
       "accounts": "Accounts",
+      "bills": "Bills",
       "budgets": "Budgets",
       "calculators": "Calculators",
       "cards": "Cards",
@@ -58,6 +59,15 @@
     }
   },
   "notifications": {
+    "bill": {
+      "overdueTitle": "{name} is overdue",
+      "overdueReceiveTitle": "{name} hasn't come in yet",
+      "tomorrowTitle": "{name} is due tomorrow",
+      "tomorrowReceiveTitle": "{name} expected tomorrow",
+      "paySub": "{amount} to pay",
+      "receiveSub": "{amount} to receive",
+      "autoSub": "{amount} · posted automatically"
+    },
     "budget": {
       "warnTitle": "{name} budget at {pct}%",
       "overTitle": "{name} budget exceeded",

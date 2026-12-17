@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import type { IconName } from "@/components/ui/Icon";
+import { getBills } from "@/lib/bills";
 import { getBudgets } from "@/lib/budgets";
 import { getCofrinhos } from "@/lib/cofrinhos";
 import { getCreditCards } from "@/lib/cards";
@@ -46,13 +47,14 @@ function dueLabel(t: Translator, days: number) {
 
 export async function getNotifications(userId: string): Promise<AppNotification[]> {
   const t = await getTranslations("shell.notifications");
-  const [cards, goals, savings, debts, subscriptions, budgets] = await Promise.all([
+  const [cards, goals, savings, debts, subscriptions, budgets, bills] = await Promise.all([
     getCreditCards(userId),
     getGoals(userId),
     getCofrinhos(userId),
     getDebts(userId),
     getSubscriptions(userId),
     getBudgets(userId),
+    getBills(userId),
   ]);
   const items: AppNotification[] = [];
 
@@ -148,6 +150,30 @@ export async function getNotifications(userId: string): Promise<AppNotification[
         tone: "warn",
       });
     }
+  }
+
+  const notifiedBills = new Set<string>();
+  for (const bill of bills.occurrences) {
+    if (bill.daysUntil > 1 || bill.daysUntil === 0 || notifiedBills.has(bill.entryId)) continue;
+    notifiedBills.add(bill.entryId);
+    const receiving = bill.kind === "ENTRADA";
+    const overdue = bill.daysUntil < 0;
+    const amount = fmt(bill.amount);
+    items.push({
+      id: `bill-${bill.entryId}-${bill.date}`,
+      icon: "calendar",
+      title: overdue
+        ? t(receiving ? "bill.overdueReceiveTitle" : "bill.overdueTitle", { name: bill.description })
+        : t(receiving ? "bill.tomorrowReceiveTitle" : "bill.tomorrowTitle", { name: bill.description }),
+      sub:
+        bill.mode === "AUTO"
+          ? t("bill.autoSub", { amount })
+          : receiving
+            ? t("bill.receiveSub", { amount })
+            : t("bill.paySub", { amount }),
+      href: "/contas-a-pagar",
+      tone: "warn",
+    });
   }
 
   for (const budget of budgets.budgets) {

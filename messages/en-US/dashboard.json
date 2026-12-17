@@ -130,5 +130,19 @@
     "remaining": "{amount} left",
     "over": "{amount} over",
     "more": "{count, plural, =1 {+# more budget} other {+# more budgets}}"
+  },
+  "bills": {
+    "title": "Upcoming bills",
+    "action": "Bills",
+    "dueWeek": "Due in 7 days",
+    "incoming": "{amount} coming in",
+    "empty": "No recurring bills yet",
+    "emptyHint": "Add rent, utilities or your salary to see what's due next.",
+    "create": "Add a bill",
+    "overdue": "Overdue",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "allClear": "Nothing due in the next 7 days. Coming up later:",
+    "more": "{count, plural, =1 {+# more} other {+# more}}"
   }
 }
