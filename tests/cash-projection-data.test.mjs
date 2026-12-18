@@ -119,9 +119,8 @@ function fixture({
     recurringEntry: {
       findMany: ({ where }) => {
         assert.equal(where.userId, userId);
-        assert.equal(where.kind, "SAIDA");
+        assert.deepEqual(where.kind, { in: ["SAIDA", "ENTRADA", "MOVIMENTACAO"] });
         assert.equal(where.endedAt, null);
-        assert.deepEqual(where.account, { userId, archivedAt: null });
         return bills;
       },
     },
@@ -228,6 +227,9 @@ test("includes pending recurring bills up to the horizon and leaves resolved dat
       {
         id: "rent",
         description: "Rent",
+        kind: "SAIDA",
+        accountId,
+        toAccountId: null,
         amount: amount(1500),
         frequency: "MONTH",
         anchorDay: 31,
@@ -240,6 +242,9 @@ test("includes pending recurring bills up to the horizon and leaves resolved dat
       {
         id: "power",
         description: "Power",
+        kind: "SAIDA",
+        accountId,
+        toAccountId: null,
         amount: amount(180.5),
         frequency: "MONTH",
         anchorDay: 10,
@@ -260,5 +265,77 @@ test("includes pending recurring bills up to the horizon and leaves resolved dat
       ["bill:power:2027-01-10", "2027-01-10", 18_050, "bill"],
       ["bill:rent:2027-01-31", "2027-01-31", 150_000, "bill"],
     ],
+  );
+});
+
+function recurring(id, overrides) {
+  return {
+    id,
+    description: id,
+    kind: "ENTRADA",
+    accountId,
+    toAccountId: null,
+    amount: amount(100),
+    frequency: "MONTH",
+    anchorDay: 10,
+    startDate: new Date("2026-11-01"),
+    endDate: null,
+    maxOccurrences: null,
+    resumeOn: null,
+    occurrences: [],
+    ...overrides,
+  };
+}
+
+test("projects recurring income as inflow, nets own-account transfers to zero and keeps cross-boundary transfers", async () => {
+  fixture({
+    bills: [
+      recurring("pay", { description: "Freelance", amount: amount(2000), anchorDay: 20 }),
+      recurring("rent", { kind: "SAIDA", amount: amount(500), anchorDay: 21 }),
+      recurring("save", { kind: "MOVIMENTACAO", toAccountId: "savings", amount: amount(300), anchorDay: 22 }),
+      recurring("to-archived", { kind: "MOVIMENTACAO", toAccountId: "archived", amount: amount(70), anchorDay: 23 }),
+      recurring("from-archived", {
+        kind: "MOVIMENTACAO",
+        accountId: "archived",
+        toAccountId: accountId,
+        amount: amount(40),
+        anchorDay: 24,
+      }),
+      recurring("elsewhere", { accountId: "archived", amount: amount(999), anchorDay: 25 }),
+    ],
+  });
+  const data = await getCashProjection(userId, "2026-12-31");
+  assert.deepEqual(
+    data.incomes.map(({ id, day, amountCents, kind }) => [id, day, amountCents, kind]),
+    [
+      ["income:pay:2026-12-20", "2026-12-20", 200_000, "income"],
+      ["income:from-archived:2026-12-24", "2026-12-24", 4_000, "income"],
+    ],
+  );
+  assert.deepEqual(
+    data.commitments.map(({ id, amountCents }) => [id, amountCents]),
+    [
+      ["bill:rent:2026-11-21", 50_000],
+      ["bill:to-archived:2026-11-23", 7_000],
+      ["bill:rent:2026-12-21", 50_000],
+      ["bill:to-archived:2026-12-23", 7_000],
+    ],
+  );
+});
+
+test("does not count overdue income and leaves the expected salary day itself outside", async () => {
+  fixture({
+    salaries: salary,
+    bills: [
+      recurring("late", { anchorDay: 5 }),
+      recurring("salary", { description: "Salary", anchorDay: 25, amount: amount(2500) }),
+      recurring("bonus", { description: "Bonus", anchorDay: 24, amount: amount(10) }),
+    ],
+  });
+  const data = await getCashProjection(userId);
+  assert.equal(data.endDay, "2026-12-25");
+  assert.deepEqual(
+    data.incomes.map(({ id }) => id),
+    ["income:bonus:2026-12-24"],
   );
 });

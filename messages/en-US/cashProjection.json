@@ -13,13 +13,14 @@
   "totals": {
     "current": "Current account balance",
     "confirmed": "Confirmed commitments",
-    "estimated": "Estimated commitments"
+    "estimated": "Estimated commitments",
+    "income": "Expected income"
   },
   "negative": "Your projected balance is negative.",
   "limitedCoverage": "Some commitments could not be included with the data available.",
   "noAccounts": "Add a bank account to calculate a projected balance.",
   "unavailable": "Unavailable",
-  "commitments": "Upcoming commitments",
+  "commitments": "Upcoming commitments and income",
   "filter": "Filter commitments",
   "filters": {
     "all": "All",
@@ -30,13 +31,14 @@
     "invoice": "Card bill",
     "installment": "Card installment",
     "subscription": "Recurring charge",
-    "bill": "Recurring bill"
+    "bill": "Recurring bill",
+    "income": "Recurring income"
   },
   "evidence": {
     "confirmed": "Confirmed",
     "estimated": "Estimated"
   },
   "pastDue": "Past due",
-  "empty": "No commitments for this period and filter.",
+  "empty": "No commitments or income for this period and filter.",
   "more": "Show more commitments"
 }

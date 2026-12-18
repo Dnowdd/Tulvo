@@ -5,7 +5,7 @@ import { normalizeText } from "@/lib/merchants/match";
 import { readPluggyInvoiceEvidence } from "@/lib/pluggy/invoice-evidence";
 import { pluggyToday } from "@/lib/pluggy/statement";
 import { prisma } from "@/lib/prisma";
-import { pendingOccurrences } from "@/lib/recurrence-math";
+import { projectRecurringCashFlow, type CashIncome } from "@/lib/cash-projection-recurring";
 import { toRule } from "@/lib/recurring-post";
 import { addInterval, daysBetween, projectCharges } from "@/lib/subscription-schedule";
 import {
@@ -54,6 +54,7 @@ export type CashProjection = {
   accountCount: number;
   limitedCoverage: boolean;
   commitments: CashCommitment[];
+  incomes: CashIncome[];
 };
 
 function shift(day: string, offset: number) {
@@ -226,15 +227,17 @@ export async function getCashProjection(userId: string, requestedDay?: string): 
     prisma.recurringEntry.findMany({
       where: {
         userId,
-        kind: "SAIDA",
+        kind: { in: ["SAIDA", "ENTRADA", "MOVIMENTACAO"] },
         endedAt: null,
         startDate: { lte: parseDay(latestDay) },
-        account: { userId, archivedAt: null },
       },
       select: {
         id: true,
         description: true,
         amount: true,
+        kind: true,
+        accountId: true,
+        toAccountId: true,
         frequency: true,
         anchorDay: true,
         startDate: true,
@@ -447,19 +450,21 @@ export async function getCashProjection(userId: string, requestedDay?: string): 
       ...(charge.sourceKind === "card" && charge.sourceId ? { cardId: charge.sourceId } : {}),
     });
   }
-  for (const bill of bills) {
-    const resolved = new Set(bill.occurrences.map(({ dueDate }) => isoDay(dueDate)));
-    for (const day of pendingOccurrences(toRule(bill), resolved, recentDay, endDay, 60)) {
-      commitments.push({
-        id: `bill:${bill.id}:${day}`,
-        label: bill.description,
-        day,
-        amountCents: cents(bill.amount),
-        confidence: "estimated",
-        kind: "bill",
-      });
-    }
-  }
+  const recurring = projectRecurringCashFlow(
+    bills.map((bill) => ({
+      id: bill.id,
+      description: bill.description,
+      amountCents: cents(bill.amount),
+      kind: bill.kind,
+      accountId: bill.accountId,
+      toAccountId: bill.toAccountId,
+      rule: toRule(bill),
+      resolved: new Set(bill.occurrences.map(({ dueDate }) => isoDay(dueDate))),
+    })),
+    activeAccountIds,
+    { from: recentDay, to: endDay, incomeFrom: today, incomeTo: !manual && salary ? shift(endDay, -1) : endDay },
+  );
+  commitments.push(...recurring.outflows);
   return {
     today,
     endDay,
@@ -470,5 +475,6 @@ export async function getCashProjection(userId: string, requestedDay?: string): 
     limitedCoverage:
       Boolean(limitedCards) || cardExpenses.length > MAX_CARD_EXPENSES || bankExpenses.length > MAX_BANK_EXPENSES,
     commitments: commitments.sort((a, b) => a.day.localeCompare(b.day) || a.id.localeCompare(b.id)),
+    incomes: recurring.incomes.sort((a, b) => a.day.localeCompare(b.day) || a.id.localeCompare(b.id)),
   };
 }

@@ -13,13 +13,14 @@
   "totals": {
     "current": "Saldo atual em conta",
     "confirmed": "Compromissos confirmados",
-    "estimated": "Compromissos estimados"
+    "estimated": "Compromissos estimados",
+    "income": "Receitas previstas"
   },
   "negative": "Seu saldo projetado fica negativo.",
   "limitedCoverage": "Os dados disponíveis não foram suficientes para incluir todos os compromissos.",
   "noAccounts": "Cadastre uma conta bancária para calcular o saldo projetado.",
   "unavailable": "Indisponível",
-  "commitments": "Compromissos no período",
+  "commitments": "Compromissos e receitas no período",
   "filter": "Filtrar compromissos",
   "filters": {
     "all": "Todos",
@@ -30,13 +31,14 @@
     "invoice": "Fatura do cartão",
     "installment": "Parcela do cartão",
     "subscription": "Cobrança recorrente",
-    "bill": "Conta recorrente"
+    "bill": "Conta recorrente",
+    "income": "Receita recorrente"
   },
   "evidence": {
     "confirmed": "Confirmado",
     "estimated": "Estimado"
   },
   "pastDue": "Vencido",
-  "empty": "Nenhum compromisso para este período e filtro.",
+  "empty": "Nenhum compromisso ou receita para este período e filtro.",
   "more": "Mostrar mais compromissos"
 }

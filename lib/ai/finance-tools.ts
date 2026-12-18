@@ -784,15 +784,23 @@ async function listSubscriptions(ctx: ToolContext, input: { status?: "ACTIVE" | 
 async function cashProjection(ctx: ToolContext) {
   const data = await getCashProjection(ctx.userId);
   const commitments = cap(data.commitments, TOOL_LIMITS.commitments);
+  const incomes = cap(data.incomes, TOOL_LIMITS.commitments);
   const committedCents = data.commitments.reduce((sum, item) => sum + item.amountCents, 0);
-  ctx.sources.push({ kind: "projection", count: data.commitments.length, from: data.today, to: data.endDay });
+  const incomeCents = data.incomes.reduce((sum, item) => sum + item.amountCents, 0);
+  ctx.sources.push({
+    kind: "projection",
+    count: data.commitments.length + data.incomes.length,
+    from: data.today,
+    to: data.endDay,
+  });
   return {
     today: data.today,
     until: data.endDay,
     untilReason: data.endSource,
     balanceNow: data.balanceCents / 100,
     committedUntil: committedCents / 100,
-    freeAfterCommitments: (data.balanceCents - committedCents) / 100,
+    expectedIncomeUntil: incomeCents / 100,
+    freeAfterCommitments: (data.balanceCents - committedCents + incomeCents) / 100,
     accounts: data.accountCount,
     limitedCoverage: data.limitedCoverage,
     commitments: commitments.rows.map((item) => ({
@@ -802,7 +810,12 @@ async function cashProjection(ctx: ToolContext) {
       type: item.kind,
       estimated: item.confidence === "estimated",
     })),
-    truncated: commitments.truncated,
+    expectedIncome: incomes.rows.map((item) => ({
+      name: clip(item.label),
+      amount: item.amountCents / 100,
+      date: item.day,
+    })),
+    truncated: commitments.truncated || incomes.truncated,
   };
 }
 
@@ -850,7 +863,7 @@ export const financeToolSpecs: { [N in FinanceToolName]: { description: string; 
   },
   cash_projection: {
     description:
-      "Cash projection until the next expected salary: current balance across accounts, commitments due before then (bills, subscriptions, card invoices) and what is left after them. Use it for questions like whether a purchase is affordable.",
+      "Cash projection until the next expected salary: current balance across accounts, commitments due before then (bills, subscriptions, card invoices), expected recurring income and what is left after them. Use it for questions like whether a purchase is affordable.",
     run: cashProjection,
   },
 };

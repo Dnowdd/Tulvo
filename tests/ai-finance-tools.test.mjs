@@ -13,6 +13,7 @@ const tools = await loadWithStubs("../../lib/ai/finance-tools.ts", {
     return {
       today: "2026-03-20", endDay: "2026-04-05", latestDay: "2026-06-18", endSource: "salary",
       balanceCents: userId === "user-a" ? 500000 : 99999999, accountCount: 1, limitedCoverage: false,
+      incomes: [{ id: "i1", label: userId + " salary", day: "2026-03-30", amountCents: 200000, confidence: "estimated", kind: "income" }],
       commitments: Array.from({ length: 55 }, (_, i) => ({
         id: "c" + i, label: userId + " bill " + i, day: "2026-03-25", amountCents: 1000, confidence: "confirmed", kind: "bill",
       })),
@@ -274,6 +275,9 @@ test("caps listed rows while counting every match", async () => {
   assert.equal(projection.data.commitments.length, tools.TOOL_LIMITS.commitments);
   assert.equal(projection.data.truncated, true);
   assert.equal(projection.data.committedUntil, 550);
+  assert.equal(projection.data.expectedIncomeUntil, 2000);
+  assert.equal(projection.data.freeAfterCommitments, 5000 - 550 + 2000);
+  assert.deepEqual(projection.data.expectedIncome, [{ name: "user-a salary", amount: 2000, date: "2026-03-30" }]);
 });
 
 test("truncates long descriptions and groups beyond the top entries", () => {

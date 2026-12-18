@@ -25,9 +25,19 @@ export function CashProjectionView({ data }: { data: Projection }) {
   const date = (day: string) => format.dateTime(new Date(day), { dateStyle: "medium", timeZone: "UTC" });
   const totals = { confirmed: 0, estimated: 0 };
   for (const commitment of data.commitments) totals[commitment.confidence] += commitment.amountCents;
-  const projected = data.balanceCents - totals.confirmed - totals.estimated;
-  const shown =
-    filter === "all" ? data.commitments : data.commitments.filter(({ confidence }) => confidence === filter);
+  const income = data.incomes.reduce((sum, item) => sum + item.amountCents, 0);
+  const projected = data.balanceCents - totals.confirmed - totals.estimated + income;
+  const tiles: { key: "current" | "confirmed" | "estimated" | "income"; cents: number }[] = [
+    { key: "current", cents: data.balanceCents },
+    { key: "confirmed", cents: totals.confirmed },
+    { key: "estimated", cents: totals.estimated },
+  ];
+  if (data.incomes.length) tiles.push({ key: "income", cents: income });
+  const items = [
+    ...data.commitments.map((item) => ({ ...item, inflow: false })),
+    ...data.incomes.map((item) => ({ ...item, inflow: true })),
+  ].sort((a, b) => a.day.localeCompare(b.day) || a.id.localeCompare(b.id));
+  const shown = filter === "all" ? items : items.filter(({ confidence }) => confidence === filter);
 
   function changeDate(day?: string) {
     setVisible(INITIAL_VISIBLE);
@@ -82,14 +92,8 @@ export function CashProjectionView({ data }: { data: Projection }) {
             <p className="text-xs text-muted">{t(`basis.${data.endSource}`)}</p>
           </div>
         </div>
-        <dl className="grid gap-2 sm:grid-cols-3">
-          {(
-            [
-              { key: "current", cents: data.balanceCents },
-              { key: "confirmed", cents: totals.confirmed },
-              { key: "estimated", cents: totals.estimated },
-            ] as const
-          ).map(({ key, cents }) => (
+        <dl className={`grid gap-2 ${data.incomes.length ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
+          {tiles.map(({ key, cents }) => (
             <div key={key} className="min-w-0 rounded-field bg-surface-2 p-3">
               <dt className="text-xs text-muted">{t(`totals.${key}`)}</dt>
               <dd>
@@ -111,7 +115,7 @@ export function CashProjectionView({ data }: { data: Projection }) {
           <h2 id="cash-projection-commitments" className="font-semibold">
             {t("commitments")}
           </h2>
-          {data.commitments.length > 0 && (
+          {items.length > 0 && (
             <div className="flex flex-wrap gap-1" role="group" aria-label={t("filter")}>
               {(["all", "confirmed", "estimated"] as const).map((key) => (
                 <button
@@ -149,7 +153,11 @@ export function CashProjectionView({ data }: { data: Projection }) {
                   >
                     {t(`evidence.${commitment.confidence}`)}
                   </span>
-                  <Money value={-commitment.amountCents / 100} size={16} />
+                  <Money
+                    value={(commitment.inflow ? commitment.amountCents : -commitment.amountCents) / 100}
+                    size={16}
+                    color={commitment.inflow ? "var(--pos)" : undefined}
+                  />
                 </div>
               </li>
             ))}
