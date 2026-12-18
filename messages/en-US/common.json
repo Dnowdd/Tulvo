@@ -41,5 +41,14 @@
   },
   "metadata": {
     "description": "Personal finance: net worth, accounts, cards and investments"
+  },
+  "pwa": {
+    "description": "Personal finance in one place: accounts, cards, bills, budgets and goals.",
+    "shortcuts": {
+      "add": "Add transaction",
+      "addShort": "Add",
+      "statement": "Statement",
+      "bills": "Bills"
+    }
   }
 }

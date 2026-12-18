@@ -44,7 +44,9 @@ export type IconName =
   | "shield"
   | "key"
   | "device"
-  | "phone";
+  | "phone"
+  | "download"
+  | "share";
 
 interface IconProps {
   name: IconName;
@@ -75,6 +77,16 @@ export function Icon({ name, size = 18, sw = 1.7 }: IconProps) {
       <g {...p}>
         <rect x="7" y="7" width="10" height="10" rx="2" />
         <path d="M12.5 4V3.5A1.5 1.5 0 0011 2H3.5A1.5 1.5 0 002 3.5V11A1.5 1.5 0 003.5 12.5H4" />
+      </g>
+    ),
+    download: (
+      <g {...p}>
+        <path d="M10 3v9.5M6 8.5l4 4 4-4M4 14.5v1A1.5 1.5 0 005.5 17h9a1.5 1.5 0 001.5-1.5v-1" />
+      </g>
+    ),
+    share: (
+      <g {...p}>
+        <path d="M10 12.5V3M6.5 6.5L10 3l3.5 3.5M7 9H5.5A1.5 1.5 0 004 10.5v5A1.5 1.5 0 005.5 17h9a1.5 1.5 0 001.5-1.5v-5A1.5 1.5 0 0014.5 9H13" />
       </g>
     ),
     "arrow-down": (

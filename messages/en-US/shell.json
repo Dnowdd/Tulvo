@@ -164,5 +164,16 @@
     "entrySub": "Expense, income or transfer",
     "scan": "Scan receipt",
     "scanSub": "Photo or PDF, read by AI"
+  },
+  "install": {
+    "title": "Install Tulvo",
+    "sub": "Open it from your home screen, like an app.",
+    "action": "Install",
+    "dismiss": "Dismiss",
+    "iosTitle": "Add Tulvo to your Home Screen",
+    "iosStep1": "Tap the Share button in Safari’s toolbar.",
+    "iosStep2": "Scroll and choose “Add to Home Screen”.",
+    "iosStep3": "Tap “Add”. Tulvo opens full screen, like an app.",
+    "gotIt": "Got it"
   }
 }

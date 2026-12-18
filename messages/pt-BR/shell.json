@@ -164,5 +164,16 @@
     "entrySub": "Despesa, receita ou transferência",
     "scan": "Escanear comprovante",
     "scanSub": "Foto ou PDF, lido pela IA"
+  },
+  "install": {
+    "title": "Instalar o Tulvo",
+    "sub": "Abra pela tela inicial, como um app.",
+    "action": "Instalar",
+    "dismiss": "Dispensar",
+    "iosTitle": "Adicione o Tulvo à Tela de Início",
+    "iosStep1": "Toque no botão Compartilhar na barra do Safari.",
+    "iosStep2": "Role e escolha “Adicionar à Tela de Início”.",
+    "iosStep3": "Toque em “Adicionar”. O Tulvo abre em tela cheia, como um app.",
+    "gotIt": "Entendi"
   }
 }

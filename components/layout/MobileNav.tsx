@@ -9,6 +9,7 @@ import { useShell } from "@/components/layout/ShellProvider";
 import { NAV, NAV_GROUPS, isActive, type NavItem } from "@/components/layout/nav";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
+import { InstallAppEntry } from "@/components/pwa/InstallAppEntry";
 
 const PRIMARY = ["/", "/extrato", "/cartoes"];
 const SHORT: Record<string, "home" | "statement" | "cards"> = {
@@ -135,6 +136,7 @@ export function MobileNav() {
                 </div>
               </div>
             ))}
+            <InstallAppEntry variant="menu" onAction={() => setMoreOpen(false)} />
             <Link
               href="/conta"
               onClick={() => setMoreOpen(false)}

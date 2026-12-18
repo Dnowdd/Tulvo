@@ -41,5 +41,14 @@
   },
   "metadata": {
     "description": "Gestão financeira pessoal: patrimônio, contas, cartões e investimentos"
+  },
+  "pwa": {
+    "description": "Suas finanças em um só lugar: contas, cartões, contas a pagar, orçamentos e metas.",
+    "shortcuts": {
+      "add": "Novo lançamento",
+      "addShort": "Novo",
+      "statement": "Extrato",
+      "bills": "Contas a pagar"
+    }
   }
 }

@@ -11,6 +11,7 @@ import { useShell } from "@/components/layout/ShellProvider";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import type { SessionUser } from "@/components/layout/AppShell";
 import { avatar } from "@/lib/ui";
+import { InstallAppEntry } from "@/components/pwa/InstallAppEntry";
 
 export function Sidebar({ user }: { user: SessionUser }) {
   const t = useTranslations("shell");
@@ -72,6 +73,8 @@ export function Sidebar({ user }: { user: SessionUser }) {
         </nav>
 
         <div className="min-h-6 flex-1" />
+
+        <InstallAppEntry variant="sidebar" />
 
         <button
           type="button"

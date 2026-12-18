@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#EEF0F4" />
+    <meta name="robots" content="noindex" />
+    <title>Offline · Tulvo</title>
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" />
+    <script>
+      (function () {
+        var root = document.documentElement;
+        try {
+          if (localStorage.getItem("mf-theme") === "dark") {
+            root.dataset.theme = "dark";
+            document.querySelector('meta[name="theme-color"]').content = "#090A0D";
+          }
+        } catch (e) {}
+        var match = document.cookie.match(/(?:^|; )locale=([^;]+)/);
+        var locale = match ? decodeURIComponent(match[1]) : "";
+        if (locale !== "pt-BR" && locale !== "en-US") {
+          var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+          locale = "pt-BR";
+          for (var i = 0; i < langs.length; i++) {
+            var tag = String(langs[i] || "").toLowerCase();
+            if (tag.indexOf("pt") === 0) {
+              locale = "pt-BR";
+              break;
+            }
+            if (tag.indexOf("en") === 0) {
+              locale = "en-US";
+              break;
+            }
+            locale = "en-US";
+          }
+        }
+        root.lang = locale;
+      })();
+    </script>
+    <style>
+      @font-face {
+        font-family: "Hanken Grotesk";
+        font-style: normal;
+        font-weight: 300 800;
+        font-display: swap;
+        src: url(/fonts/hanken-grotesk-latin.woff2) format("woff2");
+      }
+      :root {
+        color-scheme: light;
+        --bg: oklch(0.955 0.005 265);
+        --panel: oklch(0.995 0.001 265);
+        --surface-2: oklch(0.97 0.004 265);
+        --border: oklch(0.928 0.005 265);
+        --text: oklch(0.2 0.012 265);
+        --muted: oklch(0.47 0.014 265);
+        --faint: oklch(0.62 0.012 265);
+        --accent: oklch(0.54 0.23 280);
+        --accent-text: oklch(0.99 0 0);
+        --accent-soft: oklch(0.95 0.035 285);
+        --accent-soft-text: oklch(0.46 0.2 280);
+        --shadow: 0 1px 2px rgba(16, 18, 30, 0.04), 0 10px 28px -16px rgba(16, 18, 30, 0.12);
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: oklch(0.145 0.006 265);
+        --panel: oklch(0.18 0.007 265);
+        --surface-2: oklch(0.235 0.009 265);
+        --border: oklch(0.27 0.009 265);
+        --text: oklch(0.965 0.003 265);
+        --muted: oklch(0.74 0.01 265);
+        --faint: oklch(0.58 0.012 265);
+        --accent: oklch(0.68 0.19 282);
+        --accent-soft: oklch(0.3 0.08 282);
+        --accent-soft-text: oklch(0.84 0.1 285);
+        --shadow: 0 1px 1px rgba(0, 0, 0, 0.25), 0 10px 30px -16px rgba(0, 0, 0, 0.6);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          "Hanken Grotesk",
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        width: 100%;
+        max-width: 400px;
+        padding: 32px 28px 28px;
+        border-radius: 28px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        outline: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+        text-align: center;
+      }
+      .mark {
+        display: inline-flex;
+        width: 52px;
+        height: 52px;
+        border-radius: 30%;
+        background: var(--accent);
+        color: var(--accent-text);
+        box-shadow: 0 10px 24px -10px var(--accent);
+      }
+      .badge {
+        display: flex;
+        width: 56px;
+        height: 56px;
+        margin: 28px auto 18px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent-soft-text);
+      }
+      h1 {
+        margin: 0;
+        font-size: 21px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      p {
+        margin: 8px 0 0;
+        font-size: 14.5px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .note {
+        margin-top: 18px;
+        padding: 12px 14px;
+        border-radius: 16px;
+        background: var(--surface-2);
+        font-size: 12.5px;
+        color: var(--faint);
+      }
+      button {
+        margin-top: 22px;
+        width: 100%;
+        padding: 13px 16px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-text);
+        font: inherit;
+        font-size: 14.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.15s ease;
+      }
+      button:active {
+        transform: scale(0.98);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+      [lang="pt-BR"] [data-l="en-US"],
+      [lang="en-US"] [data-l="pt-BR"] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <span class="mark" aria-hidden="true">
+        <svg width="52" height="52" viewBox="0 0 64 64" fill="none">
+          <g transform="translate(9.7 2.2) skewX(-10)" stroke="currentColor" stroke-width="6.5" stroke-linecap="round">
+            <path d="M14 24h25" />
+            <path d="M26 14v21.5c0 6.2 3.4 10 9 10 2.6 0 4.8-1.1 6.5-3.2" />
+          </g>
+        </svg>
+      </span>
+      <span class="badge" aria-hidden="true">
+        <svg
+          width="26"
+          height="26"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5.1A15 15 0 0 1 22 8.8M5 12.6a10 10 0 0 1 4.3-2.3M14.8 10.6A10 10 0 0 1 19 12.6M8.5 16.3a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"
+          />
+        </svg>
+      </span>
+      <div data-l="en-US">
+        <h1>You're offline</h1>
+        <p>
+          Tulvo needs a connection to show your accounts and transactions. Your data will load as soon as you're back
+          online.
+        </p>
+        <div class="note">For your privacy, financial data is never stored on this device.</div>
+        <button type="button" data-retry>Try again</button>
+      </div>
+      <div data-l="pt-BR">
+        <h1>Você está offline</h1>
+        <p>
+          O Tulvo precisa de conexão para mostrar suas contas e lançamentos. Seus dados carregam assim que a internet
+          voltar.
+        </p>
+        <div class="note">Por privacidade, seus dados financeiros nunca ficam salvos neste aparelho.</div>
+        <button type="button" data-retry>Tentar de novo</button>
+      </div>
+    </main>
+    <script>
+      (function () {
+        var buttons = document.querySelectorAll("[data-retry]");
+        for (var i = 0; i < buttons.length; i++) {
+          buttons[i].addEventListener("click", function () {
+            location.reload();
+          });
+        }
+        window.addEventListener("online", function () {
+          location.reload();
+        });
+      })();
+    </script>
+  </body>
+</html>
