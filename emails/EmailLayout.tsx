@@ -15,7 +15,13 @@ export const brand = {
 
 const font = "'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
+const footerCopy = {
+  "pt-BR": { tagline: "Tulvo · seu patrimônio num lugar só", privacy: "Privacidade" },
+  "en-US": { tagline: "Tulvo · your wealth in one place", privacy: "Privacy" },
+};
+
 export function EmailLayout({
+  locale = "pt-BR",
   preview,
   baseUrl,
   eyebrow,
@@ -23,6 +29,7 @@ export function EmailLayout({
   children,
   footnote,
 }: {
+  locale?: "pt-BR" | "en-US";
   preview: string;
   baseUrl: string;
   eyebrow: string;
@@ -31,7 +38,7 @@ export function EmailLayout({
   footnote: ReactNode;
 }) {
   return (
-    <Html lang="pt-BR">
+    <Html lang={locale}>
       <Head>
         <meta name="color-scheme" content="light only" />
         <meta name="supported-color-schemes" content="light" />
@@ -105,9 +112,9 @@ export function EmailLayout({
             </Text>
             <Hr style={{ borderColor: brand.border, margin: "16px 0" }} />
             <Text style={{ margin: 0, fontSize: 12, lineHeight: "18px", color: brand.faint }}>
-              Tulvo · seu patrimônio num lugar só ·{" "}
+              {footerCopy[locale].tagline} ·{" "}
               <Link href={`${baseUrl}/privacidade`} style={{ color: brand.faint, textDecoration: "underline" }}>
-                Privacidade
+                {footerCopy[locale].privacy}
               </Link>
             </Text>
           </Section>

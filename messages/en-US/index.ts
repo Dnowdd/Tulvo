@@ -35,6 +35,7 @@ import reports from "./reports.json";
 import tags from "./tags.json";
 import tax from "./tax.json";
 import recap from "./recap.json";
+import reminders from "./reminders.json";
 
 const messages: typeof ptBR = {
   common,
@@ -73,6 +74,7 @@ const messages: typeof ptBR = {
   tags,
   tax,
   recap,
+  reminders,
 };
 
 export default messages;

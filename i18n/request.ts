@@ -13,8 +13,8 @@ export async function resolveLocale(): Promise<Locale> {
   return matchLocale((await headers()).get("accept-language"));
 }
 
-export default getRequestConfig(async () => {
-  const locale = await resolveLocale();
+export default getRequestConfig(async ({ locale: override }) => {
+  const locale = isLocale(override) ? override : await resolveLocale();
   return {
     locale,
     messages: (await loaders[locale]()).default,

@@ -231,8 +231,33 @@ Para importar uma vez, use **Extrato → Importar extrato → Meu Pluggy**, esco
 | `AI_ENCRYPTION_KEY`                        | não               | Criptografa chaves e segredos guardados. Usa o `BETTER_AUTH_SECRET` se vazio         |
 | `PLUGGY_ENABLED`                           | não               | Liga a integração com o Meu Pluggy (só para quem hospeda para si)                    |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | não               | Login com Google. Sem as duas, o botão do Google não aparece                         |
+| `CRON_SECRET`                              | para lembretes    | Protege `POST /api/cron/reminders`. Sem ele a rota sempre responde 401               |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`    | não               | Chaves do Web Push. Sem as duas, nenhuma opção de push aparece                       |
+| `VAPID_SUBJECT`                            | não               | Contato `mailto:` ou `https:` enviado aos serviços de push (padrão: `CONTACT_EMAIL`) |
 
 Para o login com Google, crie um cliente OAuth do tipo **Aplicativo da Web** no Google Cloud Console e cadastre `<BETTER_AUTH_URL>/api/auth/callback/google` como URI de redirecionamento autorizado (ex.: `http://localhost:3000/api/auth/callback/google`). As chaves de acesso (passkeys) usam o domínio de `BETTER_AUTH_URL`, então mantenha essa URL igual à que as pessoas acessam.
+
+### ⏰ Lembretes por e-mail e push
+
+O Tulvo envia um resumo diário de contas, faturas, orçamentos e metas por e-mail e, opcionalmente, como notificação push. Cada pessoa escolhe os canais, sobre o que ser lembrada e o horário em **Minha conta → Lembretes**. Por padrão o resumo por e-mail vem ativado para contas e faturas, e o push desativado. Todo e-mail tem um link assinado para cancelar a inscrição com um clique. A conta demo nunca recebe lembretes.
+
+Algo precisa chamar a rota do agendador a cada 15 minutos. Ela é idempotente: cada lembrete sai uma vez por canal, então chamar mais vezes é seguro.
+
+```bash
+curl -X POST https://seu-app/api/cron/reminders -H "Authorization: Bearer $CRON_SECRET"
+```
+
+- **AWS (o `infra/` deste repositório)**: passe `--parameters CronSecret=<segredo>` no `cdk deploy`. Uma regra do EventBridge invoca a função a cada 15 minutos. Com `CronSecret` vazio a regra fica desativada. `VapidPublicKey`, `VapidPrivateKey` e `VapidSubject` ativam o push.
+- **Vercel**: adicione um cron no `vercel.json` (`{ "crons": [{ "path": "/api/cron/reminders", "schedule": "*/15 * * * *" }] }`). A Vercel envia o `CRON_SECRET` como bearer token.
+- **Qualquer outro lugar**: `cron` do sistema ou um workflow do GitHub Actions com `schedule: - cron: "*/15 * * * *"` rodando o `curl` acima.
+
+Para o push, gere as chaves VAPID uma vez e mantenha a privada em segredo:
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+Sem `RESEND_API_KEY`, o resumo é registrado no console do servidor em desenvolvimento. O push exige HTTPS (ou `localhost`); no iPhone o app precisa estar instalado na Tela de Início antes.
 
 > [!WARNING]
 > As chaves de API e os segredos do Pluggy são criptografados com `AI_ENCRYPTION_KEY` (ou `BETTER_AUTH_SECRET`). Se você trocar esse valor, cada pessoa precisa cadastrar as chaves de novo.

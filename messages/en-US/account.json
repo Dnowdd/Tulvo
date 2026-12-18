@@ -211,5 +211,36 @@
       "current": "Use the account menu to sign out of this device.",
       "failed": "Couldn't sign out that session. Try again."
     }
+  },
+  "notifications": {
+    "title": "Reminders",
+    "description": "Get a daily digest of bills, invoices and budgets by email or on this device.",
+    "emailLabel": "Daily email digest",
+    "emailHelp": "One email a day with what is due or needs attention.",
+    "pushLabel": "Push notifications",
+    "pushHelp": "A notification on this device when something needs attention.",
+    "pushEnable": "Enable on this device",
+    "pushDisable": "Disable on this device",
+    "pushOn": "On for this device",
+    "pushOff": "Off for this device",
+    "pushDevices": "{count, plural, one {# device receives push} other {# devices receive push}}",
+    "pushTest": "Send test notification",
+    "pushTestSent": "Test notification sent.",
+    "pushTestFailed": "The test notification couldn't be delivered.",
+    "pushEnabled": "Push notifications enabled.",
+    "pushDisabled": "Push notifications disabled.",
+    "pushUnsupported": "This browser doesn't support push notifications. On iPhone, install Tulvo to the Home Screen first.",
+    "pushDenied": "Notifications are blocked for this site. Allow them in your browser settings and try again.",
+    "pushFailed": "Couldn't enable push notifications. Try again.",
+    "kindsLabel": "What to remind me about",
+    "kinds": {
+      "bills": "Bills and invoices",
+      "budgets": "Budgets at 80% and 100%",
+      "goals": "Goals and savings boxes"
+    },
+    "timeLabel": "Send around",
+    "timeHelp": "Reminders go out within three hours after this time (Brasília time).",
+    "saved": "Preferences saved.",
+    "failed": "Couldn't save your preferences."
   }
 }

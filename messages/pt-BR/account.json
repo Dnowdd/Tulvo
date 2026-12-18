@@ -211,5 +211,36 @@
       "current": "Use o menu da conta para sair deste aparelho.",
       "failed": "Não deu para encerrar essa sessão. Tente de novo."
     }
+  },
+  "notifications": {
+    "title": "Lembretes",
+    "description": "Receba um resumo diário de contas, faturas e orçamentos por e-mail ou neste aparelho.",
+    "emailLabel": "Resumo diário por e-mail",
+    "emailHelp": "Um e-mail por dia com o que vence ou pede atenção.",
+    "pushLabel": "Notificações push",
+    "pushHelp": "Uma notificação neste aparelho quando algo pedir atenção.",
+    "pushEnable": "Ativar neste aparelho",
+    "pushDisable": "Desativar neste aparelho",
+    "pushOn": "Ativas neste aparelho",
+    "pushOff": "Desativadas neste aparelho",
+    "pushDevices": "{count, plural, one {# aparelho recebe push} other {# aparelhos recebem push}}",
+    "pushTest": "Enviar notificação de teste",
+    "pushTestSent": "Notificação de teste enviada.",
+    "pushTestFailed": "Não foi possível entregar a notificação de teste.",
+    "pushEnabled": "Notificações push ativadas.",
+    "pushDisabled": "Notificações push desativadas.",
+    "pushUnsupported": "Este navegador não suporta notificações push. No iPhone, instale o Tulvo na Tela de Início primeiro.",
+    "pushDenied": "As notificações estão bloqueadas para este site. Libere nas configurações do navegador e tente de novo.",
+    "pushFailed": "Não foi possível ativar as notificações push. Tente de novo.",
+    "kindsLabel": "Sobre o que me lembrar",
+    "kinds": {
+      "bills": "Contas e faturas",
+      "budgets": "Orçamentos em 80% e 100%",
+      "goals": "Metas e cofrinhos"
+    },
+    "timeLabel": "Enviar por volta de",
+    "timeHelp": "Os lembretes saem até três horas depois deste horário (horário de Brasília).",
+    "saved": "Preferências salvas.",
+    "failed": "Não foi possível salvar suas preferências."
   }
 }

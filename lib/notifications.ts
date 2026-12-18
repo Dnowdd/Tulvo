@@ -5,13 +5,17 @@ import { getBudgets } from "@/lib/budgets";
 import { getCofrinhos } from "@/lib/cofrinhos";
 import { getCreditCards } from "@/lib/cards";
 import { getDebts } from "@/lib/debts";
-import { todayUtc } from "@/lib/dates";
+import { isoDay, todayUtc } from "@/lib/dates";
+import { kindOfNotification, reminderKey, type ReminderKind } from "@/lib/reminders-core";
+import type { Locale } from "@/i18n/config";
 import { fmt, fmt0 } from "@/lib/format";
 import { getGoals } from "@/lib/goals";
 import { getSubscriptions } from "@/lib/subscriptions";
 
 export interface AppNotification {
   id: string;
+  key: string;
+  kind: ReminderKind;
   icon: IconName;
   title: string;
   sub: string;
@@ -19,13 +23,13 @@ export interface AppNotification {
   tone: "warn" | "pos";
 }
 
-function daysUntilDue(dueDay: number): number {
+function nextDue(dueDay: number) {
   const now = todayUtc();
   const y = now.getUTCFullYear();
   const m = now.getUTCMonth();
   const d = now.getUTCDate();
   const due = new Date(Date.UTC(y, dueDay < d ? m + 1 : m, dueDay));
-  return Math.round((due.getTime() - now.getTime()) / 86_400_000);
+  return { days: Math.round((due.getTime() - now.getTime()) / 86_400_000), date: isoDay(due) };
 }
 
 type Translator = Awaited<ReturnType<typeof getTranslations<"shell.notifications">>>;
@@ -45,8 +49,12 @@ function dueLabel(t: Translator, days: number) {
   return t("due.in", { days });
 }
 
-export async function getNotifications(userId: string): Promise<AppNotification[]> {
-  const t = await getTranslations("shell.notifications");
+type NotificationDraft = Omit<AppNotification, "key" | "kind"> & { period?: string | null };
+
+export async function getNotifications(userId: string, locale?: Locale): Promise<AppNotification[]> {
+  const t = locale
+    ? await getTranslations({ locale, namespace: "shell.notifications" })
+    : await getTranslations("shell.notifications");
   const [cards, goals, savings, debts, subscriptions, budgets, bills] = await Promise.all([
     getCreditCards(userId),
     getGoals(userId),
@@ -56,15 +64,17 @@ export async function getNotifications(userId: string): Promise<AppNotification[
     getBudgets(userId),
     getBills(userId),
   ]);
-  const items: AppNotification[] = [];
+  const drafts: NotificationDraft[] = [];
+  const month = isoDay(todayUtc()).slice(0, 7);
 
   for (const card of cards) {
     if (card.openAmount <= 0) continue;
-    const days = daysUntilDue(card.dueDay);
+    const { days, date: dueDate } = nextDue(card.dueDay);
     if (days > 7) continue;
     const when = dueLabel(t, Math.max(days, 0));
-    items.push({
+    drafts.push({
       id: `card-${card.id}`,
+      period: dueDate,
       icon: "card",
       title: t("card.title", { name: card.name, when }),
       sub: t("card.sub", { amount: fmt0(card.openAmount) }),
@@ -75,7 +85,7 @@ export async function getNotifications(userId: string): Promise<AppNotification[
 
   for (const goal of goals.goals) {
     if (goal.done)
-      items.push({
+      drafts.push({
         id: `goal-${goal.id}`,
         icon: "target",
         title: t("goal.title", { name: goal.name }),
@@ -87,7 +97,7 @@ export async function getNotifications(userId: string): Promise<AppNotification[
 
   for (const cofrinho of savings.cofrinhos) {
     if (cofrinho.target != null && cofrinho.balance >= cofrinho.target) {
-      items.push({
+      drafts.push({
         id: `cofrinho-${cofrinho.id}`,
         icon: "coin",
         title: t("savingsBox.title", { name: cofrinho.name }),
@@ -106,8 +116,9 @@ export async function getNotifications(userId: string): Promise<AppNotification[
     const receiving = debt.kind === "A_RECEBER";
     const when = dueLabel(t, days);
     const amount = fmt0(debt.amount);
-    items.push({
+    drafts.push({
       id: `debt-${debt.id}`,
+      period: debt.dueDate,
       icon: "debt",
       title: receiving
         ? t("debt.receiveTitle", { counterpart: debt.counterpart, when })
@@ -121,8 +132,9 @@ export async function getNotifications(userId: string): Promise<AppNotification[
   for (const subscription of subscriptions.active) {
     const days = subscription.daysUntil;
     if (subscription.cancelReminder && days <= 7) {
-      items.push({
+      drafts.push({
         id: `subscription-cancel-${subscription.id}`,
+        period: subscription.nextChargeDate,
         icon: "repeat",
         title: t("subscription.cancelTitle", { name: subscription.name }),
         sub: subscription.nextAmount
@@ -132,8 +144,9 @@ export async function getNotifications(userId: string): Promise<AppNotification[
         tone: "warn",
       });
     } else if (subscription.overdue) {
-      items.push({
+      drafts.push({
         id: `subscription-overdue-${subscription.id}`,
+        period: subscription.nextChargeDate,
         icon: "repeat",
         title: t("subscription.confirmTitle", { name: subscription.name }),
         sub: t("subscription.confirmSub", { when: relativeDays(t, days) }),
@@ -141,8 +154,9 @@ export async function getNotifications(userId: string): Promise<AppNotification[
         tone: "warn",
       });
     } else if (days <= 3 && subscription.nextAmount > 0) {
-      items.push({
+      drafts.push({
         id: `subscription-${subscription.id}`,
+        period: subscription.nextChargeDate,
         icon: "repeat",
         title: t("subscription.upcomingTitle", { name: subscription.name, when: relativeDays(t, days) }),
         sub: fmt(subscription.nextAmount),
@@ -159,7 +173,7 @@ export async function getNotifications(userId: string): Promise<AppNotification[
     const receiving = bill.kind === "ENTRADA";
     const overdue = bill.daysUntil < 0;
     const amount = fmt(bill.amount);
-    items.push({
+    drafts.push({
       id: `bill-${bill.entryId}-${bill.date}`,
       icon: "calendar",
       title: overdue
@@ -179,8 +193,9 @@ export async function getNotifications(userId: string): Promise<AppNotification[
   for (const budget of budgets.budgets) {
     if (budget.status === "ok") continue;
     const over = budget.status === "over";
-    items.push({
+    drafts.push({
       id: `budget-${budget.id}-${budget.status}`,
+      period: month,
       icon: "gauge",
       title: over
         ? t("budget.overTitle", { name: budget.categoryName })
@@ -191,5 +206,9 @@ export async function getNotifications(userId: string): Promise<AppNotification[
     });
   }
 
-  return items;
+  return drafts.map(({ period, ...item }) => ({
+    ...item,
+    key: reminderKey(item.id, period),
+    kind: kindOfNotification(item.id),
+  }));
 }

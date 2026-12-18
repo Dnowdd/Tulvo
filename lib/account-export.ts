@@ -26,6 +26,9 @@ export async function exportUserData(userId: string) {
     monthlySummaries,
     taxSettings,
     passkeys,
+    notificationPreference,
+    pushSubscriptions,
+    notificationDeliveries,
   ] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
@@ -70,6 +73,16 @@ export async function exportUserData(userId: string) {
       ...owned,
       select: { id: true, name: true, deviceType: true, backedUp: true, createdAt: true },
     }),
+    prisma.notificationPreference.findUnique({ where: { userId } }),
+    prisma.pushSubscription.findMany({
+      ...owned,
+      select: { id: true, userAgent: true, createdAt: true, lastUsedAt: true },
+    }),
+    prisma.notificationDelivery.findMany({
+      ...owned,
+      orderBy: { sentAt: "asc" },
+      select: { key: true, channel: true, sentAt: true },
+    }),
   ]);
 
   return {
@@ -101,5 +114,8 @@ export async function exportUserData(userId: string) {
     monthlySummaries,
     taxSettings,
     passkeys,
+    notificationPreference,
+    pushSubscriptions,
+    notificationDeliveries,
   };
 }

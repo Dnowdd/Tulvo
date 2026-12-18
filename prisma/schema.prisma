@@ -34,22 +34,25 @@ model User {
   simulations       SavedSimulation[]
   debts             Debt[]
 
-  subscriptions        Subscription[]
-  subscriptionCharges  SubscriptionCharge[]
-  aiSettings           AiSettings?
-  pluggySettings       PluggySettings?
-  pluggySyncRuns       PluggySyncRun[]
-  merchants            Merchant[]
-  importRules          ImportRule[]
-  budgets              Budget[]
-  recurringEntries     RecurringEntry[]
-  recurringOccurrences RecurringOccurrence[]
-  tags                 Tag[]
-  monthlySummaries     MonthlySummary[]
-  taxSettings          TaxSettings?
-  twoFactorEnabled     Boolean?              @default(false)
-  twoFactors           TwoFactor[]
-  passkeys             Passkey[]
+  subscriptions          Subscription[]
+  subscriptionCharges    SubscriptionCharge[]
+  aiSettings             AiSettings?
+  pluggySettings         PluggySettings?
+  pluggySyncRuns         PluggySyncRun[]
+  merchants              Merchant[]
+  importRules            ImportRule[]
+  budgets                Budget[]
+  recurringEntries       RecurringEntry[]
+  recurringOccurrences   RecurringOccurrence[]
+  tags                   Tag[]
+  monthlySummaries       MonthlySummary[]
+  taxSettings            TaxSettings?
+  twoFactorEnabled       Boolean?                @default(false)
+  twoFactors             TwoFactor[]
+  passkeys               Passkey[]
+  notificationPreference NotificationPreference?
+  pushSubscriptions      PushSubscription[]
+  notificationDeliveries NotificationDelivery[]
 
   @@unique([email])
   @@map("user")
@@ -954,4 +957,48 @@ model ImportRule {
   @@index([categoryId])
   @@index([merchantId])
   @@map("import_rule")
+}
+
+model NotificationPreference {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailEnabled Boolean  @default(true)
+  pushEnabled  Boolean  @default(false)
+  kindBills    Boolean  @default(true)
+  kindBudgets  Boolean  @default(false)
+  kindGoals    Boolean  @default(false)
+  digestHour   Int      @default(8)
+  locale       String   @default("pt-BR")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("notification_preference")
+}
+
+model PushSubscription {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  @@index([userId])
+  @@map("push_subscription")
+}
+
+model NotificationDelivery {
+  id      String   @id @default(cuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key     String
+  channel String
+  sentAt  DateTime @default(now())
+
+  @@unique([userId, key, channel])
+  @@index([sentAt])
+  @@map("notification_delivery")
 }

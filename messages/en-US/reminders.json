@@ -1,0 +1,30 @@
+{
+  "email": {
+    "subject": "{count, plural, one {# reminder from Tulvo} other {# reminders from Tulvo}}",
+    "preview": "{count, plural, one {You have # reminder today.} other {You have # reminders today.}}",
+    "eyebrow": "Daily digest",
+    "title": "{count, plural, one {# thing needs attention} other {# things need attention}}",
+    "greeting": "Hi, {name}. Here is what is coming up.",
+    "cta": "Open Tulvo",
+    "footnote": "You get this email because daily reminders are on.",
+    "preferences": "Change preferences",
+    "unsubscribe": "Unsubscribe",
+    "groups": {
+      "bills": "Bills and invoices",
+      "budgets": "Budgets",
+      "goals": "Goals and savings"
+    }
+  },
+  "push": {
+    "manyTitle": "{count} reminders from Tulvo",
+    "testTitle": "Notifications are on",
+    "testBody": "This is a test notification from Tulvo."
+  },
+  "unsubscribe": {
+    "doneTitle": "You're unsubscribed",
+    "doneBody": "Tulvo won't send you the daily reminder email anymore. You can turn it back on any time in My account.",
+    "invalidTitle": "This link isn't valid",
+    "invalidBody": "It may have expired. Sign in and change your email preferences in My account.",
+    "open": "Open Tulvo"
+  }
+}

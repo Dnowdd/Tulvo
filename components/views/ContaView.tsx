@@ -11,6 +11,7 @@ import { PluggySettingsForm } from "@/components/pluggy/PluggySettingsForm";
 import { useTranslateAuthError } from "@/components/auth/AuthView";
 import { ErrorBox, Spinner, accountInput, dangerBtn, dangerSolidBtn } from "@/components/account/AccountParts";
 import { GoogleSection } from "@/components/account/GoogleSection";
+import { NotificationsSection, type NotificationPrefsDTO } from "@/components/account/NotificationsSection";
 import { PasskeysSection, type PasskeyDTO } from "@/components/account/PasskeysSection";
 import { SessionsSection } from "@/components/account/SessionsSection";
 import { TwoFactorSection } from "@/components/account/TwoFactorSection";
@@ -293,6 +294,7 @@ export function ContaView({
   pluggy,
   merchants,
   security,
+  notifications,
   demo = false,
 }: {
   name: string;
@@ -309,6 +311,7 @@ export function ContaView({
     now: string;
     google: { enabled: boolean; linked: boolean; error: string | null };
   };
+  notifications: { prefs: NotificationPrefsDTO; vapidPublicKey: string | null; pushEndpoints: string[] };
   demo?: boolean;
 }) {
   const t = useTranslations("account");
@@ -357,6 +360,14 @@ export function ContaView({
               />
             </Section>
           )}
+
+          <Section title={t("notifications.title")} description={t("notifications.description")}>
+            <NotificationsSection
+              prefs={notifications.prefs}
+              vapidPublicKey={notifications.vapidPublicKey}
+              pushEndpoints={notifications.pushEndpoints}
+            />
+          </Section>
 
           <Section title={t("ai.title")} description={t("ai.description")}>
             <AiSettingsForm status={ai} />

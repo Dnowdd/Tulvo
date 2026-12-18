@@ -220,22 +220,47 @@ For a one-time import, use **Statement → Import statement → Meu Pluggy**, se
 
 ## 🔧 Environment variables
 
-| Variable                                   | Required         | What it does                                                           |
-| ------------------------------------------ | ---------------- | ---------------------------------------------------------------------- |
-| `DATABASE_URL`                             | yes              | PostgreSQL connection string                                           |
-| `BETTER_AUTH_SECRET`                       | yes              | Session secret (`openssl rand -base64 32`)                             |
-| `BETTER_AUTH_URL`                          | yes              | Public URL of the app                                                  |
-| `RESEND_API_KEY`                           | production       | Sends verification and password reset emails. In dev, links are logged |
-| `EMAIL_FROM`                               | production       | Sender, e.g. `Tulvo <no-reply@your-domain.com>`                        |
-| `CONTACT_EMAIL`                            | production build | Contact shown on the Terms and Privacy pages                           |
-| `AUTH_RATE_LIMIT`                          | no               | Rate limiting is on in production. Set `on` to test it in dev          |
-| `DEMO_MODE`, `DEMO_EMAIL`, `DEMO_PASSWORD` | no               | Shared demo account                                                    |
-| `AI_SHARE_SERVER_KEY`, `ANTHROPIC_API_KEY` | no               | Share one Anthropic key with every user                                |
-| `AI_ENCRYPTION_KEY`                        | no               | Encrypts stored keys and secrets. Falls back to `BETTER_AUTH_SECRET`   |
-| `PLUGGY_ENABLED`                           | no               | Turns on the Meu Pluggy integration (self-hosting only)                |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no               | Google sign-in. Without both, no Google button is shown                |
+| Variable                                   | Required         | What it does                                                                      |
+| ------------------------------------------ | ---------------- | --------------------------------------------------------------------------------- |
+| `DATABASE_URL`                             | yes              | PostgreSQL connection string                                                      |
+| `BETTER_AUTH_SECRET`                       | yes              | Session secret (`openssl rand -base64 32`)                                        |
+| `BETTER_AUTH_URL`                          | yes              | Public URL of the app                                                             |
+| `RESEND_API_KEY`                           | production       | Sends verification and password reset emails. In dev, links are logged            |
+| `EMAIL_FROM`                               | production       | Sender, e.g. `Tulvo <no-reply@your-domain.com>`                                   |
+| `CONTACT_EMAIL`                            | production build | Contact shown on the Terms and Privacy pages                                      |
+| `AUTH_RATE_LIMIT`                          | no               | Rate limiting is on in production. Set `on` to test it in dev                     |
+| `DEMO_MODE`, `DEMO_EMAIL`, `DEMO_PASSWORD` | no               | Shared demo account                                                               |
+| `AI_SHARE_SERVER_KEY`, `ANTHROPIC_API_KEY` | no               | Share one Anthropic key with every user                                           |
+| `AI_ENCRYPTION_KEY`                        | no               | Encrypts stored keys and secrets. Falls back to `BETTER_AUTH_SECRET`              |
+| `PLUGGY_ENABLED`                           | no               | Turns on the Meu Pluggy integration (self-hosting only)                           |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no               | Google sign-in. Without both, no Google button is shown                           |
+| `CRON_SECRET`                              | for reminders    | Protects `POST /api/cron/reminders`. Without it the route always answers 401      |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`    | no               | Web Push keys. Without both, no push option is shown                              |
+| `VAPID_SUBJECT`                            | no               | `mailto:` or `https:` contact sent to push services (defaults to `CONTACT_EMAIL`) |
 
 For Google sign-in, create an OAuth client of type **Web application** in the Google Cloud Console and add `<BETTER_AUTH_URL>/api/auth/callback/google` as an authorized redirect URI (e.g. `http://localhost:3000/api/auth/callback/google`). Passkeys are bound to the domain of `BETTER_AUTH_URL`, so keep it equal to the URL people open.
+
+### ⏰ Reminders by email and push
+
+Tulvo sends a daily digest of bills, invoices, budgets and goals by email, and optionally as push notifications. Each person picks the channels, what to be reminded about and the hour in **My account → Reminders**. By default the email digest is on for bills and invoices and push is off. Every email has a signed one-click unsubscribe link. The demo account never receives reminders.
+
+Something has to call the scheduler route every 15 minutes. It is idempotent: each reminder is sent once per channel, so calling it more often is safe.
+
+```bash
+curl -X POST https://your-app/api/cron/reminders -H "Authorization: Bearer $CRON_SECRET"
+```
+
+- **AWS (this repo's `infra/`)**: pass `--parameters CronSecret=<secret>` to `cdk deploy`. An EventBridge rule then invokes the function every 15 minutes. With an empty `CronSecret` the rule stays disabled. `VapidPublicKey`, `VapidPrivateKey` and `VapidSubject` enable push.
+- **Vercel**: add a cron in `vercel.json` (`{ "crons": [{ "path": "/api/cron/reminders", "schedule": "*/15 * * * *" }] }`). Vercel sends `CRON_SECRET` as a bearer token.
+- **Anywhere else**: system `cron` or a GitHub Actions workflow with `schedule: - cron: "*/15 * * * *"` running the `curl` above.
+
+For push, generate the VAPID keys once and keep the private one secret:
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+Without `RESEND_API_KEY` the digest is logged to the server console in development. Push needs HTTPS (or `localhost`); on iPhone the app must be installed to the Home Screen first.
 
 > [!WARNING]
 > Stored API keys and Pluggy secrets are encrypted with `AI_ENCRYPTION_KEY` (or `BETTER_AUTH_SECRET`). If you change it, users have to enter their keys again.

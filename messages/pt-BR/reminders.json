@@ -1,0 +1,30 @@
+{
+  "email": {
+    "subject": "{count, plural, one {# lembrete do Tulvo} other {# lembretes do Tulvo}}",
+    "preview": "{count, plural, one {Você tem # lembrete hoje.} other {Você tem # lembretes hoje.}}",
+    "eyebrow": "Resumo diário",
+    "title": "{count, plural, one {# item pede sua atenção} other {# itens pedem sua atenção}}",
+    "greeting": "Oi, {name}. Veja o que vem por aí.",
+    "cta": "Abrir o Tulvo",
+    "footnote": "Você recebe este e-mail porque os lembretes diários estão ativados.",
+    "preferences": "Mudar preferências",
+    "unsubscribe": "Cancelar inscrição",
+    "groups": {
+      "bills": "Contas e faturas",
+      "budgets": "Orçamentos",
+      "goals": "Metas e cofrinhos"
+    }
+  },
+  "push": {
+    "manyTitle": "{count} lembretes do Tulvo",
+    "testTitle": "Notificações ativadas",
+    "testBody": "Esta é uma notificação de teste do Tulvo."
+  },
+  "unsubscribe": {
+    "doneTitle": "Inscrição cancelada",
+    "doneBody": "O Tulvo não vai mais enviar o e-mail diário de lembretes. Você pode reativar quando quiser em Minha conta.",
+    "invalidTitle": "Este link não é válido",
+    "invalidBody": "Ele pode ter expirado. Entre na sua conta e mude as preferências de e-mail em Minha conta.",
+    "open": "Abrir o Tulvo"
+  }
+}

@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { ReactElement } from "react";
 import { Resend } from "resend";
+import DigestEmail, { type DigestEmailProps } from "@/emails/DigestEmail";
 import PasswordChangedEmail from "@/emails/PasswordChangedEmail";
 import ResetPasswordEmail from "@/emails/ResetPasswordEmail";
 import VerifyEmail from "@/emails/VerifyEmail";
@@ -19,21 +20,24 @@ async function send({
   react,
   idempotencyKey,
   devLink,
+  headers,
 }: {
   to: string;
   subject: string;
   react: ReactElement;
   idempotencyKey: string;
   devLink?: string;
-}) {
+  headers?: Record<string, string>;
+}): Promise<boolean> {
   if (!resend) {
     if (process.env.NODE_ENV === "production") throw new Error("RESEND_API_KEY não configurada.");
     console.info(`[email] ${subject} → ${to}${devLink ? `\n${devLink}` : ""}`);
-    return;
+    return true;
   }
   if (!from) throw new Error("EMAIL_FROM não configurado.");
-  const { error } = await resend.emails.send({ from, to, subject, react }, { idempotencyKey });
+  const { error } = await resend.emails.send({ from, to, subject, react, headers }, { idempotencyKey });
   if (error) console.error(`[email] Falha ao enviar "${subject}": ${error.message}`);
+  return !error;
 }
 
 export function sendVerificationEmail(user: { id: string; name: string; email: string }, url: string, token: string) {
@@ -62,5 +66,23 @@ export function sendPasswordChangedEmail(user: { id: string; name: string; email
     subject: "Sua senha do Tulvo foi alterada",
     react: PasswordChangedEmail({ name: user.name, baseUrl: appUrl() }),
     idempotencyKey: `password-changed/${user.id}/${Date.now()}`,
+  });
+}
+
+export function sendReminderDigestEmail(
+  user: { id: string; email: string },
+  input: { subject: string; unsubscribeUrl: string; idempotencyKey: string } & Omit<DigestEmailProps, "baseUrl">,
+) {
+  const { subject, idempotencyKey, ...props } = input;
+  return send({
+    to: user.email,
+    subject,
+    react: DigestEmail({ ...props, baseUrl: appUrl() }),
+    idempotencyKey,
+    devLink: props.unsubscribeUrl,
+    headers: {
+      "List-Unsubscribe": `<${props.unsubscribeUrl}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
   });
 }

@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { ContaView } from "@/components/views/ContaView";
 import { getAiStatus } from "@/lib/ai/client";
 import { isDemoEmail } from "@/lib/demo-config";
+import { vapidPublicKey } from "@/lib/push";
+import { withDefaults } from "@/lib/reminders-core";
 import { listOwnMerchants } from "@/lib/merchants/data";
 import { getPluggyStatus } from "@/lib/pluggy/status";
 import { prisma } from "@/lib/prisma";
@@ -17,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ContaPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const [{ user, session }, { error }] = await Promise.all([requireSession(), searchParams]);
-  const [ai, pluggy, merchants, credential, google, passkeys, sessions] = await Promise.all([
+  const [ai, pluggy, merchants, credential, google, passkeys, sessions, preference, pushDevices] = await Promise.all([
     getAiStatus(user),
     getPluggyStatus(user),
     listOwnMerchants(user.id),
@@ -32,7 +34,10 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
       select: { id: true, name: true, createdAt: true, backedUp: true },
     }),
     listActiveSessions(user.id, session.id),
+    prisma.notificationPreference.findUnique({ where: { userId: user.id } }),
+    prisma.pushSubscription.findMany({ where: { userId: user.id }, select: { endpoint: true } }),
   ]);
+  const prefs = withDefaults(preference);
   return (
     <ContaView
       name={user.name}
@@ -52,6 +57,17 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
           linked: Boolean(google),
           error: typeof error === "string" ? error : null,
         },
+      }}
+      notifications={{
+        prefs: {
+          emailEnabled: prefs.emailEnabled,
+          kindBills: prefs.kindBills,
+          kindBudgets: prefs.kindBudgets,
+          kindGoals: prefs.kindGoals,
+          digestHour: prefs.digestHour,
+        },
+        vapidPublicKey: vapidPublicKey(),
+        pushEndpoints: pushDevices.map((device) => device.endpoint),
       }}
       demo={isDemoEmail(user.email)}
     />
