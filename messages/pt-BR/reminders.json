@@ -8,7 +8,8 @@
     "cta": "Abrir o Tulvo",
     "footnote": "Você recebe este e-mail porque os lembretes diários estão ativados.",
     "preferences": "Mudar preferências",
-    "unsubscribe": "Cancelar inscrição",
+    "unsubscribe": "Desativar todos os e-mails de lembretes",
+    "unsubscribeKind": "Parar e-mails sobre {group}",
     "groups": {
       "bills": "Contas e faturas",
       "budgets": "Orçamentos",
@@ -23,6 +24,9 @@
   "unsubscribe": {
     "doneTitle": "Inscrição cancelada",
     "doneBody": "O Tulvo não vai mais enviar o e-mail diário de lembretes. Você pode reativar quando quiser em Minha conta.",
+    "kindTitle": "E-mails de “{group}” desativados",
+    "kindBody": "O Tulvo não vai mais enviar e-mails sobre “{group}”. Os outros lembretes continuam como você definiu em Minha conta.",
+    "all": "Desativar todos os lembretes por e-mail",
     "invalidTitle": "Este link não é válido",
     "invalidBody": "Ele pode ter expirado. Entre na sua conta e mude as preferências de e-mail em Minha conta.",
     "open": "Abrir o Tulvo"

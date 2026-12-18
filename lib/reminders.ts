@@ -17,7 +17,7 @@ import {
   type ReminderItem,
   type ReminderPreferences,
 } from "@/lib/reminders-core";
-import { signUnsubscribeToken } from "@/lib/unsubscribe-token";
+import { signUnsubscribeToken, type UnsubscribeKind } from "@/lib/unsubscribe-token";
 
 const BATCH_SIZE = 100;
 const CONCURRENCY = 5;
@@ -67,7 +67,9 @@ async function deliverEmail(
   const locale = localeOf(prefs.locale);
   const t = await getTranslations({ locale, namespace: "reminders.email" });
   const count = items.length;
-  const token = signUnsubscribeToken({ userId: user.id, kind: "digest" }, unsubscribeSecret());
+  const secret = unsubscribeSecret();
+  const unsubscribeUrl = (kind: UnsubscribeKind) =>
+    `${appUrl()}/api/lembretes/cancelar?token=${signUnsubscribeToken({ userId: user.id, kind }, secret)}`;
   const ok = await sendReminderDigestEmail(user, {
     subject: t("subject", { count }),
     locale,
@@ -79,9 +81,11 @@ async function deliverEmail(
     footnote: t("footnote"),
     preferencesLabel: t("preferences"),
     unsubscribeLabel: t("unsubscribe"),
-    unsubscribeUrl: `${appUrl()}/api/lembretes/cancelar?token=${token}`,
+    unsubscribeUrl: unsubscribeUrl("digest"),
     groups: groupDigest(items).map((group) => ({
       label: t(`groups.${group.kind}`),
+      unsubscribeLabel: t("unsubscribeKind", { group: t(`groups.${group.kind}`) }),
+      unsubscribeUrl: unsubscribeUrl(group.kind),
       items: group.items.map(({ title, sub, href }) => ({ title, sub, href })),
     })),
     idempotencyKey: `reminder-digest/${user.id}/${items

@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { createHmac } from "node:crypto";
 import { test } from "node:test";
-import ts from "typescript";
+import { fileURLToPath } from "node:url";
+import { buildSync } from "esbuild";
 
 async function load(path) {
-  const source = readFileSync(new URL(path, import.meta.url), "utf8");
-  const { outputText } = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+  const { outputFiles } = buildSync({
+    entryPoints: [fileURLToPath(new URL(path, import.meta.url))],
+    bundle: true,
+    write: false,
+    format: "esm",
+    platform: "node",
   });
-  return import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
+  return import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 }
 
 const core = await load("../lib/reminders-core.ts");
@@ -140,4 +144,23 @@ test("cron auth accepts the header and the bearer form only with the right secre
 test("cron auth is closed when no secret is configured", () => {
   assert.equal(isCronAuthorized(headers({ authorization: "Bearer " }), ""), false);
   assert.equal(isCronAuthorized(headers({ "x-cron-secret": "x" }), undefined), false);
+});
+
+test("unsubscribe tokens carry a reminder kind, still accept the legacy digest kind and reject unknown kinds", () => {
+  for (const kind of ["digest", "bills", "budgets", "goals"]) {
+    const token = signUnsubscribeToken({ userId: "u1", kind }, "secret", 1000);
+    assert.deepEqual(verifyUnsubscribeToken(token, "secret", 2000), { userId: "u1", kind });
+  }
+  const legacyBody = Buffer.from(JSON.stringify({ u: "u1", k: "digest", e: 5000 })).toString("base64url");
+  const legacy = `${legacyBody}.${createHmac("sha256", "secret").update(legacyBody).digest("base64url")}`;
+  assert.deepEqual(verifyUnsubscribeToken(legacy, "secret", 2000), { userId: "u1", kind: "digest" });
+  const unknownBody = Buffer.from(JSON.stringify({ u: "u1", k: "everything", e: 5000 })).toString("base64url");
+  const unknown = `${unknownBody}.${createHmac("sha256", "secret").update(unknownBody).digest("base64url")}`;
+  assert.equal(verifyUnsubscribeToken(unknown, "secret", 2000), null);
+});
+
+test("every reminder kind has its own preference field", () => {
+  const prefs = core.withDefaults(null);
+  for (const kind of core.REMINDER_KINDS) assert.equal(typeof prefs[core.KIND_PREFERENCE_FIELD[kind]], "boolean");
+  assert.equal(new Set(Object.values(core.KIND_PREFERENCE_FIELD)).size, core.REMINDER_KINDS.length);
 });

@@ -13,7 +13,12 @@ export interface DigestEmailProps {
   unsubscribeLabel: string;
   unsubscribeUrl: string;
   preferencesLabel: string;
-  groups: { label: string; items: { title: string; sub: string; href: string }[] }[];
+  groups: {
+    label: string;
+    unsubscribeLabel: string;
+    unsubscribeUrl: string;
+    items: { title: string; sub: string; href: string }[];
+  }[];
 }
 
 export default function DigestEmail({
@@ -31,6 +36,8 @@ export default function DigestEmail({
   groups = [
     {
       label: "Bills and invoices",
+      unsubscribeLabel: "Stop emails about bills and invoices",
+      unsubscribeUrl: "http://localhost:3000/api/lembretes/cancelar?token=y",
       items: [{ title: "Rent is due tomorrow", sub: "R$ 1.800,00 to pay", href: "/contas-a-pagar" }],
     },
   ],
@@ -92,6 +99,9 @@ export default function DigestEmail({
               </Text>
             </Section>
           ))}
+          <Link href={group.unsubscribeUrl} style={{ fontSize: 12, color: brand.faint, textDecoration: "underline" }}>
+            {group.unsubscribeLabel}
+          </Link>
         </Section>
       ))}
       <CallToAction href={baseUrl}>{cta}</CallToAction>

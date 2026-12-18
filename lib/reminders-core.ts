@@ -44,6 +44,12 @@ const KIND_BY_PREFIX: [string, ReminderKind][] = [
   ["cofrinho-", "goals"],
 ];
 
+export const KIND_PREFERENCE_FIELD = {
+  bills: "kindBills",
+  budgets: "kindBudgets",
+  goals: "kindGoals",
+} as const satisfies Record<ReminderKind, keyof ReminderPreferences>;
+
 export function kindOfNotification(id: string): ReminderKind {
   return KIND_BY_PREFIX.find(([prefix]) => id.startsWith(prefix))?.[1] ?? "bills";
 }

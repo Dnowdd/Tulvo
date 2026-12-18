@@ -8,7 +8,8 @@
     "cta": "Open Tulvo",
     "footnote": "You get this email because daily reminders are on.",
     "preferences": "Change preferences",
-    "unsubscribe": "Unsubscribe",
+    "unsubscribe": "Turn off all reminder emails",
+    "unsubscribeKind": "Stop emails about {group}",
     "groups": {
       "bills": "Bills and invoices",
       "budgets": "Budgets",
@@ -23,6 +24,9 @@
   "unsubscribe": {
     "doneTitle": "You're unsubscribed",
     "doneBody": "Tulvo won't send you the daily reminder email anymore. You can turn it back on any time in My account.",
+    "kindTitle": "Emails about “{group}” are off",
+    "kindBody": "Tulvo won't email you about “{group}” anymore. Your other reminders stay as you set them in My account.",
+    "all": "Turn off all email reminders",
     "invalidTitle": "This link isn't valid",
     "invalidBody": "It may have expired. Sign in and change your email preferences in My account.",
     "open": "Open Tulvo"
