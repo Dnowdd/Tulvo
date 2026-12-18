@@ -12,6 +12,7 @@ import { useTranslateAuthError } from "@/components/auth/AuthView";
 import { ErrorBox, Spinner, accountInput, dangerBtn, dangerSolidBtn } from "@/components/account/AccountParts";
 import { GoogleSection } from "@/components/account/GoogleSection";
 import { PasskeysSection, type PasskeyDTO } from "@/components/account/PasskeysSection";
+import { SessionsSection } from "@/components/account/SessionsSection";
 import { TwoFactorSection } from "@/components/account/TwoFactorSection";
 import { Icon } from "@/components/ui/Icon";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
@@ -21,6 +22,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import type { AiStatus } from "@/lib/ai/models";
 import type { MerchantDTO } from "@/lib/merchants/types";
 import type { PluggyStatus } from "@/lib/pluggy/config";
+import type { ActiveSessionDTO } from "@/lib/sessions";
 import { authClient } from "@/lib/auth-client";
 import { btn, btnAccent, card, field, fieldLabel, inputWrap, page } from "@/lib/ui";
 
@@ -303,6 +305,8 @@ export function ContaView({
     hasPassword: boolean;
     twoFactorEnabled: boolean;
     passkeys: PasskeyDTO[];
+    sessions: ActiveSessionDTO[];
+    now: string;
     google: { enabled: boolean; linked: boolean; error: string | null };
   };
   demo?: boolean;
@@ -338,6 +342,10 @@ export function ContaView({
 
           <Section title={t("passkeys.title")} description={t("passkeys.description")}>
             <PasskeysSection passkeys={security.passkeys} />
+          </Section>
+
+          <Section title={t("sessions.title")} description={t("sessions.description")}>
+            <SessionsSection sessions={security.sessions} now={security.now} />
           </Section>
 
           {security.google.enabled && (

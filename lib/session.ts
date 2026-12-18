@@ -10,3 +10,9 @@ export async function requireUser() {
   if (!session) redirect("/login");
   return session.user;
 }
+
+export async function requireSession() {
+  const session = await currentSession();
+  if (!session) redirect("/login");
+  return session;
+}

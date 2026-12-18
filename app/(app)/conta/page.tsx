@@ -7,7 +7,8 @@ import { listOwnMerchants } from "@/lib/merchants/data";
 import { getPluggyStatus } from "@/lib/pluggy/status";
 import { prisma } from "@/lib/prisma";
 import { googleAuthEnabled } from "@/lib/social-auth";
-import { requireUser } from "@/lib/session";
+import { requireSession } from "@/lib/session";
+import { listActiveSessions } from "@/lib/sessions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("account.meta");
@@ -15,8 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContaPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const [user, { error }] = await Promise.all([requireUser(), searchParams]);
-  const [ai, pluggy, merchants, credential, google, passkeys] = await Promise.all([
+  const [{ user, session }, { error }] = await Promise.all([requireSession(), searchParams]);
+  const [ai, pluggy, merchants, credential, google, passkeys, sessions] = await Promise.all([
     getAiStatus(user),
     getPluggyStatus(user),
     listOwnMerchants(user.id),
@@ -30,6 +31,7 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
       orderBy: { createdAt: "asc" },
       select: { id: true, name: true, createdAt: true, backedUp: true },
     }),
+    listActiveSessions(user.id, session.id),
   ]);
   return (
     <ContaView
@@ -42,6 +44,8 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
       security={{
         hasPassword: Boolean(credential),
         twoFactorEnabled: Boolean(user.twoFactorEnabled),
+        sessions,
+        now: new Date().toISOString(),
         passkeys: passkeys.map((item) => ({ ...item, createdAt: item.createdAt?.toISOString() ?? null })),
         google: {
           enabled: googleAuthEnabled(),

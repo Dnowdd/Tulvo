@@ -184,5 +184,32 @@
       "notVerified": "Google hasn't verified that email, so we can't connect it.",
       "lastMethod": "You need another way to sign in before disconnecting Google."
     }
+  },
+  "sessions": {
+    "title": "Where you're signed in",
+    "description": "Devices with an open session. Sign out of any you don't recognize.",
+    "listLabel": "Active sessions",
+    "browserOn": "{browser} on {os}",
+    "unknownDevice": "Unknown device",
+    "thisDevice": "This device",
+    "activeNow": "Active now",
+    "lastActive": "Last active {when}",
+    "ip": "IP {ip}",
+    "revoke": "Sign out",
+    "revokeLabel": "Sign out of {device}",
+    "revoked": "Session signed out.",
+    "revokedAll": "Signed out of all other sessions.",
+    "onlyThis": "You're only signed in on this device.",
+    "revokeAll": {
+      "trigger": "Sign out all other sessions",
+      "title": "Sign out everywhere else?",
+      "description": "{count, plural, one {# other session} other {# other sessions}} will be signed out. This device stays signed in.",
+      "submit": "Sign out others"
+    },
+    "errors": {
+      "notFound": "That session has already ended.",
+      "current": "Use the account menu to sign out of this device.",
+      "failed": "Couldn't sign out that session. Try again."
+    }
   }
 }

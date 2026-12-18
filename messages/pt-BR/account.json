@@ -184,5 +184,32 @@
       "notVerified": "O Google não verificou esse e-mail, então não dá para conectar.",
       "lastMethod": "Você precisa de outra forma de entrar antes de desconectar o Google."
     }
+  },
+  "sessions": {
+    "title": "Onde você está conectado",
+    "description": "Aparelhos com sessão aberta. Encerre qualquer uma que você não reconheça.",
+    "listLabel": "Sessões ativas",
+    "browserOn": "{browser} no {os}",
+    "unknownDevice": "Aparelho desconhecido",
+    "thisDevice": "Este aparelho",
+    "activeNow": "Ativo agora",
+    "lastActive": "Ativo {when}",
+    "ip": "IP {ip}",
+    "revoke": "Encerrar",
+    "revokeLabel": "Encerrar sessão em {device}",
+    "revoked": "Sessão encerrada.",
+    "revokedAll": "Todas as outras sessões foram encerradas.",
+    "onlyThis": "Você só está conectado neste aparelho.",
+    "revokeAll": {
+      "trigger": "Encerrar todas as outras sessões",
+      "title": "Sair de todos os outros aparelhos?",
+      "description": "{count, plural, one {# outra sessão será encerrada} other {# outras sessões serão encerradas}}. Este aparelho continua conectado.",
+      "submit": "Encerrar as outras"
+    },
+    "errors": {
+      "notFound": "Essa sessão já foi encerrada.",
+      "current": "Use o menu da conta para sair deste aparelho.",
+      "failed": "Não deu para encerrar essa sessão. Tente de novo."
+    }
   }
 }
