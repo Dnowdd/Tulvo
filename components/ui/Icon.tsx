@@ -40,7 +40,11 @@ export type IconName =
   | "gauge"
   | "camera"
   | "receipt"
-  | "landmark";
+  | "landmark"
+  | "shield"
+  | "key"
+  | "device"
+  | "phone";
 
 interface IconProps {
   name: IconName;
@@ -121,6 +125,30 @@ export function Icon({ name, size = 18, sw = 1.7 }: IconProps) {
       <g {...p}>
         <path d="M4.5 2.5h11v15l-2.2-1.4-2.1 1.4-2.2-1.4-2.1 1.4-2.4-1.4V2.5z" />
         <path d="M7.5 6.5h5M7.5 9.5h5M7.5 12.5h3" />
+      </g>
+    ),
+    shield: (
+      <g {...p}>
+        <path d="M10 2.5l6 2.2v4.6c0 3.9-2.6 6.9-6 8.2-3.4-1.3-6-4.3-6-8.2V4.7l6-2.2z" />
+        <path d="M7.4 10l1.8 1.8 3.4-3.6" />
+      </g>
+    ),
+    key: (
+      <g {...p}>
+        <circle cx="6.5" cy="13.5" r="3.5" />
+        <path d="M9 11l7.5-7.5M14 6l2 2M12 8l1.5 1.5" />
+      </g>
+    ),
+    device: (
+      <g {...p}>
+        <rect x="3.5" y="4" width="13" height="9" rx="1.5" />
+        <path d="M1.5 16h17" />
+      </g>
+    ),
+    phone: (
+      <g {...p}>
+        <rect x="5.5" y="2" width="9" height="16" rx="2" />
+        <path d="M9 15h2" />
       </g>
     ),
     landmark: (

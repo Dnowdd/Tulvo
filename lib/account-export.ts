@@ -28,7 +28,15 @@ export async function exportUserData(userId: string) {
   ] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { id: true, name: true, email: true, emailVerified: true, createdAt: true, updatedAt: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        emailVerified: true,
+        twoFactorEnabled: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     }),
     prisma.category.findMany(owned),
     prisma.bankAccount.findMany(owned),

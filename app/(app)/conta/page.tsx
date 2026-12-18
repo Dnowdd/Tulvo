@@ -5,6 +5,7 @@ import { getAiStatus } from "@/lib/ai/client";
 import { isDemoEmail } from "@/lib/demo-config";
 import { listOwnMerchants } from "@/lib/merchants/data";
 import { getPluggyStatus } from "@/lib/pluggy/status";
+import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,10 +15,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ContaPage() {
   const user = await requireUser();
-  const [ai, pluggy, merchants] = await Promise.all([
+  const [ai, pluggy, merchants, credential] = await Promise.all([
     getAiStatus(user),
     getPluggyStatus(user),
     listOwnMerchants(user.id),
+    prisma.account.findFirst({
+      where: { userId: user.id, providerId: "credential", password: { not: null } },
+      select: { id: true },
+    }),
   ]);
   return (
     <ContaView
@@ -27,6 +32,7 @@ export default async function ContaPage() {
       ai={ai}
       pluggy={pluggy}
       merchants={merchants}
+      security={{ hasPassword: Boolean(credential), twoFactorEnabled: Boolean(user.twoFactorEnabled) }}
       demo={isDemoEmail(user.email)}
     />
   );

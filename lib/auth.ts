@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import { demoEnabled, isDemoEmail } from "@/lib/demo-config";
 import { seedDefaultCategories } from "@/lib/categories";
 import { sendPasswordChangedEmail, sendResetPasswordEmail, sendVerificationEmail } from "@/lib/email";
@@ -16,6 +17,10 @@ const DEMO_LOCKED_PATHS = new Set([
   "/revoke-session",
   "/revoke-sessions",
   "/revoke-other-sessions",
+  "/two-factor/enable",
+  "/two-factor/disable",
+  "/two-factor/get-totp-uri",
+  "/two-factor/generate-backup-codes",
 ]);
 
 const demoGuard = createAuthMiddleware(async (ctx) => {
@@ -40,6 +45,7 @@ const demoGuard = createAuthMiddleware(async (ctx) => {
 });
 
 export const auth = betterAuth({
+  appName: "Tulvo",
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   hooks: {
     before: demoGuard,
@@ -95,7 +101,7 @@ export const auth = betterAuth({
       "/delete-user": { window: 60 * 10, max: 5 },
     },
   },
-  plugins: [nextCookies()],
+  plugins: [twoFactor({ issuer: "Tulvo", allowPasswordless: true }), nextCookies()],
 });
 
 export type Session = typeof auth.$Infer.Session;

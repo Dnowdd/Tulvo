@@ -47,6 +47,8 @@ model User {
   tags                 Tag[]
   monthlySummaries     MonthlySummary[]
   taxSettings          TaxSettings?
+  twoFactorEnabled     Boolean?              @default(false)
+  twoFactors           TwoFactor[]
 
   @@unique([email])
   @@map("user")
@@ -598,6 +600,19 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model TwoFactor {
+  id          String   @id
+  secret      String
+  backupCodes String
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified    Boolean? @default(true)
+
+  @@index([secret])
+  @@index([userId])
+  @@map("two_factor")
 }
 
 model RateLimit {

@@ -29,7 +29,12 @@
     "newTooShort": "A nova senha precisa ter pelo menos 8 caracteres.",
     "mismatch": "As senhas não coincidem.",
     "wrongCurrent": "A senha atual está incorreta.",
-    "changed": "Senha alterada. Encerramos as sessões em outros aparelhos."
+    "changed": "Senha alterada. Encerramos as sessões em outros aparelhos.",
+    "noPassword": {
+      "body": "Você entra sem senha. Quer ter uma também? A gente manda um link por e-mail para criar.",
+      "submit": "Enviar link por e-mail",
+      "sent": "Link enviado para {email}. Abra para criar sua senha."
+    }
   },
   "ai": {
     "title": "Inteligência artificial",
@@ -57,5 +62,67 @@
     "confirmWord": "EXCLUIR",
     "confirmLabel": "Digite {word} para confirmar",
     "wrongPassword": "Senha incorreta."
+  },
+  "twoFactor": {
+    "title": "Verificação em duas etapas",
+    "description": "Pede um código do app autenticador quando você entra com a senha.",
+    "app": "App autenticador",
+    "on": "Ativada",
+    "off": "Desativada",
+    "onBody": "Entrar com a senha também pede um código de 6 dígitos. Guarde seus códigos de backup em um lugar seguro.",
+    "offBody": "Use um app como Google Authenticator, 1Password ou Authy para proteger sua conta mesmo se a senha vazar.",
+    "password": "Sua senha",
+    "enabled": "Verificação em duas etapas ativada.",
+    "disabled": "Verificação em duas etapas desativada.",
+    "setup": {
+      "trigger": "Ativar",
+      "keyCopied": "Chave copiada.",
+      "password": {
+        "title": "Ativar verificação em duas etapas",
+        "description": "Confirme que é você para começar.",
+        "noPassword": "Você vai escanear um QR code com o app autenticador e confirmar com um código.",
+        "submit": "Continuar"
+      },
+      "scan": {
+        "title": "Escaneie o QR code",
+        "description": "Abra o app autenticador, adicione uma conta e escaneie o código. Depois digite os 6 dígitos que aparecerem.",
+        "qrLabel": "QR code para o app autenticador",
+        "manual": "Não consegue escanear? Digite esta chave",
+        "copyKey": "Copiar chave",
+        "code": "Código de 6 dígitos",
+        "submit": "Confirmar e ativar"
+      },
+      "codes": {
+        "title": "Guarde seus códigos de backup",
+        "description": "Cada código permite entrar uma vez se você perder o celular.",
+        "done": "Já guardei"
+      }
+    },
+    "codes": {
+      "warning": "Você não vai ver estes códigos de novo. Baixe ou copie agora.",
+      "listLabel": "Códigos de backup",
+      "copy": "Copiar códigos",
+      "download": "Baixar .txt",
+      "copied": "Códigos copiados.",
+      "copyFailed": "Não deu para copiar. Selecione o texto e copie manualmente.",
+      "fileHeader": "Códigos de backup do Tulvo para {email}. Cada código funciona uma vez."
+    },
+    "regenerate": {
+      "trigger": "Novos códigos de backup",
+      "title": "Novos códigos de backup",
+      "description": "Os códigos antigos param de funcionar na hora.",
+      "submit": "Gerar novos códigos",
+      "done": "Novos códigos de backup gerados."
+    },
+    "disable": {
+      "trigger": "Desativar",
+      "title": "Desativar a verificação em duas etapas?",
+      "description": "Entrar vai pedir só a senha. Seus códigos de backup param de funcionar.",
+      "submit": "Desativar"
+    },
+    "errors": {
+      "wrongPassword": "Senha incorreta.",
+      "invalidCode": "Esse código não funcionou. Confira o horário do celular e tente o código mais recente."
+    }
   }
 }

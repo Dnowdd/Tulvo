@@ -134,6 +134,11 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+.mf-qr {
+  --qr-fg: oklch(0.2 0.075 282);
+  --qr-bg: oklch(0.955 0.03 290);
+}
+
 .rc-story {
   --rc-night: oklch(0.2 0.075 282);
   --rc-grape: oklch(0.34 0.16 281);

@@ -18,6 +18,7 @@ import {
   authSubmit,
 } from "@/components/auth/AuthShell";
 import { DemoButton } from "@/components/auth/DemoButton";
+import { TwoFactorStep } from "@/components/auth/TwoFactorStep";
 import { authClient } from "@/lib/auth-client";
 import { field, fieldLabel, inputWrap } from "@/lib/ui";
 
@@ -63,6 +64,7 @@ export function AuthView({
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState<Sent>(null);
   const [resent, setResent] = useState(false);
+  const [twoFactor, setTwoFactor] = useState(false);
 
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
@@ -112,7 +114,7 @@ export function AuthView({
       return;
     }
 
-    const { error: authError } = await authClient.signIn.email({
+    const { data, error: authError } = await authClient.signIn.email({
       email: cleanEmail,
       password,
       callbackURL: "/verificar-email",
@@ -121,6 +123,12 @@ export function AuthView({
       setPending(false);
       if (authError.code === "EMAIL_NOT_VERIFIED") return setSent({ kind: "verify", email: cleanEmail });
       return setError(translateAuthError(authError));
+    }
+    if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+      setPending(false);
+      setPassword("");
+      setTwoFactor(true);
+      return;
     }
     router.push(next);
     router.refresh();
@@ -138,6 +146,14 @@ export function AuthView({
     if (authError) return setError(translateAuthError(authError));
     setResent(true);
   };
+
+  if (twoFactor) {
+    return (
+      <AuthShell>
+        <TwoFactorStep next={next} onBack={() => setTwoFactor(false)} />
+      </AuthShell>
+    );
+  }
 
   if (sent) {
     return (

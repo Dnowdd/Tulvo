@@ -9,6 +9,8 @@ import { MerchantManager } from "@/components/merchants/MerchantManager";
 import { PluggyConnectionsLink } from "@/components/pluggy/PluggyConnectionLinks";
 import { PluggySettingsForm } from "@/components/pluggy/PluggySettingsForm";
 import { useTranslateAuthError } from "@/components/auth/AuthView";
+import { ErrorBox, Spinner, accountInput, dangerBtn, dangerSolidBtn } from "@/components/account/AccountParts";
+import { TwoFactorSection } from "@/components/account/TwoFactorSection";
 import { Icon } from "@/components/ui/Icon";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { Modal } from "@/components/ui/Modal";
@@ -19,8 +21,6 @@ import type { MerchantDTO } from "@/lib/merchants/types";
 import type { PluggyStatus } from "@/lib/pluggy/config";
 import { authClient } from "@/lib/auth-client";
 import { btn, btnAccent, card, field, fieldLabel, inputWrap, page } from "@/lib/ui";
-
-const input = "min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-faint";
 
 function Section({
   title,
@@ -42,18 +42,6 @@ function Section({
       <div className="min-w-0 flex-1">{children}</div>
     </section>
   );
-}
-
-function ErrorBox({ children }: { children: ReactNode }) {
-  return (
-    <div role="alert" className="rounded-field bg-neg-soft px-3.25 py-2.75 text-[13px] font-semibold text-neg">
-      {children}
-    </div>
-  );
-}
-
-function Spinner() {
-  return <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />;
 }
 
 function ProfileForm({ name: initialName, email }: { name: string; email: string }) {
@@ -89,7 +77,7 @@ function ProfileForm({ name: initialName, email }: { name: string; email: string
         <div className={inputWrap}>
           <input
             id="profile-name"
-            className={input}
+            className={accountInput}
             value={name}
             maxLength={80}
             autoComplete="name"
@@ -161,7 +149,7 @@ function PasswordForm() {
             <input
               id={item.id}
               type="password"
-              className={input}
+              className={accountInput}
               required
               maxLength={128}
               autoComplete={item.auto}
@@ -179,6 +167,37 @@ function PasswordForm() {
         </button>
       </div>
     </form>
+  );
+}
+
+function SetPasswordNotice({ email }: { email: string }) {
+  const t = useTranslations("account.security.noPassword");
+  const translateAuthError = useTranslateAuthError();
+  const [pending, setPending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const send = async () => {
+    if (pending) return;
+    setPending(true);
+    setError(null);
+    const { error: authError } = await authClient.requestPasswordReset({ email, redirectTo: "/redefinir-senha" });
+    setPending(false);
+    if (authError) return setError(translateAuthError(authError));
+    setSent(true);
+  };
+
+  return (
+    <div className="flex max-w-md flex-col gap-3.5">
+      <p className="text-sm leading-relaxed text-muted">{sent ? t("sent", { email }) : t("body")}</p>
+      {error && <ErrorBox>{error}</ErrorBox>}
+      {!sent && (
+        <button type="button" className={`${btn} w-fit`} onClick={send} disabled={pending}>
+          {pending && <Spinner />}
+          {t("submit")}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -221,7 +240,7 @@ function DeleteAccountModal({ onClose }: { onClose: () => void }) {
             <input
               id="delete-password"
               type="password"
-              className={input}
+              className={accountInput}
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
@@ -236,7 +255,7 @@ function DeleteAccountModal({ onClose }: { onClose: () => void }) {
           <div className={inputWrap}>
             <input
               id="delete-confirm"
-              className={input}
+              className={accountInput}
               autoComplete="off"
               value={confirmation}
               onChange={(event) => setConfirmation(event.target.value)}
@@ -248,11 +267,7 @@ function DeleteAccountModal({ onClose }: { onClose: () => void }) {
           <button type="button" className={btn} onClick={onClose} disabled={pending}>
             {tCommon("actions.cancel")}
           </button>
-          <button
-            type="submit"
-            disabled={!ready || pending}
-            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[22px] bg-neg px-4.5 text-[13.5px] font-semibold text-white transition hover:brightness-[1.07] active:scale-[0.97] disabled:cursor-default disabled:opacity-50"
-          >
+          <button type="submit" disabled={!ready || pending} className={dangerSolidBtn}>
             {pending && <Spinner />}
             {t("trigger")}
           </button>
@@ -269,6 +284,7 @@ export function ContaView({
   ai,
   pluggy,
   merchants,
+  security,
   demo = false,
 }: {
   name: string;
@@ -277,6 +293,7 @@ export function ContaView({
   ai: AiStatus;
   pluggy: PluggyStatus;
   merchants: MerchantDTO[];
+  security: { hasPassword: boolean; twoFactorEnabled: boolean };
   demo?: boolean;
 }) {
   const t = useTranslations("account");
@@ -301,7 +318,11 @@ export function ContaView({
           </Section>
 
           <Section title={t("security.title")} description={t("security.description")}>
-            <PasswordForm />
+            {security.hasPassword ? <PasswordForm /> : <SetPasswordNotice email={email} />}
+          </Section>
+
+          <Section title={t("twoFactor.title")} description={t("twoFactor.description")}>
+            <TwoFactorSection enabled={security.twoFactorEnabled} hasPassword={security.hasPassword} email={email} />
           </Section>
 
           <Section title={t("ai.title")} description={t("ai.description")}>
@@ -345,11 +366,7 @@ export function ContaView({
 
       {!demo && (
         <Section danger title={t("delete.title")} description={t("delete.description")}>
-          <button
-            type="button"
-            className="inline-flex h-10 w-fit cursor-pointer items-center gap-1.75 rounded-[22px] border border-neg/30 bg-surface px-4 text-[13.5px] font-semibold text-neg transition hover:bg-neg-soft active:scale-[0.97]"
-            onClick={() => setDeleting(true)}
-          >
+          <button type="button" className={dangerBtn} onClick={() => setDeleting(true)}>
             <Icon name="trash" size={15} sw={1.9} />
             {t("delete.trigger")}
           </button>

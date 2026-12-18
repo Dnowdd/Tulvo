@@ -29,7 +29,12 @@
     "newTooShort": "The new password must be at least 8 characters.",
     "mismatch": "The passwords don't match.",
     "wrongCurrent": "The current password is incorrect.",
-    "changed": "Password changed. We signed you out of other devices."
+    "changed": "Password changed. We signed you out of other devices.",
+    "noPassword": {
+      "body": "You sign in without a password. Want one too? We'll email you a link to create it.",
+      "submit": "Email me a link",
+      "sent": "Link sent to {email}. Open it to create your password."
+    }
   },
   "ai": {
     "title": "Artificial intelligence",
@@ -57,5 +62,67 @@
     "confirmWord": "DELETE",
     "confirmLabel": "Type {word} to confirm",
     "wrongPassword": "Incorrect password."
+  },
+  "twoFactor": {
+    "title": "Two-step verification",
+    "description": "Ask for a code from an authenticator app when you sign in with your password.",
+    "app": "Authenticator app",
+    "on": "On",
+    "off": "Off",
+    "onBody": "Signing in with your password also asks for a 6-digit code. Keep your backup codes somewhere safe.",
+    "offBody": "Use an app like Google Authenticator, 1Password or Authy to protect your account even if your password leaks.",
+    "password": "Your password",
+    "enabled": "Two-step verification is on.",
+    "disabled": "Two-step verification is off.",
+    "setup": {
+      "trigger": "Turn on",
+      "keyCopied": "Key copied.",
+      "password": {
+        "title": "Turn on two-step verification",
+        "description": "Confirm it's you to start.",
+        "noPassword": "You'll scan a QR code with your authenticator app and confirm with a code.",
+        "submit": "Continue"
+      },
+      "scan": {
+        "title": "Scan the QR code",
+        "description": "Open your authenticator app, add an account and scan the code. Then type the 6 digits it shows.",
+        "qrLabel": "QR code for your authenticator app",
+        "manual": "Can't scan? Enter this key",
+        "copyKey": "Copy key",
+        "code": "6-digit code",
+        "submit": "Confirm and turn on"
+      },
+      "codes": {
+        "title": "Save your backup codes",
+        "description": "Each code signs you in once if you lose your phone.",
+        "done": "I saved them"
+      }
+    },
+    "codes": {
+      "warning": "You won't see these codes again. Download or copy them now.",
+      "listLabel": "Backup codes",
+      "copy": "Copy codes",
+      "download": "Download .txt",
+      "copied": "Codes copied.",
+      "copyFailed": "Couldn't copy. Select the text and copy it by hand.",
+      "fileHeader": "Tulvo backup codes for {email}. Each code works once."
+    },
+    "regenerate": {
+      "trigger": "New backup codes",
+      "title": "New backup codes",
+      "description": "Your old codes stop working right away.",
+      "submit": "Create new codes",
+      "done": "New backup codes created."
+    },
+    "disable": {
+      "trigger": "Turn off",
+      "title": "Turn off two-step verification?",
+      "description": "Signing in will only ask for your password. Your backup codes stop working.",
+      "submit": "Turn off"
+    },
+    "errors": {
+      "wrongPassword": "Incorrect password.",
+      "invalidCode": "That code didn't work. Check the time on your phone and try the newest code."
+    }
   }
 }
