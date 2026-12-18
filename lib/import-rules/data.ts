@@ -18,12 +18,18 @@ export const importRuleSelect = {
   description: true,
   category: { select: { id: true, userId: true, name: true, kind: true } },
   merchant: { select: merchantSelect },
+  tags: { select: { id: true, userId: true, name: true, hue: true } },
 } satisfies Prisma.ImportRuleSelect;
 
 type ImportRuleRow = Prisma.ImportRuleGetPayload<{ select: typeof importRuleSelect }>;
 
 function ownedTargets(rule: ImportRuleRow) {
+  const tags = rule.tags
+    .filter((tag) => tag.userId === rule.userId)
+    .map(({ id, name, hue }) => ({ id, name, hue }))
+    .sort((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id));
   return {
+    tags,
     category: rule.category?.userId === rule.userId ? rule.category : null,
     merchant:
       rule.merchant && (rule.merchant.userId === null || rule.merchant.userId === rule.userId) ? rule.merchant : null,
@@ -31,7 +37,7 @@ function ownedTargets(rule: ImportRuleRow) {
 }
 
 export function importRuleDTO(row: ImportRuleRow) {
-  const { category, merchant } = ownedTargets(row);
+  const { category, merchant, tags } = ownedTargets(row);
   return {
     id: row.id,
     scope: row.scope,
@@ -43,6 +49,7 @@ export function importRuleDTO(row: ImportRuleRow) {
     category: category ? { id: category.id, name: category.name, kind: category.kind } : null,
     merchantId: merchant?.id ?? null,
     merchant: toMerchantDTO(merchant),
+    tags,
   };
 }
 
@@ -58,7 +65,7 @@ export async function loadImportRules(
     select: importRuleSelect,
   });
   return rules.map((row) => {
-    const { category, merchant } = ownedTargets(row);
+    const { category, merchant, tags } = ownedTargets(row);
     return {
       id: row.id,
       scope: row.scope,
@@ -72,6 +79,8 @@ export async function loadImportRules(
       categoryName: category?.name ?? null,
       merchantId: merchant?.id ?? null,
       merchantName: merchant?.name ?? null,
+      tagIds: tags.map(({ id }) => id),
+      tags,
     };
   });
 }

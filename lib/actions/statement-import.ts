@@ -7,6 +7,7 @@ import { isoDay, parseDay } from "@/lib/dates";
 import { isDemoEmail } from "@/lib/demo-config";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { loadImportRules } from "@/lib/import-rules/data";
+import { attachRuleTags } from "@/lib/import-rules/apply-tags";
 import { matchImportRules } from "@/lib/import-rules/match";
 import { incrementAccountBalances, transferEntries } from "@/lib/ledger-write";
 import { loadMerchantCandidates } from "@/lib/merchants/data";
@@ -329,6 +330,7 @@ export async function previewStatementImport(formData: FormData): Promise<Result
       loadImportRules(user.id),
     ]);
     const merchantNames = new Map(rules.map(({ merchantId, merchantName }) => [merchantId, merchantName]));
+    const ruleTagRefs = new Map(rules.flatMap(({ tags = [] }) => tags.map((tag) => [tag.id, tag] as const)));
     const byFingerprint = new Map(identities.map((identity) => [identity.fingerprint, identity]));
     const prepared = rows.map(({ fingerprint, ...row }) => {
       const identity = byFingerprint.get(fingerprint);
@@ -434,12 +436,14 @@ export async function previewStatementImport(formData: FormData): Promise<Result
                 kind: row.amountCents > 0 ? "RECEITA" : "DESPESA",
               });
           const merchantName = rule.merchantId ? merchantNames.get(rule.merchantId) : undefined;
+          const ruleTags = (rule.tagIds ?? []).flatMap((id) => ruleTagRefs.get(id) ?? []);
           const ruleSuggestion =
-            rule.description || rule.categoryId || merchantName
+            rule.description || rule.categoryId || merchantName || ruleTags.length
               ? {
                   description: rule.description,
                   categoryId: rule.categoryId,
                   merchant: rule.merchantId && merchantName ? { id: rule.merchantId, name: merchantName } : undefined,
+                  tags: ruleTags.length ? ruleTags : undefined,
                 }
               : undefined;
           return {
@@ -584,6 +588,7 @@ async function saveStatement(
       const used = new Set(previous.map((item) => item.transactionId));
       const balanceChanges = new Map<string, bigint>();
       const newEntries: Prisma.TransactionCreateManyInput[] = [];
+      const ruleTags = new Map<string, string[]>();
       const originalNames = new Map<string, { source: string; forMerchantGuess: boolean }>();
       const identities: Prisma.StatementImportIdentityCreateManyInput[] = [];
       const conversions = new Map<string, string>();
@@ -782,6 +787,7 @@ async function saveStatement(
             },
             row.amountCents,
           );
+          if (rule.tagIds) ruleTags.set(transactionId, rule.tagIds);
           if (description !== sourceDescription) {
             originalNames.set(transactionId, {
               source: sourceDescription,
@@ -871,6 +877,7 @@ async function saveStatement(
           entry.merchantId = guessMerchant(source, candidates)?.id ?? null;
         }
         await tx.transaction.createMany({ data: newEntries });
+        await attachRuleTags(tx, "transaction", ruleTags);
       }
       for (const [id, amount] of [...amountUpdates].sort(([left], [right]) => left.localeCompare(right))) {
         await tx.transaction.update({ where: { id, userId }, data: { amount } });

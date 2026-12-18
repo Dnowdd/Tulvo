@@ -4,6 +4,7 @@ import { useCallback, useId, useState, useTransition } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { MerchantSelect } from "@/components/merchants/MerchantSelect";
 import { FieldSelect } from "@/components/ui/FieldSelect";
+import { TagInput } from "@/components/tags/TagInput";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
@@ -15,11 +16,12 @@ import { compactText } from "@/lib/merchants/match";
 import { btn, btnAccent, card, field, fieldLabel, inputWrap } from "@/lib/ui";
 
 type Categories = Extract<Awaited<ReturnType<typeof listImportRules>>, { ok: true }>["data"]["categories"];
+type TagOptions = Extract<Awaited<ReturnType<typeof listImportRules>>, { ok: true }>["data"]["tags"];
 type Preview = Extract<Awaited<ReturnType<typeof previewImportRule>>, { ok: true }>["data"];
 type Source = Exclude<ImportRuleScope, "all">;
 const scopes = ["all", "bank", "card"] as const;
 const operators = ["exact", "contains"] as const;
-const changeFields = ["description", "category", "merchant"] as const;
+const changeFields = ["description", "category", "merchant", "tags"] as const;
 const textInput =
   "min-w-0 flex-1 rounded-sm bg-transparent text-sm text-text placeholder:text-faint focus-visible:outline-2 focus-visible:outline-accent";
 
@@ -88,11 +90,13 @@ function RulePreviewResults({ result }: { result: Preview }) {
 export function ImportRuleEditor({
   rule,
   categories,
+  tags,
   onCancel,
   onSaved,
 }: {
   rule: ImportRuleDTO | null;
   categories: Categories;
+  tags: TagOptions;
   onCancel: () => void;
   onSaved: () => void;
 }) {
@@ -106,6 +110,7 @@ export function ImportRuleEditor({
   const [description, setDescription] = useState(rule?.description ?? "");
   const [categoryId, setCategoryId] = useState(rule?.categoryId ?? "");
   const [merchant, setMerchant] = useState<MerchantDTO | null>(rule?.merchant ?? null);
+  const [tagIds, setTagIds] = useState<string[]>(rule?.tags.map(({ id }) => id) ?? []);
   const [sample, setSample] = useState("");
   const [sampleScope, setSampleScope] = useState<Source>("bank");
   const [sampleKind, setSampleKind] = useState<ImportRuleCategoryKind>("DESPESA");
@@ -116,7 +121,8 @@ export function ImportRuleEditor({
   const [saving, startSave] = useTransition();
   const focusHeading = useCallback((element: HTMLHeadingElement | null) => element?.focus(), []);
   const busy = previewing || saving;
-  const ready = compactText(pattern).length >= 2 && Boolean(description.trim() || categoryId || merchant);
+  const ready =
+    compactText(pattern).length >= 2 && Boolean(description.trim() || categoryId || merchant || tagIds.length);
   const allowedCategories = categories.filter(({ kind }) => scope !== "card" || kind === "DESPESA");
   const draft = {
     id: rule?.id,
@@ -127,6 +133,7 @@ export function ImportRuleEditor({
     description: description.trim() || null,
     categoryId: categoryId || null,
     merchantId: merchant?.id ?? null,
+    tagIds,
   };
   const sampleSource = scope === "all" ? sampleScope : scope;
 
@@ -274,6 +281,19 @@ export function ImportRuleEditor({
               invalidatePreview();
             }}
           />
+          <div className="grid gap-1.5">
+            <TagInput
+              id={`${id}-tags`}
+              tags={tags}
+              value={tagIds}
+              onChange={(value) => {
+                setTagIds(value);
+                invalidatePreview();
+              }}
+              disabled={busy}
+            />
+            <p className="text-xs text-muted">{t("tagsHint")}</p>
+          </div>
         </fieldset>
       </section>
 

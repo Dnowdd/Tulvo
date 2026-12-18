@@ -183,6 +183,7 @@
     "reviewImportRule": "Regra pessoal para esta compra",
     "reviewImportDescription": "Salvar como {description}",
     "reviewImportMerchant": "Estabelecimento {merchant}",
+    "reviewImportTags": "Tags {tags}",
     "reviewImportCategory": "Categoria {category}",
     "reviewMatchedEntry": "Será vinculada a “{description}” no Tulvo ({date}, {amount}).",
     "reviewPossibleEntry": "Possível correspondência no Tulvo · “{description}” ({date}, {amount})",

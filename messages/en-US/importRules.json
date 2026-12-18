@@ -45,9 +45,11 @@
   "target": {
     "description": "Description",
     "category": "Category",
-    "merchant": "Merchant"
+    "merchant": "Merchant",
+    "tags": "Tags"
   },
   "descriptionPlaceholder": "E.g. iFood order",
+  "tagsHint": "Added to new entries on top of any tags you set yourself.",
   "keepCategory": "Keep category",
   "emptyValue": "Blank",
   "preview": {
@@ -76,6 +78,7 @@
     "notFound": "This rule is no longer available.",
     "category": "Choose an available category for this rule.",
     "merchant": "Choose an available merchant for this rule.",
+    "tags": "Choose available tags for this rule (up to 10).",
     "load": "Couldn’t load your rules. Try again.",
     "save": "Couldn’t save the rule. Try again.",
     "remove": "Couldn’t delete the rule. Try again.",

@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { isoDay, parseDay } from "@/lib/dates";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { attachRuleTags } from "@/lib/import-rules/apply-tags";
 import { matchImportRules, type ImportRule } from "@/lib/import-rules/match";
 import { incrementAccountBalances } from "@/lib/ledger-write";
 import { guessMerchant, type MerchantCandidate } from "@/lib/merchants/match";
@@ -233,6 +234,7 @@ export async function syncBankLedger(
   );
   const review = [...held];
   const entries: Prisma.TransactionCreateManyInput[] = [];
+  const ruleTags = new Map<string, string[]>();
   const newIdentities: Prisma.StatementImportIdentityCreateManyInput[] = [];
   let balanceDelta = 0;
 
@@ -274,6 +276,7 @@ export async function syncBankLedger(
     const description = defaults.description ?? originalDescription;
     const id = randomUUID();
     changed.push({ ...historyDetails({ ...row, externalId: row.externalId }), status: "created", transactionId: id });
+    if (defaults.tagIds) ruleTags.set(id, defaults.tagIds);
     entries.push({
       id,
       userId: user.id,
@@ -309,6 +312,7 @@ export async function syncBankLedger(
   if (Math.abs(projected) > MAX_BALANCE_CENTS) throw new Error("Account balance overflow");
   if (entries.length) {
     await tx.transaction.createMany({ data: entries });
+    await attachRuleTags(tx, "transaction", ruleTags);
     await incrementAccountBalances(tx, new Map([[accountId, balanceDelta / 100]]));
   }
   if (newIdentities.length) await tx.statementImportIdentity.createMany({ data: newIdentities });

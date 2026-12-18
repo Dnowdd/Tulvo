@@ -1,6 +1,7 @@
 import { Fragment, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { TagChip } from "@/components/tags/TagChip";
 import { Money } from "@/components/ui/Money";
 import { suggestCategories } from "@/lib/actions/ai";
 import { fmt } from "@/lib/format";
@@ -575,7 +576,8 @@ function ReviewRow({
     !choice.transfer &&
     ((rule?.description && rule.description === description) ||
       (rule?.categoryId && rule.categoryId === choice.categoryId) ||
-      (rule?.merchant && rule.merchant.id === choice.merchantId));
+      (rule?.merchant && rule.merchant.id === choice.merchantId) ||
+      rule?.tags?.length);
   return (
     <>
       <tr
@@ -622,7 +624,14 @@ function ReviewRow({
           {row.detail && !changedDescription && (
             <div className="mt-0.5 text-sm leading-snug wrap-anywhere text-muted">{row.detail}</div>
           )}
-          {ruleApplied && <p className="mt-1 text-xs font-medium text-muted">{t("row.ruleApplied")}</p>}
+          {ruleApplied && (
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <p className="text-xs font-medium text-muted">{t("row.ruleApplied")}</p>
+              {rule?.tags?.map((tag) => (
+                <TagChip key={tag.id} name={tag.name} hue={tag.hue} />
+              ))}
+            </div>
+          )}
           {pluggyReason && <p className="mt-1 text-sm leading-snug text-muted">{t(`pluggyReasons.${pluggyReason}`)}</p>}
           {pluggyReason && visibleCandidate && (
             <p

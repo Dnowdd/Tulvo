@@ -155,16 +155,20 @@ export function PluggyCardReview({ id, onClose }: { id: string; onClose: () => v
                   })}
                 </span>
               )}
-              {defaults && (defaults.description || defaults.merchant || defaults.category) && (
-                <span className="grid gap-1 rounded-field bg-surface-2 p-2.5 text-xs wrap-anywhere text-muted">
-                  <span className="font-semibold text-text">{t("reviewImportRule")}</span>
-                  {defaults.description && (
-                    <span>{t("reviewImportDescription", { description: defaults.description })}</span>
-                  )}
-                  {defaults.merchant && <span>{t("reviewImportMerchant", { merchant: defaults.merchant })}</span>}
-                  {defaults.category && <span>{t("reviewImportCategory", { category: defaults.category })}</span>}
-                </span>
-              )}
+              {defaults &&
+                (defaults.description || defaults.merchant || defaults.category || defaults.tags?.length) && (
+                  <span className="grid gap-1 rounded-field bg-surface-2 p-2.5 text-xs wrap-anywhere text-muted">
+                    <span className="font-semibold text-text">{t("reviewImportRule")}</span>
+                    {defaults.description && (
+                      <span>{t("reviewImportDescription", { description: defaults.description })}</span>
+                    )}
+                    {defaults.merchant && <span>{t("reviewImportMerchant", { merchant: defaults.merchant })}</span>}
+                    {defaults.category && <span>{t("reviewImportCategory", { category: defaults.category })}</span>}
+                    {defaults.tags?.length ? (
+                      <span>{t("reviewImportTags", { tags: defaults.tags.join(", ") })}</span>
+                    ) : null}
+                  </span>
+                )}
               <select
                 className={`${inputWrap} w-full text-sm text-text`}
                 value={choice}

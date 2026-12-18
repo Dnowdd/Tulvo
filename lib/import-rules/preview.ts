@@ -23,13 +23,19 @@ type PreviewSource = ImportRuleMatchInput & {
   categoryName?: string | null;
   merchantId?: string | null;
   merchantName?: string | null;
+  tags?: { id: string; name: string }[];
 };
 
 export type ImportRulePreviewRow = Pick<
   PreviewSource,
   "id" | "scope" | "origin" | "date" | "description" | "amountCents"
 > & {
-  changes: { description?: { before: string; after: string }; category?: FieldChange; merchant?: FieldChange };
+  changes: {
+    description?: { before: string; after: string };
+    category?: FieldChange;
+    merchant?: FieldChange;
+    tags?: FieldChange;
+  };
 };
 
 const dates = [{ date: "desc" }, { id: "desc" }] as const;
@@ -58,6 +64,7 @@ export async function readRulePreviewSources(
             date: true,
             category: { select: { id: true, name: true, userId: true } },
             merchant: { select: { id: true, name: true, userId: true } },
+            tags: { select: { id: true, name: true } },
             statementImportIdentities: {
               where: { sourceDescription: { not: null } },
               orderBy: { linkedAt: "desc" },
@@ -79,6 +86,7 @@ export async function readRulePreviewSources(
             date: true,
             category: { select: { id: true, name: true, userId: true } },
             merchant: { select: { id: true, name: true, userId: true } },
+            tags: { select: { id: true, name: true } },
           },
         })
       : [],
@@ -100,6 +108,7 @@ export async function readRulePreviewSources(
   function storedTargets(entry: {
     category: { id: string; name: string; userId: string } | null;
     merchant: { id: string; name: string; userId: string | null } | null;
+    tags: { id: string; name: string }[];
   }) {
     const category = entry.category?.userId === user.id ? entry.category : null;
     const merchant = entry.merchant?.userId === null || entry.merchant?.userId === user.id ? entry.merchant : null;
@@ -108,6 +117,7 @@ export async function readRulePreviewSources(
       categoryName: category?.name ?? null,
       merchantId: merchant?.id ?? null,
       merchantName: merchant?.name ?? null,
+      tags: entry.tags,
     };
   }
   const history: PreviewSource[] = [
@@ -190,6 +200,7 @@ export function summarizeImportRulePreview(
   const proposed = [...others, draft];
   const categories = new Map(proposed.map((rule) => [rule.categoryId, rule.categoryName ?? null]));
   const merchants = new Map(proposed.map((rule) => [rule.merchantId, rule.merchantName ?? null]));
+  const tagNames = new Map(proposed.flatMap((rule) => (rule.tags ?? []).map((tag) => [tag.id, tag.name] as const)));
   const preview: ImportRulePreviewRow[] = [];
   let affectedCount = 0;
   for (const row of sources.rows) {
@@ -209,6 +220,13 @@ export function summarizeImportRulePreview(
       const original = before.merchantId ? (merchants.get(before.merchantId) ?? null) : (row.merchantName ?? null);
       const target = merchants.get(after.merchantId) ?? null;
       changes.merchant = { before: original, after: target };
+    }
+    const labels = new Map([...tagNames, ...(row.tags ?? []).map((tag) => [tag.id, tag.name] as const)]);
+    const merged = [...new Set([...(row.tags ?? []).map(({ id }) => id), ...(before.tagIds ?? [])])];
+    const added = (after.tagIds ?? []).filter((id) => !merged.includes(id));
+    if (added.length) {
+      const join = (ids: string[]) => (ids.length ? ids.map((id) => labels.get(id) ?? id).join(", ") : null);
+      changes.tags = { before: join(merged), after: join([...merged, ...added]) };
     }
     if (!Object.keys(changes).length) continue;
     affectedCount++;

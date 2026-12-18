@@ -399,6 +399,7 @@ const cardRule = {
   categoryId: "coffee-category",
   categoryName: "Food",
   categoryKind: "DESPESA",
+  tagIds: [],
 };
 
 test("card rules enrich new purchases while preserving preview identity and explicit matches", async () => {

@@ -50,6 +50,8 @@ function rule(overrides) {
     categoryId: null,
     categoryKind: null,
     merchantId: null,
+    tagIds: [],
+    tags: [],
     ...overrides,
   };
 }
@@ -91,6 +93,14 @@ const input = {
   merchantId: merchant.id,
 };
 
+const tagRows = [
+  { id: "trip", userId: "owner", name: "Trip", hue: 10 },
+  { id: "work", userId: "owner", name: "Work", hue: 20 },
+  { id: "alien", userId: "other", name: "Alien", hue: 30 },
+];
+const tagsOf = (relation) =>
+  relation ? (relation.set ?? relation.connect).map(({ id }) => tagRows.find((tag) => tag.id === id)) : undefined;
+
 function fixture({ loaded = [], duplicate = null, count = 0 } = {}) {
   const writes = [];
   const updates = [];
@@ -117,19 +127,25 @@ function fixture({ loaded = [], duplicate = null, count = 0 } = {}) {
       async create({ data }) {
         assert.equal(data.userId, "owner");
         writes.push(data);
-        return { ...data, id: "created", category, merchant };
+        return { ...data, id: "created", category, merchant, tags: tagsOf(data.tags) };
       },
       async update({ where, data }) {
         assert.equal(where.userId, "owner");
         const current = loaded.find(({ id, userId }) => id === where.id && userId === where.userId);
         if (!current) throw Object.assign(new Error(), { code: "P2025" });
         updates.push(data);
-        return { ...current, ...data };
+        return { ...current, ...data, ...(data.tags && { tags: tagsOf(data.tags) }) };
       },
       async delete({ where }) {
         assert.equal(where.userId, "owner");
         if (!loaded.some(({ id, userId }) => id === where.id && userId === where.userId))
           throw Object.assign(new Error(), { code: "P2025" });
+      },
+    },
+    tag: {
+      async findMany({ where }) {
+        assert.equal(where.userId, "owner");
+        return tagRows.filter(({ id, userId }) => where.id.in.includes(id) && userId === where.userId);
       },
     },
     category: {
@@ -213,4 +229,84 @@ test("loads only valid rule targets and previews matching rows without writes", 
   assert.deepEqual(writes, []);
   assert.deepEqual(updates, []);
   assert.deepEqual(revalidations, []);
+});
+
+test("tags from every matching rule are merged by priority, capped, and skipped for other scopes", () => {
+  const many = Array.from({ length: 12 }, (_, index) => `t${String(index).padStart(2, "0")}`);
+  const rules = [
+    rule({ id: "global", tagIds: ["a", "b"] }),
+    rule({
+      id: "exact",
+      operator: "exact",
+      pattern: "Cafe e Pao",
+      normalizedPattern: "cafe e pao",
+      tagIds: ["b", "c"],
+    }),
+    rule({ id: "card", scope: "card", tagIds: ["card-only"] }),
+    rule({ id: "off", enabled: false, tagIds: ["off"] }),
+    rule({ id: "empty" }),
+  ];
+  const bank = { scope: "bank", description: "Cafe e Pao", kind: "DESPESA" };
+  assert.deepEqual(matchImportRules(rules, bank), { tagIds: ["b", "c", "a"] });
+  assert.deepEqual(matchImportRules([...rules].reverse(), bank), { tagIds: ["b", "c", "a"] });
+  assert.deepEqual(matchImportRules(rules, { ...bank, scope: "card" }), { tagIds: ["b", "c", "card-only", "a"] });
+  assert.deepEqual(matchImportRules([rule({ tagIds: many })], bank).tagIds, many.slice(0, 10));
+  assert.deepEqual(matchImportRules([rule({ id: "plain" })], bank), {});
+});
+
+test("saves a tag-only rule scoped to the owner and rejects foreign or excess tags", async () => {
+  const { writes, updates } = fixture({ loaded: [rule({ id: "edit", userId: "owner", category, merchant })] });
+  const tagOnly = { ...input, description: null, categoryId: null, merchantId: null };
+  assert.deepEqual(await saveImportRule({ ...tagOnly, tagIds: [] }), { ok: false, error: "invalidInput" });
+  assert.deepEqual(await saveImportRule({ ...tagOnly, tagIds: ["alien"] }), { ok: false, error: "tags" });
+  assert.deepEqual(await saveImportRule({ ...tagOnly, tagIds: ["missing"] }), { ok: false, error: "tags" });
+  assert.deepEqual(await saveImportRule({ ...tagOnly, tagIds: Array.from({ length: 11 }, (_, i) => `t${i}`) }), {
+    ok: false,
+    error: "invalidInput",
+  });
+  assert.deepEqual(writes, []);
+
+  const created = await saveImportRule({ ...tagOnly, tagIds: ["trip", "work", "trip"] });
+  assert.equal(created.ok, true);
+  assert.deepEqual(writes[0].tags, { connect: [{ id: "trip" }, { id: "work" }] });
+  assert.deepEqual(
+    created.data.tags.map(({ name }) => name),
+    ["Trip", "Work"],
+  );
+
+  const edited = await saveImportRule({ ...tagOnly, id: "edit", tagIds: ["work"] });
+  assert.equal(edited.ok, true);
+  assert.deepEqual(updates[0].tags, { set: [{ id: "work" }] });
+  assert.deepEqual(edited.data.tags, [{ id: "work", name: "Work", hue: 20 }]);
+});
+
+test("loads only the owner's tags on a rule and previews the tags a rule would add", async () => {
+  const loaded = [
+    rule({
+      id: "one",
+      userId: "owner",
+      pattern: "Other",
+      normalizedPattern: "other",
+      tags: [tagRows[1], tagRows[2], tagRows[0]],
+    }),
+    rule({ id: "two", userId: "owner", category: null, merchant: null, tags: [] }),
+  ];
+  fixture({ loaded });
+  const [first] = await loadImportRules("owner");
+  assert.deepEqual(first.tagIds, ["trip", "work"]);
+  assert.deepEqual(
+    first.tags.map(({ name }) => name),
+    ["Trip", "Work"],
+  );
+
+  const result = await previewImportRule({
+    ...input,
+    categoryId: null,
+    merchantId: null,
+    description: null,
+    tagIds: ["trip"],
+    sampleText: "Cafe e Pao",
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.data.rows[0].changes, { tags: { before: null, after: "Trip" } });
 });

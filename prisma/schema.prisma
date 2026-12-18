@@ -302,6 +302,7 @@ model Tag {
   updatedAt      DateTime      @updatedAt
   transactions   Transaction[]
   cardExpenses   CardExpense[]
+  importRules    ImportRule[]
 
   @@unique([userId, normalizedName])
   @@index([userId])
@@ -949,6 +950,7 @@ model ImportRule {
   category          Category?          @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   merchantId        String?
   merchant          Merchant?          @relation(fields: [merchantId], references: [id], onDelete: SetNull)
+  tags              Tag[]
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 

@@ -10,6 +10,7 @@ const { outputFiles } = buildSync({
       export { previewStatementImport, commitStatementImport } from "./lib/actions/statement-import";
       export { loadPluggyReviewCenter, confirmPluggyTransfer } from "./lib/actions/pluggy-review-center";
       export { syncBankLedger, parsePluggyBankRows } from "./lib/pluggy/sync-bank";
+      export { loadImportRules } from "./lib/import-rules/data";
       export { bankReviewCsv } from "./lib/pluggy/sync-review";
     `,
     resolveDir: fileURLToPath(new URL("..", import.meta.url)),
@@ -40,6 +41,7 @@ function fixture(rules = []) {
     ledger: [],
     identities: [],
     links: [],
+    tagLinks: [],
   };
 
   function client(current) {
@@ -78,6 +80,11 @@ function fixture(rules = []) {
         createMany: async ({ data }) => assert.deepEqual(data, []),
       },
       importRule: { findMany: async () => rules },
+      tag: {
+        update: async ({ where, data }) => {
+          for (const { id } of data.transactions.connect) current.tagLinks.push({ tagId: where.id, transactionId: id });
+        },
+      },
       statementImportIdentity: {
         findMany: async ({ where }) =>
           current.identities
@@ -189,7 +196,7 @@ function fixture(rules = []) {
     ...bundle.exports,
     sync(transactions, accountId = "bank") {
       return prisma.$transaction(
-        (tx) =>
+        async (tx) =>
           bundle.exports.syncBankLedger(tx, {
             accountId,
             user,
@@ -197,6 +204,7 @@ function fixture(rules = []) {
             previousReview: null,
             transactions,
             merchants: [],
+            rules: await bundle.exports.loadImportRules(user.id, tx),
           }),
         { isolationLevel: "Serializable" },
       );
@@ -249,6 +257,7 @@ test("a personal description can change a CSV entry without breaking its Pluggy 
       description: "Weekly groceries",
       merchant: null,
       category: null,
+      tags: [],
     },
   ]);
   const csv = statement(["2026-12-11;GROCERY NORTH;-19.63;980.37"]);
@@ -266,6 +275,43 @@ test("a personal description can change a CSV entry without breaking its Pluggy 
     state().identities.map(({ origin }) => origin),
     ["csv", "pluggy"],
   );
+});
+
+const tagRule = {
+  id: "tag-rule",
+  userId: user.id,
+  enabled: true,
+  scope: "all",
+  operator: "exact",
+  pattern: "GROCERY NORTH",
+  normalizedPattern: "grocery north",
+  description: null,
+  merchant: null,
+  category: null,
+  tags: [
+    { id: "tag-home", userId: user.id, name: "Home", hue: 10 },
+    { id: "tag-foreign", userId: "someone-else", name: "Foreign", hue: 20 },
+  ],
+};
+
+test("a rule with tags previews them and tags a new CSV entry on import, ignoring foreign tags", async () => {
+  const { actions, state } = fixture([tagRule]);
+  const csv = statement(["2026-12-11;GROCERY NORTH;-19.63;980.37"]);
+  const [row] = await preview(actions, "bank", csv);
+  assert.deepEqual(row.ruleSuggestion.tags, [{ id: "tag-home", name: "Home", hue: 10 }]);
+  await commit(actions, "bank", csv, [{ line: row.line, action: "import" }]);
+  assert.equal(state().ledger.length, 1);
+  assert.deepEqual(state().tagLinks, [{ tagId: "tag-home", transactionId: state().ledger[0].id }]);
+});
+
+test("a rule with tags tags entries created by Pluggy sync and leaves existing matches untouched", async () => {
+  const { actions, state } = fixture([tagRule]);
+  const synced = await actions.sync([debit("fixture-pluggy-tag", "GROCERY NORTH", 19.63)]);
+  assert.equal(synced.added, 1);
+  assert.deepEqual(state().tagLinks, [{ tagId: "tag-home", transactionId: state().ledger[0].id }]);
+  await actions.sync([debit("fixture-pluggy-tag", "GROCERY NORTH", 19.63)]);
+  assert.equal(state().ledger.length, 1);
+  assert.equal(state().tagLinks.length, 1);
 });
 
 test("CSV with running balance followed by Pluggy stays idempotent for shifted Pix and bill payment", async () => {

@@ -193,6 +193,7 @@ test("bank import rules enrich only new entries and retain source text for cross
       merchantId: "bakery-merchant",
       categoryId: "food-category",
       categoryKind: "DESPESA",
+      tagIds: [],
     },
   ];
   const request = {

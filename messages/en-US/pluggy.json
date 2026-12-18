@@ -183,6 +183,7 @@
     "reviewImportRule": "Personal rule for this purchase",
     "reviewImportDescription": "Save as {description}",
     "reviewImportMerchant": "Merchant {merchant}",
+    "reviewImportTags": "Tags {tags}",
     "reviewImportCategory": "Category {category}",
     "reviewMatchedEntry": "Will link to “{description}” in Tulvo ({date}, {amount}).",
     "reviewPossibleEntry": "Possible match in Tulvo · “{description}” ({date}, {amount})",

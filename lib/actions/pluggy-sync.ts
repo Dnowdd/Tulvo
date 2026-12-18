@@ -70,7 +70,7 @@ type SyncLink = Prisma.PluggyLinkGetPayload<Record<string, never>>;
 type Connection = Awaited<ReturnType<typeof getPluggyConnection>>;
 type CardReviewWithRules = PluggyCardReviewEntry & {
   canImportInBatch: boolean;
-  importDefaults?: { description?: string; merchant?: string; category?: string };
+  importDefaults?: { description?: string; merchant?: string; category?: string; tags?: string[] };
 };
 export type PluggyBatchLinkResult =
   | { id: string; status: "success" | "partial"; added: number; review: number; alreadyPresent: number }
@@ -153,6 +153,7 @@ async function importCardPurchase(
       importOrigin: "pluggy",
       merchantId: defaults.merchantId ?? guessMerchant(row.description, merchants)?.id ?? null,
       categoryId: defaults.categoryId ?? null,
+      ...(defaults.tagIds ? { tags: { connect: defaults.tagIds.map((id) => ({ id })) } } : {}),
     },
     select: { id: true },
   });
@@ -881,6 +882,7 @@ export async function loadPluggyCardReview(id: string): Promise<Result<{ rows: C
     ]);
     const merchantNames = new Map(rules.map(({ merchantId, merchantName }) => [merchantId, merchantName]));
     const categoryNames = new Map(rules.map(({ categoryId, categoryName }) => [categoryId, categoryName]));
+    const tagNames = new Map(rules.flatMap(({ tags = [] }) => tags.map(({ id, name }) => [id, name] as const)));
     const batch = unmatchedCardReviewIds(rows, candidates);
     return {
       ok: true,
@@ -895,6 +897,7 @@ export async function loadPluggyCardReview(id: string): Promise<Result<{ rows: C
               description: defaults.description,
               merchant: defaults.merchantId ? (merchantNames.get(defaults.merchantId) ?? undefined) : undefined,
               category: defaults.categoryId ? (categoryNames.get(defaults.categoryId) ?? undefined) : undefined,
+              ...(defaults.tagIds ? { tags: defaults.tagIds.flatMap((id) => tagNames.get(id) ?? []) } : {}),
             },
           };
         }),

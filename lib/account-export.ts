@@ -23,6 +23,7 @@ export async function exportUserData(userId: string) {
     recurringEntries,
     recurringOccurrences,
     tags,
+    importRules,
     monthlySummaries,
     taxSettings,
     passkeys,
@@ -67,6 +68,11 @@ export async function exportUserData(userId: string) {
       orderBy: { name: "asc" },
       include: { transactions: { select: { id: true } }, cardExpenses: { select: { id: true } } },
     }),
+    prisma.importRule.findMany({
+      ...owned,
+      orderBy: { createdAt: "asc" },
+      include: { tags: { select: { id: true } } },
+    }),
     prisma.monthlySummary.findMany({ ...owned, orderBy: { month: "asc" } }),
     prisma.taxSettings.findUnique({ where: { userId } }),
     prisma.passkey.findMany({
@@ -110,6 +116,10 @@ export async function exportUserData(userId: string) {
       ...tag,
       transactionIds: taggedTransactions.map((row) => row.id),
       cardExpenseIds: taggedCardExpenses.map((row) => row.id),
+    })),
+    importRules: importRules.map(({ tags: ruleTags, ...rule }) => ({
+      ...rule,
+      tagIds: ruleTags.map((row) => row.id),
     })),
     monthlySummaries,
     taxSettings,

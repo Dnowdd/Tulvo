@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ImportRuleEditor } from "@/components/import-rules/ImportRuleEditor";
+import { TagChip } from "@/components/tags/TagChip";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -86,6 +87,7 @@ export function ImportRules({ initial }: { initial: LoadedRules }) {
           key={editor === "new" ? "new" : editor.id}
           rule={editor === "new" ? null : editor}
           categories={initial.data.categories}
+          tags={initial.data.tags}
           onCancel={() => setEditor(null)}
           onSaved={() => {
             setEditor(null);
@@ -121,6 +123,13 @@ export function ImportRules({ initial }: { initial: LoadedRules }) {
                       <p className="mt-0.5 text-xs text-muted">
                         {t(`operator.${rule.operator}`)} · {t(`scope.${rule.scope}`)}
                       </p>
+                      {rule.tags.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {rule.tags.map((tag) => (
+                            <TagChip key={tag.id} name={tag.name} hue={tag.hue} />
+                          ))}
+                        </div>
+                      )}
                       <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
                         {(
                           [

@@ -45,9 +45,11 @@
   "target": {
     "description": "Descrição",
     "category": "Categoria",
-    "merchant": "Estabelecimento"
+    "merchant": "Estabelecimento",
+    "tags": "Tags"
   },
   "descriptionPlaceholder": "Ex.: Pedido no iFood",
+  "tagsHint": "Adicionadas aos novos lançamentos, além das tags que você definir.",
   "keepCategory": "Manter categoria",
   "emptyValue": "Em branco",
   "preview": {
@@ -76,6 +78,7 @@
     "notFound": "Esta regra não está mais disponível.",
     "category": "Selecione uma categoria disponível para esta regra.",
     "merchant": "Selecione um estabelecimento disponível para esta regra.",
+    "tags": "Selecione tags disponíveis para esta regra (até 10).",
     "load": "Não foi possível carregar as regras. Tente novamente.",
     "save": "Não foi possível salvar a regra. Tente novamente.",
     "remove": "Não foi possível excluir a regra. Tente novamente.",

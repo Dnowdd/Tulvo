@@ -1,3 +1,4 @@
+import type { TagRef } from "@/lib/tag-math";
 import type { CsvIssue, CsvRow } from "./statement-csv";
 
 export const MAX_STATEMENT_BYTES = 512 * 1024;
@@ -52,7 +53,12 @@ export interface ImportPreviewRow extends CsvRow {
   pendingTransferAccountId?: string;
   pendingTransferExternalId?: string;
   pluggyReviewReason?: PluggyBankReviewReason;
-  ruleSuggestion?: { description?: string; categoryId?: string; merchant?: { id: string; name: string } };
+  ruleSuggestion?: {
+    description?: string;
+    categoryId?: string;
+    merchant?: { id: string; name: string };
+    tags?: TagRef[];
+  };
 }
 
 export interface ImportPreview {
