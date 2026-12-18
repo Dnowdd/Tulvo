@@ -17,8 +17,8 @@ export function AnimatedNumber({
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
   const reduce = useReducedMotion();
-  const motionValue = useMotionValue(reduce ? value : 0);
-  const [text, setText] = useState(() => format(reduce ? value : 0));
+  const motionValue = useMotionValue(0);
+  const [text, setText] = useState(() => format(0));
 
   useMotionValueEvent(motionValue, "change", (latest) => setText(format(latest)));
 
