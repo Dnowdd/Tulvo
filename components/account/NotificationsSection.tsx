@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { saveReminderPreferences, sendTestPush, subscribePush, unsubscribePush } from "@/lib/actions/reminders";
 import { REMINDER_KINDS, type ReminderKind } from "@/lib/reminders-core";
 import { btn, btnAccent } from "@/lib/ui";
+import { Checkbox } from "@/components/ui/Checkbox";
 
 export interface NotificationPrefsDTO {
   emailEnabled: boolean;
@@ -252,9 +253,7 @@ export function NotificationsSection({
         <div className="flex flex-col gap-2.5">
           {REMINDER_KINDS.map((kind: ReminderKind) => (
             <label key={kind} className="flex cursor-pointer items-center gap-2.5 text-[14px] font-medium text-text">
-              <input
-                type="checkbox"
-                className="size-4 accent-(--accent)"
+              <Checkbox
                 checked={values[KIND_FIELD[kind]]}
                 onChange={(event) => update({ [KIND_FIELD[kind]]: event.target.checked })}
               />

@@ -9,6 +9,7 @@ import { Money } from "@/components/ui/Money";
 import { useToast } from "@/components/ui/ToastProvider";
 import { previewPluggySyncUndo, undoPluggySyncRun } from "@/lib/actions/pluggy-sync-undo";
 import { btn } from "@/lib/ui";
+import { Checkbox } from "@/components/ui/Checkbox";
 
 type Preview = Extract<Awaited<ReturnType<typeof previewPluggySyncUndo>>, { ok: true }>["data"];
 type UndoRow = Preview["rows"][number];
@@ -67,12 +68,7 @@ function UndoRows({
             <li key={row.key} className="py-3">
               {row.eligible ? (
                 <label className="flex cursor-pointer items-start gap-3">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 size-4 shrink-0 accent-accent focus-visible:outline-2 focus-visible:outline-accent"
-                    checked={selected.has(row.key)}
-                    onChange={() => onToggle(row.key)}
-                  />
+                  <Checkbox boxClassName="mt-0.5" checked={selected.has(row.key)} onChange={() => onToggle(row.key)} />
                   {details}
                 </label>
               ) : (

@@ -50,8 +50,11 @@ function donutColors(mode: ThemeMode): string[] {
   );
 }
 
+const fillLightness: Record<number, number> = { 256: 0.55, 218: 0.495, 280: 0.54, 158: 0.495 };
+
 export function themeVars({ mode, accentHue, radius, density }: ThemeConfig): Record<string, string> {
   const [r, rs] = radii[radius];
+  const fillL = fillLightness[accentHue] ?? 0.5;
   const d = densities[density];
   const vars: Record<string, string> = {
     "--radius": `${r}px`,
@@ -76,10 +79,11 @@ export function themeVars({ mode, accentHue, radius, density }: ThemeConfig): Re
       "--text": "oklch(0.965 0.003 265)",
       "--muted": "oklch(0.74 0.01 265)",
       "--faint": "oklch(0.58 0.012 265)",
-      "--ink": `oklch(0.68 0.19 ${accentHue + 2})`,
+      "--ink": `oklch(${fillL} 0.19 ${accentHue + 2})`,
       "--ink-text": "oklch(0.99 0 0)",
-      "--series": `oklch(0.47 0.13 ${accentHue})`,
-      "--accent": `oklch(0.68 0.19 ${accentHue + 2})`,
+      "--series": `oklch(0.8 0.08 ${accentHue + 5})`,
+      "--accent": `oklch(${fillL} 0.19 ${accentHue + 2})`,
+      "--accent-fg": `oklch(0.76 0.15 ${accentHue + 2})`,
       "--accent-text": "oklch(0.99 0 0)",
       "--accent-strong": `oklch(0.45 0.2 ${accentHue})`,
       "--accent-soft": `oklch(0.3 0.08 ${accentHue + 2})`,
@@ -111,10 +115,11 @@ export function themeVars({ mode, accentHue, radius, density }: ThemeConfig): Re
     "--text": "oklch(0.2 0.012 265)",
     "--muted": "oklch(0.47 0.014 265)",
     "--faint": "oklch(0.62 0.012 265)",
-    "--ink": `oklch(0.54 0.23 ${accentHue})`,
+    "--ink": `oklch(${fillL} 0.23 ${accentHue})`,
     "--ink-text": "oklch(0.99 0 0)",
     "--series": `oklch(0.79 0.1 ${accentHue + 5})`,
-    "--accent": `oklch(0.54 0.23 ${accentHue})`,
+    "--accent": `oklch(${fillL} 0.23 ${accentHue})`,
+    "--accent-fg": `oklch(${fillL} 0.23 ${accentHue})`,
     "--accent-text": "oklch(0.99 0 0)",
     "--accent-strong": `oklch(0.42 0.21 ${accentHue})`,
     "--accent-soft": `oklch(0.95 0.035 ${accentHue + 5})`,

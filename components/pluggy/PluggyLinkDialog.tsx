@@ -19,6 +19,7 @@ import { suggestPluggyDestination, type PluggyDestination } from "@/lib/pluggy/a
 import { PLUGGY_MAX_DAYS } from "@/lib/pluggy/config";
 import { pluggyToday } from "@/lib/pluggy/statement";
 import { btn, btnAccent, field, fieldLabel, inputWrap } from "@/lib/ui";
+import { Checkbox } from "@/components/ui/Checkbox";
 
 interface Props {
   kind: "BANK" | "CREDIT_CARD";
@@ -314,9 +315,8 @@ export function PluggyLinkDialog({
             )}
             <div className="grid gap-3 rounded-field bg-surface-2 p-3.5 text-sm">
               <label className="flex cursor-pointer items-start gap-2.5">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 size-4 accent-accent"
+                <Checkbox
+                  boxClassName="mt-0.5"
                   checked={importHistory}
                   onChange={(event) => setImportHistory(event.target.checked)}
                 />
@@ -363,9 +363,8 @@ export function PluggyLinkDialog({
                 </div>
               )}
               <label className="flex cursor-pointer items-start gap-2.5">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 size-4 accent-accent"
+                <Checkbox
+                  boxClassName="mt-0.5"
                   checked={autoSync}
                   onChange={(event) => setAutoSync(event.target.checked)}
                 />

@@ -14,6 +14,7 @@ import { billingRule, fullDate, intervalLabel, relativeDays } from "@/lib/subscr
 import type { SubscriptionDTO } from "@/lib/subscriptions";
 import { btn, btnAccent, iconBtn } from "@/lib/ui";
 import { useIntroBadge } from "./badges";
+import { Checkbox } from "@/components/ui/Checkbox";
 
 interface SubscriptionDetailModalProps {
   subscription: SubscriptionDTO;
@@ -120,15 +121,13 @@ export function SubscriptionDetailModal({
 
         {active && (
           <label className="flex cursor-pointer items-center gap-3 rounded-field border border-border bg-surface-2 px-3.5 py-3">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={s.cancelReminder}
               disabled={pending}
               onChange={(event) => {
                 const value = event.target.checked;
                 run(() => setCancelReminder(s.id, value), value ? t("markedToCancel") : t("removedFromToCancel"));
               }}
-              className="size-4 shrink-0 accent-accent"
             />
             <span className="text-sm font-semibold text-text">{t("wantToCancel")}</span>
           </label>

@@ -414,7 +414,7 @@ function Installments({ data, selectedBillId }: { data: InstallmentData; selecte
                     <span className="text-sm font-medium">
                       {t("sequence", { number: row.number, total: group.total })}
                     </span>
-                    <span className={`text-xs wrap-anywhere ${row.estimated ? "text-accent" : "text-muted"}`}>
+                    <span className={`text-xs wrap-anywhere ${row.estimated ? "text-accent-fg" : "text-muted"}`}>
                       {row.date}
                     </span>
                   </div>

@@ -104,7 +104,7 @@ function Trigger({
       aria-label={ariaLabel ? `${ariaLabel}${label ? `: ${label}` : ""}` : undefined}
       className={`${triggerBase} ${variants[variant]}`}
     >
-      <span className="text-faint transition-colors group-data-[state=open]:text-accent">
+      <span className="text-faint transition-colors group-data-[state=open]:text-accent-fg">
         <Icon name="calendar" size={variant === "filter" ? 14 : 16} />
       </span>
       <span className={`min-w-0 flex-1 truncate ${label ? "" : "text-faint"}`}>{label ?? placeholder}</span>

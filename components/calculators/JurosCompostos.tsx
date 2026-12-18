@@ -116,8 +116,8 @@ export function JurosCompostos({ saved }: { saved: SavedSimulationDTO[] }) {
           >
             <defs>
               <linearGradient id="jc-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.2" />
-                <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+                <stop offset="0%" stopColor="var(--accent-fg)" stopOpacity="0.2" />
+                <stop offset="100%" stopColor="var(--accent-fg)" stopOpacity="0" />
               </linearGradient>
             </defs>
             <motion.path
@@ -141,7 +141,7 @@ export function JurosCompostos({ saved }: { saved: SavedSimulationDTO[] }) {
               animate={{ pathLength: 1 }}
               transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
               fill="none"
-              stroke="var(--accent)"
+              stroke="var(--accent-fg)"
               strokeWidth="2.5"
               vectorEffect="non-scaling-stroke"
               strokeLinecap="round"
@@ -150,7 +150,7 @@ export function JurosCompostos({ saved }: { saved: SavedSimulationDTO[] }) {
           </svg>
           <div className="mt-3 flex gap-4.5">
             <span className="inline-flex items-center gap-1.75 text-[12.5px] text-muted">
-              <span className="h-0.75 w-3.5 rounded-sm bg-accent" />
+              <span className="h-0.75 w-3.5 rounded-sm bg-accent-fg" />
               {t("result.withInterest")}
             </span>
             <span className="inline-flex items-center gap-1.75 text-[12.5px] text-muted">

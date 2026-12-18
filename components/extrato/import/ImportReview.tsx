@@ -13,6 +13,7 @@ import {
 } from "@/lib/statement-import-types";
 import { btn } from "@/lib/ui";
 import { ImportField, ImportInput, ImportSelect } from "./ImportFields";
+import { Checkbox } from "@/components/ui/Checkbox";
 
 export interface ImportAccount {
   id: string;
@@ -740,11 +741,10 @@ function ReviewRow({
                           </label>
                           {option.value === "split" && checked && split && (
                             <label className="ml-7 flex min-h-12 cursor-pointer items-start gap-3 rounded-field border border-border bg-surface px-3 py-2.5">
-                              <input
-                                type="checkbox"
+                              <Checkbox
                                 checked={choice.divide}
                                 onChange={(event) => onChange({ divide: event.currentTarget.checked })}
-                                className="mt-1 size-4 shrink-0 accent-accent"
+                                boxClassName="mt-1"
                               />
                               <span className="min-w-0 text-sm">
                                 <span className="block font-semibold text-text">

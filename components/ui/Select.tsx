@@ -23,7 +23,7 @@ const contentCls =
   "z-[300] font-ui min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[18px] bg-surface p-1 shadow-popover ring-1 ring-border/70 motion-safe:animate-pop";
 
 const itemCls =
-  "flex cursor-pointer select-none flex-col rounded-[12px] px-3 py-2.25 text-[13px] font-medium text-text outline-none data-[highlighted]:bg-surface-2 data-[state=checked]:text-accent";
+  "flex cursor-pointer select-none flex-col rounded-[12px] px-3 py-2.25 text-[13px] font-medium text-text outline-none data-[highlighted]:bg-surface-2 data-[state=checked]:text-accent-fg";
 
 export function Select({ value, options, onChange, icon, label, className = "", showSublabel = false }: SelectProps) {
   const normalized = options.map(normalize);

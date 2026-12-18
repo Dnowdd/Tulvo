@@ -15,6 +15,7 @@
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
   --color-accent-text: var(--accent-text);
   --color-accent-soft: var(--accent-soft);
   --color-accent-soft-text: var(--accent-soft-text);
@@ -111,6 +112,7 @@
   --muted: oklch(0.92 0.03 290);
   --faint: oklch(0.85 0.05 290);
   --accent: oklch(0.99 0 0);
+  --accent-fg: oklch(0.99 0 0);
   --accent-text: oklch(0.42 0.21 280);
   --accent-soft: oklch(1 0 0 / 0.16);
   --accent-soft-text: oklch(0.99 0 0);

@@ -13,6 +13,7 @@ import { listPluggyLinks, removePluggyLink, updatePluggyLink } from "@/lib/actio
 import { syncPluggyLink } from "@/lib/actions/pluggy-sync";
 import { pluggyImportModes, type PluggyImportMode } from "@/lib/pluggy/import-mode";
 import { btn, btnAccent, link as linkClass } from "@/lib/ui";
+import { Checkbox } from "@/components/ui/Checkbox";
 
 export type LinkedSource = Extract<Awaited<ReturnType<typeof listPluggyLinks>>, { ok: true }>["data"][number];
 type Operation =
@@ -321,9 +322,8 @@ export function PluggyLinkRow({
                 ))}
               </fieldset>
               <label className="flex cursor-pointer items-start gap-3 rounded-field border border-border p-3">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 size-4 shrink-0 accent-accent"
+                <Checkbox
+                  boxClassName="mt-0.5"
                   checked={(operation?.type === "toggle" ? operation.next : undefined) ?? current.autoSync}
                   disabled={busy}
                   onChange={() => void run({ type: "toggle", next: !current.autoSync })}

@@ -25,6 +25,7 @@ import type { RecurrenceSuggestion } from "@/lib/subscription-recurrence";
 import { fullDate, intervalLabel, type IntervalUnit, type IntroKind } from "@/lib/subscription-schedule";
 import type { SubscriptionDTO } from "@/lib/subscriptions";
 import { btn, btnAccent, field, fieldLabel, inputWrap } from "@/lib/ui";
+import { Checkbox } from "@/components/ui/Checkbox";
 
 const input = "min-w-0 w-full flex-1 bg-transparent text-sm font-medium text-text outline-none placeholder:text-faint";
 
@@ -355,11 +356,10 @@ export function SubscriptionModal({
           )}
 
           <label className="flex cursor-pointer items-start gap-3 rounded-field border border-border bg-surface-2 px-3.5 py-3">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={cancelReminder}
               onChange={(event) => setCancelReminder(event.target.checked)}
-              className="mt-0.5 size-4 shrink-0 accent-accent"
+              boxClassName="mt-0.5"
             />
             <span className="min-w-0 text-sm">
               <span className="block font-semibold text-text">{t("wantToCancel")}</span>

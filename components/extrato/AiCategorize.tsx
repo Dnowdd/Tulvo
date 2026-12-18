@@ -19,6 +19,7 @@ import { CATEGORIZE_BATCH_SIZE, deriveRuleOffers, type RuleOffer } from "@/lib/a
 import { hueColor } from "@/lib/colors";
 import type { CategoryOption } from "@/lib/transactions";
 import { btn, btnBrand, link } from "@/lib/ui";
+import { Checkbox } from "@/components/ui/Checkbox";
 
 const DISMISS_KEY = "tulvo:ai-categorize-dismissed";
 const DISMISS_EVENT = "tulvo:ai-categorize-dismissed";
@@ -238,7 +239,7 @@ function LoadingState() {
   return (
     <div role="status" aria-live="polite" className="flex flex-col gap-3">
       <p className="flex items-center gap-2 text-sm font-medium text-muted">
-        <span className="animate-pulse text-accent">
+        <span className="animate-pulse text-accent-fg">
           <Icon name="sparkle" size={16} />
         </span>
         {t("loading", { count: CATEGORIZE_BATCH_SIZE })}
@@ -440,30 +441,7 @@ function ReviewRow({
     <li
       className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-field px-2 py-2 transition-colors sm:grid-cols-[auto_minmax(0,1fr)_auto_11rem] ${checked ? "bg-surface-2" : "hover:bg-surface-2/60"}`}
     >
-      <span className="relative flex size-4.5 shrink-0">
-        <input
-          id={checkboxId}
-          type="checkbox"
-          className="peer size-4.5 cursor-pointer appearance-none rounded-[6px] border-[1.5px] border-border-strong bg-surface transition-colors checked:border-accent checked:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-50"
-          checked={checked}
-          disabled={disabled || !pick}
-          onChange={onToggle}
-        />
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 16 16"
-          className="pointer-events-none absolute inset-0 m-auto hidden size-3 text-accent-text peer-checked:block"
-        >
-          <path
-            d="M3.5 8.5l3 3 6-7"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </span>
+      <Checkbox id={checkboxId} checked={checked} disabled={disabled || !pick} onChange={onToggle} />
       <label htmlFor={checkboxId} className="min-w-0 cursor-pointer">
         <span className="block truncate text-[13.5px] font-semibold text-text">{item.description}</span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-faint">
@@ -582,7 +560,7 @@ function DoneStep({
           <Link
             href="/import-rules"
             prefetch={false}
-            className="self-start text-[12.5px] font-semibold text-accent hover:underline"
+            className="self-start text-[12.5px] font-semibold text-accent-fg hover:underline"
           >
             {t("manageRules")}
           </Link>

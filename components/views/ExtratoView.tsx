@@ -555,7 +555,7 @@ function StatementContent({
                         color={dayTotal > 0 ? "var(--pos)" : "var(--muted)"}
                       />
                       <button
-                        className="flex size-7 cursor-pointer items-center justify-center rounded-md text-faint transition hover:bg-accent-soft hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
+                        className="flex size-7 cursor-pointer items-center justify-center rounded-md text-faint transition hover:bg-accent-soft hover:text-accent-fg focus-visible:ring-2 focus-visible:ring-accent"
                         onClick={() => setForm({ mode: "new", date: group.date })}
                         aria-label={t("day.addAria", { date: group.date })}
                         title={t("day.addTitle")}

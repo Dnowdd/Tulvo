@@ -74,7 +74,7 @@ export function ImportSelect({
                 <RadixSelect.Item
                   key={option.value}
                   value={encode(option.value)}
-                  className="flex cursor-pointer items-center gap-2 px-3.5 py-2.5 text-sm font-medium text-text outline-none select-none data-[highlighted]:bg-surface-hover data-[state=checked]:text-accent"
+                  className="flex cursor-pointer items-center gap-2 px-3.5 py-2.5 text-sm font-medium text-text outline-none select-none data-[highlighted]:bg-surface-hover data-[state=checked]:text-accent-fg"
                 >
                   <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
                   <RadixSelect.ItemIndicator className="ml-auto">

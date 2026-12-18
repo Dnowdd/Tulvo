@@ -46,13 +46,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     for (const [key, value] of Object.entries(vars)) {
       root.style.setProperty(key, value);
     }
-  }, [vars]);
+    root.style.colorScheme = mode;
+  }, [vars, mode]);
 
   return (
     <ThemeContext.Provider value={{ mode, toggleMode }}>
       <div
         className="h-full bg-bg font-ui text-text antialiased transition-colors duration-400 selection:bg-accent-soft selection:text-accent-soft-text"
-        style={vars as CSSProperties}
+        style={{ ...vars, colorScheme: mode } as CSSProperties}
       >
         {children}
       </div>

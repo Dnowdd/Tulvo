@@ -330,7 +330,7 @@ export function SearchableSelect(props: SearchableSelectProps) {
                     </span>
                   ) : (
                     isSelected(option) && (
-                      <span className="text-accent">
+                      <span className="text-accent-fg">
                         <Icon name="check" size={15} />
                       </span>
                     )

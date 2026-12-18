@@ -54,8 +54,8 @@ export function TrendChart({ data, height = 104, padY = 10 }: TrendChartProps) {
       >
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" style={{ stopColor: "var(--accent)", stopOpacity: "var(--chart-fill-top)" }} />
-            <stop offset="100%" style={{ stopColor: "var(--accent)", stopOpacity: "var(--chart-fill-bot)" }} />
+            <stop offset="0%" style={{ stopColor: "var(--accent-fg)", stopOpacity: "var(--chart-fill-top)" }} />
+            <stop offset="100%" style={{ stopColor: "var(--accent-fg)", stopOpacity: "var(--chart-fill-bot)" }} />
           </linearGradient>
         </defs>
         <motion.path
@@ -71,7 +71,7 @@ export function TrendChart({ data, height = 104, padY = 10 }: TrendChartProps) {
           animate={{ pathLength: 1 }}
           transition={{ duration: 1.3, ease: [0.65, 0, 0.35, 1] }}
           fill="none"
-          stroke="var(--accent)"
+          stroke="var(--accent-fg)"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
