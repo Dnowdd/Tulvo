@@ -223,13 +223,16 @@ Para importar uma vez, use **Extrato → Importar extrato → Meu Pluggy**, esco
 | `BETTER_AUTH_SECRET`                       | sim               | Segredo das sessões (`openssl rand -base64 32`)                                      |
 | `BETTER_AUTH_URL`                          | sim               | URL pública do app                                                                   |
 | `RESEND_API_KEY`                           | produção          | Envia e-mails de verificação e redefinição de senha. Em dev, os links vão para o log |
-| `EMAIL_FROM`                               | produção          | Remetente, ex.: `Tulvo <nao-responda@seu-dominio.com>`                     |
+| `EMAIL_FROM`                               | produção          | Remetente, ex.: `Tulvo <nao-responda@seu-dominio.com>`                               |
 | `CONTACT_EMAIL`                            | build de produção | Contato exibido nos Termos e na Privacidade                                          |
 | `AUTH_RATE_LIMIT`                          | não               | O limite de tentativas fica ligado em produção. Use `on` para testar em dev          |
 | `DEMO_MODE`, `DEMO_EMAIL`, `DEMO_PASSWORD` | não               | Conta demo compartilhada                                                             |
 | `AI_SHARE_SERVER_KEY`, `ANTHROPIC_API_KEY` | não               | Compartilha uma chave da Anthropic com todo mundo                                    |
 | `AI_ENCRYPTION_KEY`                        | não               | Criptografa chaves e segredos guardados. Usa o `BETTER_AUTH_SECRET` se vazio         |
 | `PLUGGY_ENABLED`                           | não               | Liga a integração com o Meu Pluggy (só para quem hospeda para si)                    |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | não               | Login com Google. Sem as duas, o botão do Google não aparece                         |
+
+Para o login com Google, crie um cliente OAuth do tipo **Aplicativo da Web** no Google Cloud Console e cadastre `<BETTER_AUTH_URL>/api/auth/callback/google` como URI de redirecionamento autorizado (ex.: `http://localhost:3000/api/auth/callback/google`). As chaves de acesso (passkeys) usam o domínio de `BETTER_AUTH_URL`, então mantenha essa URL igual à que as pessoas acessam.
 
 > [!WARNING]
 > As chaves de API e os segredos do Pluggy são criptografados com `AI_ENCRYPTION_KEY` (ou `BETTER_AUTH_SECRET`). Se você trocar esse valor, cada pessoa precisa cadastrar as chaves de novo.

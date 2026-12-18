@@ -61,7 +61,8 @@
     "password": "Sua senha",
     "confirmWord": "EXCLUIR",
     "confirmLabel": "Digite {word} para confirmar",
-    "wrongPassword": "Senha incorreta."
+    "wrongPassword": "Senha incorreta.",
+    "signInAgain": "Por segurança, saia e entre de novo antes de excluir sua conta."
   },
   "twoFactor": {
     "title": "Verificação em duas etapas",
@@ -123,6 +124,65 @@
     "errors": {
       "wrongPassword": "Senha incorreta.",
       "invalidCode": "Esse código não funcionou. Confira o horário do celular e tente o código mais recente."
+    }
+  },
+  "passkeys": {
+    "title": "Chaves de acesso",
+    "description": "Entre com digital, rosto ou o PIN do aparelho. Sem senha para digitar ou vazar.",
+    "empty": "Nenhuma chave de acesso ainda. Adicione uma para entrar com um toque neste aparelho ou num gerenciador de senhas sincronizado.",
+    "listLabel": "Suas chaves de acesso",
+    "unnamed": "Chave de acesso",
+    "added_on": "Adicionada em {date}",
+    "synced": "Sincronizada",
+    "deviceOnly": "Só neste aparelho",
+    "name": "Nome",
+    "namePlaceholder": "ex.: MacBook, iPhone",
+    "nameRequired": "Dê um nome para a chave de acesso.",
+    "added": "Chave de acesso adicionada.",
+    "renamed": "Chave de acesso renomeada.",
+    "deleted": "Chave de acesso removida.",
+    "add": {
+      "trigger": "Adicionar chave de acesso",
+      "title": "Adicionar chave de acesso",
+      "description": "Dê um nome para diferenciar seus aparelhos. O navegador vai pedir sua confirmação.",
+      "submit": "Continuar"
+    },
+    "rename": {
+      "trigger": "Renomear {name}",
+      "title": "Renomear chave de acesso",
+      "description": "Só você vê esse nome.",
+      "submit": "Salvar"
+    },
+    "delete": {
+      "trigger": "Remover {name}",
+      "title": "Remover chave de acesso?",
+      "description": "\"{name}\" vai parar de funcionar para entrar no Tulvo. Remova também do aparelho ou do gerenciador de senhas.",
+      "submit": "Remover"
+    },
+    "errors": {
+      "cancelled": "A chave de acesso não foi salva porque o pedido foi cancelado.",
+      "duplicate": "Este aparelho já tem uma chave de acesso para sua conta.",
+      "tooMany": "Muitas tentativas. Espere um minuto e tente de novo.",
+      "generic": "Não deu para salvar a chave de acesso. Tente de novo."
+    }
+  },
+  "google": {
+    "title": "Google",
+    "description": "Entre com sua conta Google. Ela precisa usar o mesmo e-mail da sua conta do Tulvo.",
+    "connected": "Conectado",
+    "notConnected": "Não conectado",
+    "connectedBody": "Você pode entrar com o Google ou com sua senha.",
+    "onlyMethod": "Você entra pelo Google. Crie uma senha antes se quiser desconectar.",
+    "notConnectedBody": "Conecte para entrar com um clique.",
+    "connect": "Conectar Google",
+    "disconnect": "Desconectar Google",
+    "disconnected": "Google desconectado.",
+    "errors": {
+      "generic": "Não deu para conectar o Google. Tente de novo.",
+      "emailMismatch": "Essa conta Google usa um e-mail diferente da sua conta do Tulvo.",
+      "linkedElsewhere": "Essa conta Google já está conectada a outra conta do Tulvo.",
+      "notVerified": "O Google não verificou esse e-mail, então não dá para conectar.",
+      "lastMethod": "Você precisa de outra forma de entrar antes de desconectar o Google."
     }
   }
 }

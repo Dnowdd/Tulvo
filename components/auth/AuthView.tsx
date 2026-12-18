@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -17,6 +17,7 @@ import {
   authLink,
   authSubmit,
 } from "@/components/auth/AuthShell";
+import { GoogleButton, OrDivider, PasskeyButton } from "@/components/auth/AltSignIn";
 import { DemoButton } from "@/components/auth/DemoButton";
 import { TwoFactorStep } from "@/components/auth/TwoFactorStep";
 import { authClient } from "@/lib/auth-client";
@@ -35,6 +36,13 @@ const ERROR_KEYS = {
   PASSWORD_TOO_LONG: "passwordTooLong",
 } as const;
 
+const OAUTH_ERRORS: Record<string, "errors.notLinked" | "errors.emailMismatch" | "errors.linkedElsewhere"> = {
+  account_not_linked: "errors.notLinked",
+  unable_to_link_account: "errors.notLinked",
+  "email_doesn't_match": "errors.emailMismatch",
+  account_already_linked_to_different_user: "errors.linkedElsewhere",
+};
+
 export function useTranslateAuthError() {
   const t = useTranslations("auth.errors");
   return (error: { code?: string; message?: string; status?: number }) => {
@@ -48,10 +56,14 @@ export function AuthView({
   next,
   initialMode = "login",
   demo = false,
+  google = false,
+  oauthError = null,
 }: {
   next: string;
   initialMode?: AuthMode;
   demo?: boolean;
+  google?: boolean;
+  oauthError?: string | null;
 }) {
   const router = useRouter();
   const t = useTranslations("auth");
@@ -60,11 +72,35 @@ export function AuthView({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const tSocial = useTranslations("auth.social");
+  const [error, setError] = useState<string | null>(() =>
+    oauthError ? tSocial(oauthError in OAUTH_ERRORS ? OAUTH_ERRORS[oauthError] : "errors.generic") : null,
+  );
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState<Sent>(null);
   const [resent, setResent] = useState(false);
   const [twoFactor, setTwoFactor] = useState(false);
+
+  useEffect(() => {
+    if (mode !== "login" || twoFactor || sent) return;
+    let active = true;
+    const supported =
+      typeof window !== "undefined" &&
+      window.PublicKeyCredential &&
+      typeof PublicKeyCredential.isConditionalMediationAvailable === "function";
+    if (!supported) return;
+    void PublicKeyCredential.isConditionalMediationAvailable().then(async (available) => {
+      if (!available || !active) return;
+      const { data } = await authClient.signIn.passkey({ autoFill: true });
+      if (data && active) {
+        router.push(next);
+        router.refresh();
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [mode, twoFactor, sent, next, router]);
 
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
@@ -232,7 +268,7 @@ export function AuthView({
           </div>
         )}
 
-        <EmailField value={email} onChange={setEmail} />
+        <EmailField value={email} onChange={setEmail} autoComplete={mode === "login" ? "username webauthn" : "email"} />
 
         {mode !== "forgot" && (
           <PasswordField
@@ -281,7 +317,21 @@ export function AuthView({
         )}
       </form>
 
-      {demo && mode === "login" && <DemoButton />}
+      {mode === "login" && (
+        <div className="flex flex-col gap-2.5">
+          <OrDivider />
+          <PasskeyButton next={next} />
+          {google && <GoogleButton next={next} label={tSocial("google.signIn")} />}
+          {demo && <DemoButton divider={false} />}
+        </div>
+      )}
+
+      {mode === "signup" && google && (
+        <div className="flex flex-col gap-2.5">
+          <OrDivider />
+          <GoogleButton next={next} label={tSocial("google.signUp")} />
+        </div>
+      )}
 
       <div className="text-center text-[13px] leading-relaxed text-faint">
         {mode === "login" && (

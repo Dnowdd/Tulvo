@@ -61,7 +61,8 @@
     "password": "Your password",
     "confirmWord": "DELETE",
     "confirmLabel": "Type {word} to confirm",
-    "wrongPassword": "Incorrect password."
+    "wrongPassword": "Incorrect password.",
+    "signInAgain": "For your safety, sign out and sign in again before deleting your account."
   },
   "twoFactor": {
     "title": "Two-step verification",
@@ -123,6 +124,65 @@
     "errors": {
       "wrongPassword": "Incorrect password.",
       "invalidCode": "That code didn't work. Check the time on your phone and try the newest code."
+    }
+  },
+  "passkeys": {
+    "title": "Passkeys",
+    "description": "Sign in with your fingerprint, face or device PIN. No password to type or leak.",
+    "empty": "No passkeys yet. Add one to sign in with a touch on this device or a synced password manager.",
+    "listLabel": "Your passkeys",
+    "unnamed": "Passkey",
+    "added_on": "Added {date}",
+    "synced": "Synced",
+    "deviceOnly": "This device only",
+    "name": "Name",
+    "namePlaceholder": "e.g. MacBook, iPhone",
+    "nameRequired": "Give the passkey a name.",
+    "added": "Passkey added.",
+    "renamed": "Passkey renamed.",
+    "deleted": "Passkey removed.",
+    "add": {
+      "trigger": "Add a passkey",
+      "title": "Add a passkey",
+      "description": "Give it a name so you can tell your devices apart. Your browser will ask you to confirm.",
+      "submit": "Continue"
+    },
+    "rename": {
+      "trigger": "Rename {name}",
+      "title": "Rename passkey",
+      "description": "Only you see this name.",
+      "submit": "Save"
+    },
+    "delete": {
+      "trigger": "Remove {name}",
+      "title": "Remove passkey?",
+      "description": "\"{name}\" will stop working for signing in to Tulvo. Also remove it from your device or password manager.",
+      "submit": "Remove"
+    },
+    "errors": {
+      "cancelled": "The passkey wasn't saved because the request was cancelled.",
+      "duplicate": "This device already has a passkey for your account.",
+      "tooMany": "Too many attempts. Wait a minute and try again.",
+      "generic": "Couldn't save the passkey. Try again."
+    }
+  },
+  "google": {
+    "title": "Google",
+    "description": "Sign in with your Google account. It must use the same email as your Tulvo account.",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "connectedBody": "You can sign in with Google or with your password.",
+    "onlyMethod": "Google is how you sign in. Create a password first if you want to disconnect it.",
+    "notConnectedBody": "Connect it to sign in with one click.",
+    "connect": "Connect Google",
+    "disconnect": "Disconnect Google",
+    "disconnected": "Google disconnected.",
+    "errors": {
+      "generic": "Couldn't connect Google. Try again.",
+      "emailMismatch": "That Google account uses a different email than your Tulvo account.",
+      "linkedElsewhere": "That Google account is already connected to another Tulvo account.",
+      "notVerified": "Google hasn't verified that email, so we can't connect it.",
+      "lastMethod": "You need another way to sign in before disconnecting Google."
     }
   }
 }

@@ -6,6 +6,7 @@ import { isDemoEmail } from "@/lib/demo-config";
 import { listOwnMerchants } from "@/lib/merchants/data";
 import { getPluggyStatus } from "@/lib/pluggy/status";
 import { prisma } from "@/lib/prisma";
+import { googleAuthEnabled } from "@/lib/social-auth";
 import { requireUser } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,15 +14,21 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-export default async function ContaPage() {
-  const user = await requireUser();
-  const [ai, pluggy, merchants, credential] = await Promise.all([
+export default async function ContaPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const [user, { error }] = await Promise.all([requireUser(), searchParams]);
+  const [ai, pluggy, merchants, credential, google, passkeys] = await Promise.all([
     getAiStatus(user),
     getPluggyStatus(user),
     listOwnMerchants(user.id),
     prisma.account.findFirst({
       where: { userId: user.id, providerId: "credential", password: { not: null } },
       select: { id: true },
+    }),
+    prisma.account.findFirst({ where: { userId: user.id, providerId: "google" }, select: { id: true } }),
+    prisma.passkey.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, name: true, createdAt: true, backedUp: true },
     }),
   ]);
   return (
@@ -32,7 +39,16 @@ export default async function ContaPage() {
       ai={ai}
       pluggy={pluggy}
       merchants={merchants}
-      security={{ hasPassword: Boolean(credential), twoFactorEnabled: Boolean(user.twoFactorEnabled) }}
+      security={{
+        hasPassword: Boolean(credential),
+        twoFactorEnabled: Boolean(user.twoFactorEnabled),
+        passkeys: passkeys.map((item) => ({ ...item, createdAt: item.createdAt?.toISOString() ?? null })),
+        google: {
+          enabled: googleAuthEnabled(),
+          linked: Boolean(google),
+          error: typeof error === "string" ? error : null,
+        },
+      }}
       demo={isDemoEmail(user.email)}
     />
   );

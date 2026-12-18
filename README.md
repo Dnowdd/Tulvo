@@ -226,13 +226,16 @@ For a one-time import, use **Statement → Import statement → Meu Pluggy**, se
 | `BETTER_AUTH_SECRET`                       | yes              | Session secret (`openssl rand -base64 32`)                             |
 | `BETTER_AUTH_URL`                          | yes              | Public URL of the app                                                  |
 | `RESEND_API_KEY`                           | production       | Sends verification and password reset emails. In dev, links are logged |
-| `EMAIL_FROM`                               | production       | Sender, e.g. `Tulvo <no-reply@your-domain.com>`              |
+| `EMAIL_FROM`                               | production       | Sender, e.g. `Tulvo <no-reply@your-domain.com>`                        |
 | `CONTACT_EMAIL`                            | production build | Contact shown on the Terms and Privacy pages                           |
 | `AUTH_RATE_LIMIT`                          | no               | Rate limiting is on in production. Set `on` to test it in dev          |
 | `DEMO_MODE`, `DEMO_EMAIL`, `DEMO_PASSWORD` | no               | Shared demo account                                                    |
 | `AI_SHARE_SERVER_KEY`, `ANTHROPIC_API_KEY` | no               | Share one Anthropic key with every user                                |
 | `AI_ENCRYPTION_KEY`                        | no               | Encrypts stored keys and secrets. Falls back to `BETTER_AUTH_SECRET`   |
 | `PLUGGY_ENABLED`                           | no               | Turns on the Meu Pluggy integration (self-hosting only)                |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no               | Google sign-in. Without both, no Google button is shown                |
+
+For Google sign-in, create an OAuth client of type **Web application** in the Google Cloud Console and add `<BETTER_AUTH_URL>/api/auth/callback/google` as an authorized redirect URI (e.g. `http://localhost:3000/api/auth/callback/google`). Passkeys are bound to the domain of `BETTER_AUTH_URL`, so keep it equal to the URL people open.
 
 > [!WARNING]
 > Stored API keys and Pluggy secrets are encrypted with `AI_ENCRYPTION_KEY` (or `BETTER_AUTH_SECRET`). If you change it, users have to enter their keys again.

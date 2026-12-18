@@ -248,7 +248,15 @@ export function PasswordField({
   );
 }
 
-export function EmailField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function EmailField({
+  value,
+  onChange,
+  autoComplete = "email",
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete?: string;
+}) {
   const t = useTranslations("auth.fields");
   return (
     <div className={field}>
@@ -263,7 +271,7 @@ export function EmailField({ value, onChange }: { value: string; onChange: (valu
           type="email"
           required
           placeholder={t("emailPlaceholder")}
-          autoComplete="email"
+          autoComplete={autoComplete}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />

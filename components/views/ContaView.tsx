@@ -10,6 +10,8 @@ import { PluggyConnectionsLink } from "@/components/pluggy/PluggyConnectionLinks
 import { PluggySettingsForm } from "@/components/pluggy/PluggySettingsForm";
 import { useTranslateAuthError } from "@/components/auth/AuthView";
 import { ErrorBox, Spinner, accountInput, dangerBtn, dangerSolidBtn } from "@/components/account/AccountParts";
+import { GoogleSection } from "@/components/account/GoogleSection";
+import { PasskeysSection, type PasskeyDTO } from "@/components/account/PasskeysSection";
 import { TwoFactorSection } from "@/components/account/TwoFactorSection";
 import { Icon } from "@/components/ui/Icon";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
@@ -201,7 +203,7 @@ function SetPasswordNotice({ email }: { email: string }) {
   );
 }
 
-function DeleteAccountModal({ onClose }: { onClose: () => void }) {
+function DeleteAccountModal({ hasPassword, onClose }: { hasPassword: boolean; onClose: () => void }) {
   const router = useRouter();
   const t = useTranslations("account.delete");
   const tCommon = useTranslations("common");
@@ -210,17 +212,19 @@ function DeleteAccountModal({ onClose }: { onClose: () => void }) {
   const [confirmation, setConfirmation] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ready = confirmation.trim().toUpperCase() === t("confirmWord") && password.length > 0;
+  const ready = confirmation.trim().toUpperCase() === t("confirmWord") && (!hasPassword || password.length > 0);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (pending || !ready) return;
     setPending(true);
     setError(null);
-    const { error: authError } = await authClient.deleteUser({ password });
+    const { error: authError } = await authClient.deleteUser(hasPassword ? { password } : {});
     if (authError) {
       setPending(false);
-      return setError(authError.code === "INVALID_PASSWORD" ? t("wrongPassword") : translateAuthError(authError));
+      if (authError.code === "INVALID_PASSWORD") return setError(t("wrongPassword"));
+      if (authError.code === "SESSION_EXPIRED") return setError(t("signInAgain"));
+      return setError(translateAuthError(authError));
     }
     router.replace("/login");
     router.refresh();
@@ -232,22 +236,24 @@ function DeleteAccountModal({ onClose }: { onClose: () => void }) {
         <p className="text-sm leading-relaxed text-muted">
           {t.rich("body", { b: (chunks) => <strong className="text-text">{chunks}</strong> })}
         </p>
-        <div className={field}>
-          <label className={fieldLabel} htmlFor="delete-password">
-            {t("password")}
-          </label>
-          <div className={inputWrap}>
-            <input
-              id="delete-password"
-              type="password"
-              className={accountInput}
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              data-autofocus
-            />
+        {hasPassword && (
+          <div className={field}>
+            <label className={fieldLabel} htmlFor="delete-password">
+              {t("password")}
+            </label>
+            <div className={inputWrap}>
+              <input
+                id="delete-password"
+                type="password"
+                className={accountInput}
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                data-autofocus
+              />
+            </div>
           </div>
-        </div>
+        )}
         <div className={field}>
           <label className={fieldLabel} htmlFor="delete-confirm">
             {t("confirmLabel", { word: t("confirmWord") })}
@@ -293,7 +299,12 @@ export function ContaView({
   ai: AiStatus;
   pluggy: PluggyStatus;
   merchants: MerchantDTO[];
-  security: { hasPassword: boolean; twoFactorEnabled: boolean };
+  security: {
+    hasPassword: boolean;
+    twoFactorEnabled: boolean;
+    passkeys: PasskeyDTO[];
+    google: { enabled: boolean; linked: boolean; error: string | null };
+  };
   demo?: boolean;
 }) {
   const t = useTranslations("account");
@@ -324,6 +335,20 @@ export function ContaView({
           <Section title={t("twoFactor.title")} description={t("twoFactor.description")}>
             <TwoFactorSection enabled={security.twoFactorEnabled} hasPassword={security.hasPassword} email={email} />
           </Section>
+
+          <Section title={t("passkeys.title")} description={t("passkeys.description")}>
+            <PasskeysSection passkeys={security.passkeys} />
+          </Section>
+
+          {security.google.enabled && (
+            <Section title={t("google.title")} description={t("google.description")}>
+              <GoogleSection
+                linked={security.google.linked}
+                canUnlink={security.hasPassword}
+                linkError={security.google.error}
+              />
+            </Section>
+          )}
 
           <Section title={t("ai.title")} description={t("ai.description")}>
             <AiSettingsForm status={ai} />
@@ -373,7 +398,7 @@ export function ContaView({
         </Section>
       )}
 
-      {deleting && <DeleteAccountModal onClose={() => setDeleting(false)} />}
+      {deleting && <DeleteAccountModal hasPassword={security.hasPassword} onClose={() => setDeleting(false)} />}
     </div>
   );
 }

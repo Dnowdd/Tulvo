@@ -1,3 +1,4 @@
+import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
@@ -7,6 +8,9 @@ import { demoEnabled, isDemoEmail } from "@/lib/demo-config";
 import { seedDefaultCategories } from "@/lib/categories";
 import { sendPasswordChangedEmail, sendResetPasswordEmail, sendVerificationEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
+import { googleAuthEnabled } from "@/lib/social-auth";
+
+const appUrl = new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000");
 
 const DEMO_LOCKED_PATHS = new Set([
   "/change-password",
@@ -21,6 +25,12 @@ const DEMO_LOCKED_PATHS = new Set([
   "/two-factor/disable",
   "/two-factor/get-totp-uri",
   "/two-factor/generate-backup-codes",
+  "/passkey/generate-register-options",
+  "/passkey/verify-registration",
+  "/passkey/update-passkey",
+  "/passkey/delete-passkey",
+  "/link-social",
+  "/unlink-account",
 ]);
 
 const demoGuard = createAuthMiddleware(async (ctx) => {
@@ -51,6 +61,15 @@ export const auth = betterAuth({
     before: demoGuard,
   },
   databaseHooks: {
+    account: {
+      create: {
+        before: async (account) => {
+          if (account.providerId === "credential") return;
+          const owner = await prisma.user.findUnique({ where: { id: account.userId }, select: { email: true } });
+          if (owner && isDemoEmail(owner.email)) return false;
+        },
+      },
+    },
     user: {
       create: {
         after: async (user) => {
@@ -82,6 +101,24 @@ export const auth = betterAuth({
       void sendVerificationEmail(user, url, token).catch(console.error);
     },
   },
+  socialProviders: googleAuthEnabled()
+    ? {
+        google: {
+          clientId: process.env.GOOGLE_CLIENT_ID as string,
+          clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+          prompt: "select_account",
+        },
+      }
+    : {},
+  account: {
+    encryptOAuthTokens: true,
+    accountLinking: {
+      enabled: true,
+      trustedProviders: [],
+      requireLocalEmailVerified: true,
+      allowDifferentEmails: false,
+    },
+  },
   user: {
     deleteUser: {
       enabled: true,
@@ -99,9 +136,15 @@ export const auth = betterAuth({
       "/send-verification-email": { window: 60 * 10, max: 3 },
       "/reset-password": { window: 60 * 10, max: 5 },
       "/delete-user": { window: 60 * 10, max: 5 },
+      "/sign-in/social": { window: 60, max: 10 },
+      "/passkey/verify-authentication": { window: 60, max: 10 },
     },
   },
-  plugins: [twoFactor({ issuer: "Tulvo", allowPasswordless: true }), nextCookies()],
+  plugins: [
+    twoFactor({ issuer: "Tulvo", allowPasswordless: true }),
+    passkey({ rpID: appUrl.hostname, rpName: "Tulvo", origin: appUrl.origin }),
+    nextCookies(),
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;
