@@ -41,7 +41,10 @@ function BillIcon({ bill }: { bill: Pick<BillOccurrenceDTO, "merchant" | "kind" 
     <span
       className={`flex size-9 flex-none items-center justify-center rounded-full ${bill.kind === "ENTRADA" ? "bg-pos-soft text-pos" : "bg-surface-2 text-muted"}`}
     >
-      <Icon name={bill.kind === "ENTRADA" ? "arrow-down" : "calendar"} size={16} />
+      <Icon
+        name={bill.kind === "ENTRADA" ? "arrow-down" : bill.kind === "MOVIMENTACAO" ? "transfer" : "calendar"}
+        size={16}
+      />
     </span>
   );
 }
@@ -210,11 +213,14 @@ export function ContasAPagarView({ data, horizonDays, accounts, categories }: Co
                         {items.map((bill) => {
                           const entry = entryById.get(bill.entryId);
                           const receiving = bill.kind === "ENTRADA";
+                          const moving = bill.kind === "MOVIMENTACAO";
                           const meta = [
                             bucket === "overdue"
                               ? t("row.daysOverdue", { days: -bill.daysUntil })
                               : relativeDays(bill.daysUntil, locale),
-                            bill.accountName,
+                            moving
+                              ? t("row.route", { from: bill.accountName, to: bill.toAccountName ?? "" })
+                              : bill.accountName,
                             bill.categoryName,
                           ].filter(Boolean);
                           return (
@@ -229,6 +235,9 @@ export function ContasAPagarView({ data, horizonDays, accounts, categories }: Co
                                   <span className="truncate text-[14px] font-semibold text-text">
                                     {bill.description}
                                   </span>
+                                  {moving && (
+                                    <span className={`${tag} bg-surface-2 text-muted`}>{t("row.transfer")}</span>
+                                  )}
                                   {bill.mode === "AUTO" && (
                                     <span
                                       className={`${tag} bg-accent-soft text-accent-soft-text`}
@@ -250,7 +259,7 @@ export function ContasAPagarView({ data, horizonDays, accounts, categories }: Co
                                 </div>
                               </div>
                               <Money
-                                value={receiving ? bill.amount : -bill.amount}
+                                value={receiving || moving ? bill.amount : -bill.amount}
                                 size={15}
                                 weight={650}
                                 color={receiving ? "var(--pos)" : "var(--text)"}
@@ -322,6 +331,11 @@ export function ContasAPagarView({ data, horizonDays, accounts, categories }: Co
                               <span className={`${tag} bg-surface-2 text-faint`}>{t("series.ended")}</span>
                             )}
                           </span>
+                          {entry.kind === "MOVIMENTACAO" && (
+                            <span className="block truncate text-[12px] text-muted">
+                              {t("row.route", { from: entry.accountName, to: entry.toAccountName ?? "" })}
+                            </span>
+                          )}
                           <span className="block truncate text-[12px] text-muted">{ruleLabel(entry)}</span>
                           <span className="block truncate text-[12px] text-faint">
                             {entry.nextDate
@@ -332,7 +346,7 @@ export function ContasAPagarView({ data, horizonDays, accounts, categories }: Co
                           </span>
                         </span>
                         <Money
-                          value={entry.kind === "ENTRADA" ? entry.amount : -entry.amount}
+                          value={entry.kind === "SAIDA" ? -entry.amount : entry.amount}
                           size={13.5}
                           weight={650}
                           color={entry.kind === "ENTRADA" ? "var(--pos)" : "var(--text)"}

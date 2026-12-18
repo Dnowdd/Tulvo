@@ -16,7 +16,7 @@ import {
 import { postDueOccurrences, toRule } from "@/lib/recurring-post";
 import { daysBetween, type IntervalUnit } from "@/lib/subscription-schedule";
 
-export type BillKind = "ENTRADA" | "SAIDA";
+export type BillKind = "ENTRADA" | "SAIDA" | "MOVIMENTACAO";
 export type BillMode = "AUTO" | "CONFIRM";
 
 export interface BillOccurrenceDTO {
@@ -30,6 +30,7 @@ export interface BillOccurrenceDTO {
   kind: BillKind;
   mode: BillMode;
   accountName: string;
+  toAccountName: string | null;
   categoryName: string | null;
   categoryHue: number | null;
   merchant: MerchantDTO | null;
@@ -43,6 +44,8 @@ export interface RecurringEntryDTO {
   mode: BillMode;
   accountId: string;
   accountName: string;
+  toAccountId: string | null;
+  toAccountName: string | null;
   categoryId: string | null;
   categoryName: string | null;
   categoryHue: number | null;
@@ -102,6 +105,7 @@ export const getBills = cache(async (userId: string): Promise<BillsData> => {
     orderBy: [{ endedAt: { sort: "asc", nulls: "first" } }, { createdAt: "asc" }],
     include: {
       account: { select: { name: true, archivedAt: true } },
+      toAccount: { select: { name: true, archivedAt: true } },
       category: { select: { name: true, hue: true } },
       merchant: { select: merchantSelect },
       occurrences: { select: { dueDate: true, status: true } },
@@ -113,14 +117,17 @@ export const getBills = cache(async (userId: string): Promise<BillsData> => {
   for (const row of rows) {
     const rule = toRule(row);
     const resolved = new Set(row.occurrences.map(({ dueDate }) => isoDay(dueDate)));
-    const active = !row.endedAt && !row.account.archivedAt;
+    const transfer = row.kind === "MOVIMENTACAO";
+    const active =
+      !row.endedAt && !row.account.archivedAt && (!transfer || Boolean(row.toAccount && !row.toAccount.archivedAt));
     const merchant = toMerchantDTO(row.merchant);
     const base = {
       description: row.description,
       amount: row.amount.toNumber(),
-      kind: row.kind === "ENTRADA" ? ("ENTRADA" as const) : ("SAIDA" as const),
+      kind: transfer ? ("MOVIMENTACAO" as const) : row.kind === "ENTRADA" ? ("ENTRADA" as const) : ("SAIDA" as const),
       mode: row.mode,
       accountName: row.account.name,
+      toAccountName: transfer ? (row.toAccount?.name ?? null) : null,
       categoryName: row.category?.name ?? null,
       categoryHue: row.category?.hue ?? null,
       merchant,
@@ -141,6 +148,7 @@ export const getBills = cache(async (userId: string): Promise<BillsData> => {
       ...base,
       id: row.id,
       accountId: row.accountId,
+      toAccountId: transfer ? row.toAccountId : null,
       categoryId: row.categoryId,
       frequency: rule.frequency,
       anchorDay: row.anchorDay,

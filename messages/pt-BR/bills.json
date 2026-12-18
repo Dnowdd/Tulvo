@@ -4,7 +4,8 @@
   },
   "errors": {
     "descriptionLength": "Informe uma descrição de até 80 caracteres.",
-    "invalidKind": "Escolha receita ou despesa.",
+    "invalidKind": "Escolha receita, despesa ou transferência.",
+    "transferTarget": "Escolha outra conta para receber a transferência.",
     "invalidFrequency": "Escolha com que frequência se repete.",
     "invalidMode": "Escolha o que acontece no vencimento.",
     "invalidAmount": "Informe um valor maior que zero.",
@@ -54,6 +55,8 @@
       "auto": "Automático",
       "autoHint": "Lançado automaticamente no vencimento",
       "income": "Receita",
+      "transfer": "Transferência",
+      "route": "{from} → {to}",
       "daysOverdue": "{days, plural, =1 {# dia de atraso} other {# dias de atraso}}"
     },
     "series": {
@@ -78,12 +81,16 @@
     "description": "Salário, aluguel, contas de consumo, transferências para a poupança… tudo que se repete.",
     "kinds": {
       "SAIDA": "Despesa",
-      "ENTRADA": "Receita"
+      "ENTRADA": "Receita",
+      "MOVIMENTACAO": "Transferência"
     },
     "name": "Descrição",
     "namePlaceholder": "Ex.: Aluguel",
     "amount": "Valor",
     "account": "Conta",
+    "fromAccount": "Conta de origem",
+    "toAccount": "Conta de destino",
+    "transferHint": "Move o dinheiro entre as suas contas. Não conta como receita nem despesa.",
     "category": "Categoria",
     "uncategorized": "Sem categoria",
     "frequency": "Repete",
@@ -138,6 +145,9 @@
     "amount": "Valor",
     "paidOn": "Pago em",
     "receivedOn": "Recebido em",
+    "transferredOn": "Transferido em",
+    "transferDescription": "Vence em {date}. Isso move o dinheiro de {account} para {destination}.",
+    "transferred": "Transferido de {account} para {destination}",
     "submit": "Confirmar e lançar",
     "skip": "Pular esta",
     "confirmed": "Lançado em {account}",

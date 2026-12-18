@@ -20,12 +20,12 @@ const iso = (date) => date.toISOString().slice(0, 10);
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 function fakeDb(entries) {
-  const committed = { occurrences: [], transactions: [], balances: { checking: 1000 } };
+  const committed = { occurrences: [], transactions: [], balances: { checking: 1000, savings: 0 } };
   const locks = new Map();
   let ids = 0;
 
   async function $transaction(callback) {
-    const draft = { occurrences: [], transactions: [], balanceDelta: 0, keys: [] };
+    const draft = { occurrences: [], transactions: [], deltas: {}, keys: [] };
     let release;
     const finished = new Promise((resolve) => (release = resolve));
     const tx = {
@@ -55,9 +55,9 @@ function fakeDb(entries) {
         },
       },
       bankAccount: {
-        async update({ data }) {
+        async update({ where, data }) {
           await tick();
-          draft.balanceDelta += data.balance.increment;
+          draft.deltas[where.id] = (draft.deltas[where.id] ?? 0) + data.balance.increment;
         },
       },
     };
@@ -65,7 +65,7 @@ function fakeDb(entries) {
       const result = await callback(tx);
       committed.occurrences.push(...draft.occurrences);
       committed.transactions.push(...draft.transactions);
-      committed.balances.checking += draft.balanceDelta;
+      for (const [id, delta] of Object.entries(draft.deltas)) committed.balances[id] += delta;
       for (const key of draft.keys) locks.delete(key);
       release(true);
       return result;
@@ -182,4 +182,68 @@ test("respects the cap per run", async () => {
   const db = fakeDb([rent, salary]);
   assert.equal(await postDueOccurrences(db, "user", "2026-12-17", 4), 4);
   assert.equal(await postDueOccurrences(db, "user", "2026-12-17", 4), 3);
+});
+
+const savingsTransfer = {
+  ...rent,
+  id: "savings",
+  description: "Monthly savings",
+  amount: decimal(300),
+  kind: "MOVIMENTACAO",
+  toAccountId: "savings",
+  anchorDay: 5,
+};
+
+test("a recurring transfer posts both legs once, linked by a transfer group, with a net-zero balance change", async () => {
+  const db = fakeDb([savingsTransfer]);
+  assert.equal(await postDueOccurrences(db, "user", "2026-11-10"), 3);
+  assert.equal(await postDueOccurrences(db, "user", "2026-11-10"), 0);
+  const { transactions, occurrences, balances } = db.committed;
+  assert.equal(transactions.length, 6);
+  assert.equal(occurrences.length, 3);
+  assert.deepEqual(new Set(transactions.map((row) => row.kind)), new Set(["MOVIMENTACAO"]));
+  const [out, incoming] = transactions;
+  assert.equal(out.accountId, "checking");
+  assert.equal(out.amount, -300);
+  assert.equal(incoming.accountId, "savings");
+  assert.equal(incoming.amount, 300);
+  assert.equal(out.transferGroupId, incoming.transferGroupId);
+  assert.equal(out.description, "Monthly savings");
+  assert.equal(occurrences[0].transactionId, out.id);
+  assert.equal(balances.checking, 1000 - 900);
+  assert.equal(balances.savings, 900);
+});
+
+test("confirming a recurring transfer is idempotent per entry and due date", async () => {
+  const db = fakeDb([savingsTransfer]);
+  assert.equal(await postOccurrence(db, "user", savingsTransfer, "2026-10-05", 280, "2026-10-06"), true);
+  assert.equal(await postOccurrence(db, "user", savingsTransfer, "2026-10-05", 280, "2026-10-06"), false);
+  assert.equal(db.committed.transactions.length, 2);
+  assert.equal(db.committed.balances.checking, 720);
+  assert.equal(db.committed.balances.savings, 280);
+  assert.equal(await postDueOccurrences(db, "user", "2026-11-10"), 2);
+  assert.equal(db.committed.transactions.length, 6);
+});
+
+test("concurrent runs post a recurring transfer once", async () => {
+  const db = fakeDb([savingsTransfer]);
+  const results = await Promise.all([
+    postDueOccurrences(db, "user", "2026-11-10"),
+    postDueOccurrences(db, "user", "2026-11-10"),
+  ]);
+  assert.equal(results[0] + results[1], 3);
+  assert.equal(db.committed.transactions.length, 6);
+  assert.equal(db.committed.balances.checking + db.committed.balances.savings, 1000);
+});
+
+test("a transfer without a distinct destination is never posted", async () => {
+  const db = fakeDb([]);
+  await assert.rejects(
+    postOccurrence(db, "user", { ...savingsTransfer, toAccountId: null }, "2026-10-05", 300, "2026-10-05"),
+  );
+  await assert.rejects(
+    postOccurrence(db, "user", { ...savingsTransfer, toAccountId: "checking" }, "2026-10-05", 300, "2026-10-05"),
+  );
+  assert.equal(db.committed.transactions.length, 0);
+  assert.equal(db.committed.occurrences.length, 0);
 });

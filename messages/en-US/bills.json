@@ -4,7 +4,8 @@
   },
   "errors": {
     "descriptionLength": "Enter a description up to 80 characters.",
-    "invalidKind": "Choose income or expense.",
+    "invalidKind": "Choose income, expense or transfer.",
+    "transferTarget": "Choose a different account to receive the transfer.",
     "invalidFrequency": "Choose how often it repeats.",
     "invalidMode": "Choose what happens on the due date.",
     "invalidAmount": "Enter an amount greater than zero.",
@@ -54,6 +55,8 @@
       "auto": "Auto",
       "autoHint": "Posted automatically on the due date",
       "income": "Income",
+      "transfer": "Transfer",
+      "route": "{from} → {to}",
       "daysOverdue": "{days, plural, =1 {# day late} other {# days late}}"
     },
     "series": {
@@ -78,12 +81,16 @@
     "description": "Salary, rent, utilities, transfers to savings… anything that repeats.",
     "kinds": {
       "SAIDA": "Expense",
-      "ENTRADA": "Income"
+      "ENTRADA": "Income",
+      "MOVIMENTACAO": "Transfer"
     },
     "name": "Description",
     "namePlaceholder": "e.g. Rent",
     "amount": "Amount",
     "account": "Account",
+    "fromAccount": "From account",
+    "toAccount": "To account",
+    "transferHint": "Moves the money between your own accounts. It does not count as income or expense.",
     "category": "Category",
     "uncategorized": "No category",
     "frequency": "Repeats",
@@ -138,6 +145,9 @@
     "amount": "Amount",
     "paidOn": "Paid on",
     "receivedOn": "Received on",
+    "transferredOn": "Transferred on",
+    "transferDescription": "Due {date}. This moves the money from {account} to {destination}.",
+    "transferred": "Transferred from {account} to {destination}",
     "submit": "Confirm and post",
     "skip": "Skip this one",
     "confirmed": "Posted to {account}",

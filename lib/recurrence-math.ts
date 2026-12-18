@@ -105,7 +105,7 @@ export function addDays(iso: string, days: number) {
 }
 
 export interface BillAmount {
-  kind: "ENTRADA" | "SAIDA";
+  kind: "ENTRADA" | "SAIDA" | "MOVIMENTACAO";
   amountCents: number;
 }
 
@@ -114,7 +114,7 @@ export function billTotals(items: readonly BillAmount[]) {
   let receiveCents = 0;
   for (const item of items) {
     if (item.kind === "SAIDA") payCents += item.amountCents;
-    else receiveCents += item.amountCents;
+    else if (item.kind === "ENTRADA") receiveCents += item.amountCents;
   }
   return { payCents, receiveCents, netCents: receiveCents - payCents };
 }

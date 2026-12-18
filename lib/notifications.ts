@@ -168,7 +168,8 @@ export async function getNotifications(userId: string, locale?: Locale): Promise
 
   const notifiedBills = new Set<string>();
   for (const bill of bills.occurrences) {
-    if (bill.daysUntil > 1 || bill.daysUntil === 0 || notifiedBills.has(bill.entryId)) continue;
+    if (bill.kind === "MOVIMENTACAO" || bill.daysUntil > 1 || bill.daysUntil === 0 || notifiedBills.has(bill.entryId))
+      continue;
     notifiedBills.add(bill.entryId);
     const receiving = bill.kind === "ENTRADA";
     const overdue = bill.daysUntil < 0;

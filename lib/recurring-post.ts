@@ -1,5 +1,6 @@
 import { isoDay, parseDay } from "@/lib/dates";
 import type { PrismaClient } from "@/lib/generated/prisma/client";
+import { incrementAccountBalances, transferEntries } from "@/lib/ledger-write";
 import { pendingOccurrences, type RecurrenceRule } from "@/lib/recurrence-math";
 import type { IntervalUnit } from "@/lib/subscription-schedule";
 
@@ -10,6 +11,7 @@ export interface PostableEntry {
   description: string;
   kind: string;
   accountId: string;
+  toAccountId?: string | null;
   categoryId: string | null;
   merchantId: string | null;
 }
@@ -51,6 +53,37 @@ export async function postOccurrence(
   const signed = entry.kind === "ENTRADA" ? amount : -amount;
   try {
     await db.$transaction(async (tx) => {
+      if (entry.kind === "MOVIMENTACAO") {
+        if (!entry.toAccountId || entry.toAccountId === entry.accountId) throw new Error("Invalid recurring transfer");
+        const { outgoing, incoming } = transferEntries(
+          userId,
+          { id: entry.accountId, name: entry.description },
+          { id: entry.toAccountId, name: entry.description },
+          parseDay(date),
+          amount,
+          entry.description,
+        );
+        const sent = await tx.transaction.create({ data: outgoing, select: { id: true } });
+        await tx.transaction.create({ data: incoming, select: { id: true } });
+        await tx.recurringOccurrence.create({
+          data: {
+            userId,
+            entryId: entry.id,
+            dueDate: parseDay(dueDate),
+            status: "POSTED",
+            amount,
+            transactionId: sent.id,
+          },
+        });
+        await incrementAccountBalances(
+          tx,
+          new Map([
+            [entry.accountId, -amount],
+            [entry.toAccountId, amount],
+          ]),
+        );
+        return;
+      }
       const transaction = await tx.transaction.create({
         data: {
           userId,
@@ -91,6 +124,7 @@ export async function postDueOccurrences(db: Db, userId: string, today: string, 
       endedAt: null,
       startDate: { lte: parseDay(today) },
       account: { userId, archivedAt: null },
+      OR: [{ kind: { not: "MOVIMENTACAO" } }, { toAccount: { is: { userId, archivedAt: null } } }],
     },
     select: {
       id: true,
@@ -98,6 +132,7 @@ export async function postDueOccurrences(db: Db, userId: string, today: string, 
       amount: true,
       kind: true,
       accountId: true,
+      toAccountId: true,
       categoryId: true,
       merchantId: true,
       frequency: true,

@@ -147,8 +147,9 @@ model BankAccount {
   pluggyLink                PluggyLink?
   pluggyIgnored             PluggyBankIgnored[]
 
-  subscriptions    Subscription[]
-  recurringEntries RecurringEntry[]
+  subscriptions        Subscription[]
+  recurringEntries     RecurringEntry[] @relation("RecurringSource")
+  recurringTransfersIn RecurringEntry[] @relation("RecurringTransferTarget")
 
   @@index([userId])
   @@map("bank_account")
@@ -557,7 +558,9 @@ model RecurringEntry {
   amount         Decimal               @db.Decimal(14, 2)
   kind           TransactionKind
   accountId      String
-  account        BankAccount           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account        BankAccount           @relation("RecurringSource", fields: [accountId], references: [id], onDelete: Cascade)
+  toAccountId    String?
+  toAccount      BankAccount?          @relation("RecurringTransferTarget", fields: [toAccountId], references: [id], onDelete: Cascade)
   categoryId     String?
   category       Category?             @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   merchantId     String?
@@ -575,6 +578,7 @@ model RecurringEntry {
   occurrences    RecurringOccurrence[]
 
   @@index([userId, endedAt])
+  @@index([toAccountId])
   @@map("recurring_entry")
 }
 

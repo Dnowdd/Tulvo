@@ -71,6 +71,9 @@ export function RecurringModal({ entry, accounts, categories, onClose }: Recurri
   const [accountId, setAccountId] = useState(
     e && accounts.some(({ id }) => id === e.accountId) ? e.accountId : (accounts[0]?.id ?? ""),
   );
+  const [toAccountId, setToAccountId] = useState(
+    e?.toAccountId && accounts.some(({ id }) => id === e.toAccountId) ? e.toAccountId : "",
+  );
   const [categoryId, setCategoryId] = useState(e?.categoryId ?? "");
   const [frequency, setFrequency] = useState<IntervalUnit>(e?.frequency ?? "MONTH");
   const [startDate, setStartDate] = useState(e?.startDate ?? today);
@@ -91,6 +94,7 @@ export function RecurringModal({ entry, accounts, categories, onClose }: Recurri
   const kindOptions = [
     { value: "SAIDA", label: t("kinds.SAIDA") },
     { value: "ENTRADA", label: t("kinds.ENTRADA") },
+    ...(accounts.length > 1 ? [{ value: "MOVIMENTACAO", label: t("kinds.MOVIMENTACAO") } as const] : []),
   ] as const;
   const frequencyOptions = [
     { value: "MONTH", label: t("frequencies.MONTH") },
@@ -109,7 +113,13 @@ export function RecurringModal({ entry, accounts, categories, onClose }: Recurri
     });
     return { value: String(index), label: name.charAt(0).toUpperCase() + name.slice(1) };
   });
+  const transfer = kind === "MOVIMENTACAO";
   const wantedKind = kind === "ENTRADA" ? "RECEITA" : "DESPESA";
+  const accountOptions = accounts.map((account) => ({
+    value: account.id,
+    label: account.name,
+    sublabel: account.bank,
+  }));
   const categoryOptions = categories
     .filter((category) => category.kind === wantedKind)
     .map((category) => ({ value: category.id, label: category.name, hue: category.hue }));
@@ -117,7 +127,10 @@ export function RecurringModal({ entry, accounts, categories, onClose }: Recurri
   const changeKind = (next: BillKind) => {
     setKind(next);
     const nextKind = next === "ENTRADA" ? "RECEITA" : "DESPESA";
-    if (categories.find(({ id }) => id === categoryId)?.kind !== nextKind) setCategoryId("");
+    if (next === "MOVIMENTACAO" || categories.find(({ id }) => id === categoryId)?.kind !== nextKind) setCategoryId("");
+    if (next === "MOVIMENTACAO" && (!toAccountId || toAccountId === accountId)) {
+      setToAccountId(accounts.find(({ id }) => id !== accountId)?.id ?? "");
+    }
   };
 
   const run = async (action: () => Promise<void>, message: string) => {
@@ -143,8 +156,9 @@ export function RecurringModal({ entry, accounts, categories, onClose }: Recurri
       amount: Number(amount.replace(",", ".")) || 0,
       kind,
       accountId,
-      categoryId,
-      merchantId: merchant?.id ?? null,
+      toAccountId: transfer ? toAccountId : null,
+      categoryId: transfer ? "" : categoryId,
+      merchantId: transfer ? null : (merchant?.id ?? null),
       frequency,
       anchorDay: frequency === "WEEK" ? Number(weekday) : Math.round(Number(monthDay) || 0),
       startDate,
@@ -223,30 +237,41 @@ export function RecurringModal({ entry, accounts, categories, onClose }: Recurri
                 required
               />
             </div>
-            <MerchantSelect value={merchant} onChange={setMerchant} description={description} />
+            {!transfer && <MerchantSelect value={merchant} onChange={setMerchant} description={description} />}
 
             <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
               <SearchableSelect
                 id="bill-account"
-                label={t("account")}
+                label={transfer ? t("fromAccount") : t("account")}
                 value={accountId}
-                options={accounts.map((account) => ({
-                  value: account.id,
-                  label: account.name,
-                  sublabel: account.bank,
-                }))}
-                onChange={setAccountId}
+                options={accountOptions}
+                onChange={(next) => {
+                  setAccountId(next);
+                  if (next === toAccountId) setToAccountId("");
+                }}
                 required
               />
-              <SearchableSelect
-                id="bill-category"
-                label={t("category")}
-                value={categoryId}
-                options={categoryOptions}
-                onChange={setCategoryId}
-                emptyLabel={t("uncategorized")}
-              />
+              {transfer ? (
+                <SearchableSelect
+                  id="bill-to-account"
+                  label={t("toAccount")}
+                  value={toAccountId}
+                  options={accountOptions.filter(({ value }) => value !== accountId)}
+                  onChange={setToAccountId}
+                  required
+                />
+              ) : (
+                <SearchableSelect
+                  id="bill-category"
+                  label={t("category")}
+                  value={categoryId}
+                  options={categoryOptions}
+                  onChange={setCategoryId}
+                  emptyLabel={t("uncategorized")}
+                />
+              )}
             </div>
+            {transfer && <p className="text-xs leading-snug text-faint">{t("transferHint")}</p>}
 
             <div className={field}>
               <span className={fieldLabel}>{t("frequency")}</span>

@@ -27,6 +27,7 @@ export function ConfirmBillModal({ bill, onClose }: ConfirmBillModalProps) {
   const tf = useTranslations("bills.form");
   const tc = useTranslations("common");
   const today = todayIso();
+  const transfer = bill.kind === "MOVIMENTACAO";
   const [amount, setAmount] = useState(bill.amount.toFixed(2));
   const [date, setDate] = useState(bill.date <= today ? bill.date : today);
   const [error, setError] = useState<string | null>(null);
@@ -51,14 +52,24 @@ export function ConfirmBillModal({ bill, onClose }: ConfirmBillModalProps) {
     if (pending) return;
     void run(
       () => confirmBill(bill.entryId, bill.date, { amount: Number(amount.replace(",", ".")) || 0, date }),
-      t("confirmed", { account: bill.accountName }),
+      transfer
+        ? t("transferred", { account: bill.accountName, destination: bill.toAccountName ?? "" })
+        : t("confirmed", { account: bill.accountName }),
     );
   };
 
   return (
     <Modal
       title={t("title", { name: bill.description })}
-      description={t("description", { date: fullDate(bill.date, locale), account: bill.accountName })}
+      description={
+        transfer
+          ? t("transferDescription", {
+              date: fullDate(bill.date, locale),
+              account: bill.accountName,
+              destination: bill.toAccountName ?? "",
+            })
+          : t("description", { date: fullDate(bill.date, locale), account: bill.accountName })
+      }
       onClose={onClose}
       busy={pending}
     >
@@ -77,7 +88,7 @@ export function ConfirmBillModal({ bill, onClose }: ConfirmBillModalProps) {
           />
           <div className={field}>
             <label className={fieldLabel} htmlFor="bill-confirm-date">
-              {bill.kind === "ENTRADA" ? t("receivedOn") : t("paidOn")}
+              {transfer ? t("transferredOn") : bill.kind === "ENTRADA" ? t("receivedOn") : t("paidOn")}
             </label>
             <DatePicker id="bill-confirm-date" value={date} onChange={setDate} required />
           </div>

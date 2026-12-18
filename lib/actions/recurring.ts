@@ -14,8 +14,9 @@ import type { IntervalUnit } from "@/lib/subscription-schedule";
 export interface RecurringInput {
   description: string;
   amount: number;
-  kind: "ENTRADA" | "SAIDA";
+  kind: "ENTRADA" | "SAIDA" | "MOVIMENTACAO";
   accountId: string;
+  toAccountId?: string | null;
   categoryId: string;
   merchantId?: string | null;
   frequency: IntervalUnit;
@@ -52,7 +53,8 @@ async function parseInput(tx: Prisma.TransactionClient, userId: string, input: R
   const t = await getErrors();
   const description = input.description.trim();
   if (!description || description.length > 80) throw new Error(t("descriptionLength"));
-  if (input.kind !== "ENTRADA" && input.kind !== "SAIDA") throw new Error(t("invalidKind"));
+  if (input.kind !== "ENTRADA" && input.kind !== "SAIDA" && input.kind !== "MOVIMENTACAO")
+    throw new Error(t("invalidKind"));
   if (!FREQUENCIES.includes(input.frequency)) throw new Error(t("invalidFrequency"));
   if (input.mode !== "AUTO" && input.mode !== "CONFIRM") throw new Error(t("invalidMode"));
   const amount = money(input.amount, t("invalidAmount"));
@@ -85,8 +87,20 @@ async function parseInput(tx: Prisma.TransactionClient, userId: string, input: R
   });
   if (!account) throw new Error(t("accountNotFound"));
 
+  const transfer = input.kind === "MOVIMENTACAO";
+  let toAccountId: string | null = null;
+  if (transfer) {
+    if (!input.toAccountId || input.toAccountId === input.accountId) throw new Error(t("transferTarget"));
+    const destination = await tx.bankAccount.findFirst({
+      where: { id: input.toAccountId, userId, archivedAt: null },
+      select: { id: true },
+    });
+    if (!destination) throw new Error(t("accountNotFound"));
+    toAccountId = destination.id;
+  }
+
   let categoryId: string | null = null;
-  if (input.categoryId) {
+  if (input.categoryId && !transfer) {
     const category = await tx.category.findFirst({
       where: { id: input.categoryId, userId, kind: input.kind === "ENTRADA" ? "RECEITA" : "DESPESA" },
       select: { id: true },
@@ -100,8 +114,9 @@ async function parseInput(tx: Prisma.TransactionClient, userId: string, input: R
     amount,
     kind: input.kind,
     accountId: account.id,
+    toAccountId,
     categoryId,
-    merchantId: await resolveMerchantId(tx, userId, input.merchantId, description),
+    merchantId: transfer ? null : await resolveMerchantId(tx, userId, input.merchantId, description),
     frequency: input.frequency,
     anchorDay,
     startDate,
@@ -195,6 +210,15 @@ export async function confirmBill(id: string, dueDate: string, input: ConfirmBil
     select: { id: true },
   });
   if (!account) throw new Error(t("accountNotFound"));
+  if (entry.kind === "MOVIMENTACAO") {
+    const destination = entry.toAccountId
+      ? await prisma.bankAccount.findFirst({
+          where: { id: entry.toAccountId, userId: user.id, archivedAt: null },
+          select: { id: true },
+        })
+      : null;
+    if (!destination) throw new Error(t("accountNotFound"));
+  }
   const posted = await postOccurrence(prisma, user.id, entry, date, amount, postedOn);
   if (!posted) throw new Error(t("alreadyResolved"));
   done();
