@@ -202,6 +202,7 @@ model CardExpense {
   paidAt            DateTime?
   merchantId        String?
   merchant          Merchant?           @relation(fields: [merchantId], references: [id], onDelete: SetNull)
+  notes             String?
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
 

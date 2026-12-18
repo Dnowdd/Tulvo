@@ -56,6 +56,8 @@
   "expense": {
     "title": "Add expense · {card}",
     "description": "Description",
+    "notes": "Notes",
+    "notesPlaceholder": "Optional",
     "descriptionPlaceholder": "Restaurant, subscription…",
     "amount": "Amount",
     "date": "Date",
@@ -113,6 +115,7 @@
     "invalidLimit": "Invalid limit.",
     "invalidDays": "Closing and due days must be between 1 and 28.",
     "invalidColor": "Invalid color.",
+    "notesLength": "Notes can have at most 1000 characters.",
     "descriptionLength": "The description must be between 1 and 80 characters.",
     "invalidAmount": "Invalid amount.",
     "cardNotFound": "Card not found.",

@@ -10,6 +10,7 @@ import { sortTags, tagSelect } from "@/lib/tags";
 export interface CardExpenseDTO {
   id: string;
   description: string;
+  notes: string | null;
   merchant: MerchantDTO | null;
   categoryName: string | null;
   dayLabel: string;
@@ -55,6 +56,7 @@ export async function getCardStatementEntries(
         ? {
             OR: [
               { description: { contains: filters.q, mode: "insensitive" } },
+              { notes: { contains: filters.q, mode: "insensitive" } },
               { category: { is: { name: { contains: filters.q, mode: "insensitive" } } } },
               { card: { is: { name: { contains: filters.q, mode: "insensitive" } } } },
               { tags: { some: { name: { contains: filters.q, mode: "insensitive" } } } },
@@ -78,7 +80,7 @@ export async function getCardStatementEntries(
     dayLabel: dayLabel(row.date, locale),
     weekday: weekdayLabel(row.date, locale),
     description: row.description,
-    notes: null,
+    notes: row.notes,
     categoryName: row.category?.name ?? null,
     categoryHue: row.category?.hue ?? null,
     categoryId: row.categoryId,
@@ -134,6 +136,7 @@ export async function getCardInvoices(
     invoice.expenses.push({
       id: row.id,
       description: row.description,
+      notes: row.notes,
       merchant: toMerchantDTO(row.merchant),
       categoryName: row.category?.name ?? null,
       dayLabel: dayLabel(row.date, locale),
@@ -185,6 +188,7 @@ export async function getCreditCards(userId: string, locale: Locale = "pt-BR"): 
     recentExpenses: card.expenses.map((expense) => ({
       id: expense.id,
       description: expense.description,
+      notes: expense.notes,
       merchant: toMerchantDTO(expense.merchant),
       categoryName: expense.category?.name ?? null,
       dayLabel: dayLabel(expense.date, locale),

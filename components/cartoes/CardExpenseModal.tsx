@@ -36,6 +36,7 @@ export function CardExpenseModal({ cardId, cardName, categories, tags, onClose }
   const [date, setDate] = useState(todayIso());
   const [categoryId, setCategoryId] = useState("");
   const [tagIds, setTagIds] = useState<string[]>([]);
+  const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -53,6 +54,7 @@ export function CardExpenseModal({ cardId, cardName, categories, tags, onClose }
         date,
         merchantId: merchant?.id ?? null,
         tagIds,
+        notes,
       });
       router.refresh();
       onClose();
@@ -111,6 +113,21 @@ export function CardExpenseModal({ cardId, cardName, categories, tags, onClose }
           emptyLabel={t("uncategorized")}
         />
         <TagInput id="exp-tags" tags={tags} value={tagIds} onChange={setTagIds} disabled={pending} />
+        <div className={field}>
+          <label className={fieldLabel} htmlFor="exp-notes">
+            <span>{t("notes")}</span>
+          </label>
+          <textarea
+            id="exp-notes"
+            className="min-h-20 w-full resize-y rounded-field bg-surface-2 px-3.5 py-2.5 text-sm leading-relaxed text-text ring-1 ring-transparent outline-none placeholder:text-faint focus:bg-surface focus:ring-accent disabled:opacity-60"
+            value={notes}
+            maxLength={1000}
+            rows={Math.min(6, Math.max(2, notes.split("\n").length))}
+            placeholder={t("notesPlaceholder")}
+            disabled={pending}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+        </div>
 
         {error && (
           <div

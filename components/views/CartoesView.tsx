@@ -208,6 +208,11 @@ export function CartoesView({ cards, accounts, categories, tags, pluggy }: Carto
                             {expense.description}
                           </span>
                           <TagChipList tags={expense.tags} />
+                          {expense.notes && (
+                            <span className="line-clamp-2 text-xs leading-snug whitespace-pre-wrap text-muted">
+                              {expense.notes}
+                            </span>
+                          )}
                         </span>
                         <span className="hidden text-[12.5px] text-muted sm:inline">
                           {expense.categoryName ?? t("uncategorized")}

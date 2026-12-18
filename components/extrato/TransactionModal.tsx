@@ -295,6 +295,7 @@ export function TransactionModal({
           date,
           merchantId: merchant?.id ?? null,
           tagIds,
+          notes: scanned ? notes : null,
         });
         message = t("toast.cardAdded");
       } else if (isTransfer) {
@@ -697,10 +698,9 @@ export function TransactionModal({
                         maxLength={1000}
                         rows={Math.min(6, Math.max(2, notes.split("\n").length))}
                         placeholder={t("scan.notesPlaceholder")}
-                        disabled={isCard}
+                        disabled={pending}
                         onChange={(event) => setNotes(event.target.value)}
                       />
-                      {isCard && <p className="text-xs text-muted">{t("scan.notesCard")}</p>}
                     </div>
                   )}
                   <TagInput id="tx-tags" tags={knownTags} value={tagIds} onChange={setTagIds} disabled={pending} />

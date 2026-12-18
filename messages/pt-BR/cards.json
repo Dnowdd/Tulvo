@@ -56,6 +56,8 @@
   "expense": {
     "title": "Lançar gasto · {card}",
     "description": "Descrição",
+    "notes": "Observações",
+    "notesPlaceholder": "Opcional",
     "descriptionPlaceholder": "Restaurante, assinatura…",
     "amount": "Valor",
     "date": "Data",
@@ -113,6 +115,7 @@
     "invalidLimit": "Limite inválido.",
     "invalidDays": "Dias de fechamento e vencimento devem estar entre 1 e 28.",
     "invalidColor": "Cor inválida.",
+    "notesLength": "As observações podem ter no máximo 1000 caracteres.",
     "descriptionLength": "A descrição deve ter entre 1 e 80 caracteres.",
     "invalidAmount": "Valor inválido.",
     "cardNotFound": "Cartão não encontrado.",

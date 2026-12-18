@@ -267,7 +267,6 @@
       "review": "Filled in from the receipt. Check the highlighted fields before saving.",
       "done": "Filled in from the receipt. Review it before saving.",
       "notesPlaceholder": "Items, CNPJ, anything worth keeping",
-      "notesCard": "Notes are only saved on account transactions.",
       "errors": {
         "unsupported": "Use a JPEG, PNG, WebP or HEIC photo, or a PDF.",
         "imageTooLarge": "Images must be under 25 MB.",

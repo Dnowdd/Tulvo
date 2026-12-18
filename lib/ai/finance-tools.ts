@@ -233,12 +233,14 @@ export function cardExpenseWhere(
   filters: SharedFilters & { cardId?: string },
 ): Prisma.CardExpenseWhereInput {
   const and: Prisma.CardExpenseWhereInput[] = [];
-  if (filters.text) and.push({ description: insensitive(filters.text) });
+  if (filters.text)
+    and.push({ OR: [{ description: insensitive(filters.text) }, { notes: insensitive(filters.text) }] });
   if (filters.merchant) {
     and.push({
       OR: [
         { merchant: { is: { name: insensitive(filters.merchant) } } },
         { description: insensitive(filters.merchant) },
+        { notes: insensitive(filters.merchant) },
       ],
     });
   }

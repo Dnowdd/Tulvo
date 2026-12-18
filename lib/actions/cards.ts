@@ -32,6 +32,7 @@ export interface CardExpenseInput {
   date: string;
   merchantId?: string | null;
   tagIds?: string[];
+  notes?: string | null;
 }
 
 async function parseCardInput(input: CreditCardInput) {
@@ -99,6 +100,8 @@ export async function createCardExpense(input: CardExpenseInput) {
   }
   const amount = Math.round(input.amount * 100) / 100;
   const date = parseDay(input.date);
+  const notes = input.notes?.trim() || null;
+  if (notes && notes.length > 1000) throw new Error(t("notesLength"));
 
   const card = await prisma.creditCard.findFirst({
     where: { id: input.cardId, userId: user.id, archivedAt: null },
@@ -126,6 +129,7 @@ export async function createCardExpense(input: CardExpenseInput) {
       categoryId,
       merchantId,
       description,
+      notes,
       amount,
       date,
       tags: { connect: tagIds.map((id) => ({ id })) },

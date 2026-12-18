@@ -267,7 +267,6 @@
       "review": "Preenchido pelo comprovante. Confira os campos destacados antes de salvar.",
       "done": "Preenchido pelo comprovante. Revise antes de salvar.",
       "notesPlaceholder": "Itens, CNPJ, o que valer guardar",
-      "notesCard": "Observações só são salvas em lançamentos de conta.",
       "errors": {
         "unsupported": "Use uma foto JPEG, PNG, WebP ou HEIC, ou um PDF.",
         "imageTooLarge": "Imagens devem ter menos de 25 MB.",

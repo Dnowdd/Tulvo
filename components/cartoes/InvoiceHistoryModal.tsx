@@ -79,6 +79,11 @@ export function InvoiceHistoryModal({ cardId, cardName, onClose }: InvoiceHistor
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[13px] text-text">{expense.description}</span>
                           <TagChipList tags={expense.tags} />
+                          {expense.notes && (
+                            <span className="line-clamp-2 text-xs leading-snug whitespace-pre-wrap text-muted">
+                              {expense.notes}
+                            </span>
+                          )}
                         </span>
                         <span className="text-[12px] text-muted">{expense.categoryName ?? t("uncategorized")}</span>
                         <span className={`${num} w-12 text-right text-[12px] text-faint`}>{expense.dayLabel}</span>

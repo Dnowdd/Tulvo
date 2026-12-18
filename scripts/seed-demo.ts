@@ -588,6 +588,10 @@ async function main() {
     })),
   });
   const tripCard = await prisma.cardExpense.findFirstOrThrow({ where: { userId, description: "Airbnb Paraty" } });
+  await prisma.cardExpense.update({
+    where: { id: tripCard.id },
+    data: { notes: "Fim de semana em Paraty, 3 diárias. Dividido com a Marina." },
+  });
   await prisma.tag.update({ where: { id: tags.trip.id }, data: { cardExpenses: { connect: { id: tripCard.id } } } });
   await prisma.cardExpense.create({
     data: {
